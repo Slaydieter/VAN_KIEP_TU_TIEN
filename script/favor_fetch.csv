@@ -1,0 +1,4 @@
+﻿id,vai,loai,_file
+favor_fetch.thao_duoc,hai_thuoc|duoc_si|tan_tu|thuong_nhan,linh_duoc,/content/npc/nguoi_o/vat_nho_va.yaml
+favor_fetch.khoang_vat,tho_ren|tho_mo|thuong_nhan,nguyen_lieu,/content/npc/nguoi_o/vat_nho_va.yaml
+favor_fetch.yeu_tai,tho_san|tan_tu,yeu_tai,/content/npc/nguoi_o/vat_nho_va.yaml

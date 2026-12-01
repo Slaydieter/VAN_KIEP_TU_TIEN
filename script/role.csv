@@ -1,0 +1,40 @@
+﻿id,ten,loai,tuoi,biet_tin,tu_si,canh_gioi,theo_nen,trong_so,viec_nho,chan_dung,dia_hinh,toc,goi_y,phai,ten_gia,dau_noi,can_tong,_file
+role.tan_tu,Tán tu,khach,22|80,1,1,1|4,true,"{""thon"":3,""tran"":4,""thanh"":4,""kinh_do"":4,""phuong_thi"":5,""quan_ai"":2,""bi_canh"":5,""di_tich"":4,""son_thuy"":3,""linh_mach"":3,""khoang_mach"":1,""hoang_da"":3,""bo_lac"":1.5,""vuong_dinh"":1.5}","{""fetch"":2,""slay"":1}",,,,,,,,,/content/npc/nguoi_o/vai.yaml
+role.thuong_nhan,Thương nhân,khach,25|60,1,0.15,1|2,true,"{""thon"":2,""tran"":4,""thanh"":5,""kinh_do"":5,""phuong_thi"":5,""quan_ai"":4,""bi_canh"":1,""bo_lac"":1.5,""vuong_dinh"":1.5}","{""deliver"":3,""escort"":3,""fetch"":1}",thi_dan,,,Tạp hóa|Phường thị|Chợ|Đấu giá,,,,,/content/npc/nguoi_o/vai.yaml
+role.lu_khach,Lữ khách,khach,18|70,0.6,0.1,1|2,true,"{""thon"":5,""tran"":4,""thanh"":3,""kinh_do"":3,""quan_ai"":4,""son_thuy"":2,""hoang_da"":1}","{""deliver"":3,""escort"":1}",thi_dan,,,,,,,,/content/npc/nguoi_o/vai.yaml
+role.de_tu_tong,Đệ tử {tong},khach,18|45,0.7,1,1|3,true,"{""thon"":1,""tran"":3,""thanh"":3,""kinh_do"":3,""phuong_thi"":3,""bi_canh"":4,""di_tich"":2,""linh_mach"":2,""son_thuy"":1,""hoang_da"":1}",,,,,,tong,,,true,/content/npc/nguoi_o/vai.yaml
+role.kho_hanh,Khổ hạnh tăng,khach,35|85,0.3,1,1|3,true,"{""thon"":1,""tran"":1,""thanh"":1,""kinh_do"":1,""quan_ai"":1,""son_thuy"":2,""di_tich"":1,""hoang_da"":1}",,,,,,phat,,,,/content/npc/nguoi_o/vai.yaml
+role.tho_san,Thợ săn,khach,16|70,0.6,0.1,1|2,true,"{""hoang_da"":4,""son_thuy"":1,""linh_mach"":1,""thon"":1}","{""slay"":3,""fetch"":1}",lao_dong,son_mach|rung_ram|hoang_nguyen|yeu_vuc,,,,,,,/content/npc/nguoi_o/vai.yaml
+role.hai_thuoc,Người hái thuốc,khach,16|70,0.5,0.2,1|2,true,"{""hoang_da"":3,""son_thuy"":3,""linh_mach"":3,""thon"":1}","{""fetch"":3,""slay"":1}",duoc,son_mach|rung_ram|ho_nuoc|hai_dao,,Dược|Tạp hóa,,,,,/content/npc/nguoi_o/vai.yaml
+role.tieu_phu,Tiều phu,khach,16|75,0.3,,,,"{""hoang_da"":3,""thon"":1}","{""slay"":2}",lao_dong,son_mach|rung_ram,,,,Lão tiều,,,/content/npc/nguoi_o/vai.yaml
+role.tho_mo,Thợ mỏ,khach,18|55,0.4,0.1,1|2,true,"{""khoang_mach"":5,""linh_mach"":2}","{""fetch"":3,""slay"":1}",tho,,,Lò rèn,,,,,/content/npc/nguoi_o/vai.yaml
+role.quan_binh,Quan binh,khach,18|50,0.7,0.2,1|3,true,"{""quan_ai"":4}",,quan,,,,,,,,/content/npc/nguoi_o/vai.yaml
+role.ngu_phu,Ngư phủ,khach,16|82,0.5,0.05,1|1,,"{""hoang_da"":5,""thon"":2,""son_thuy"":1}",,lao_dong,ho_nuoc|hai_dao,,,,Lão ngư,,,/content/npc/nguoi_o/vai.yaml
+role.nong_phu,Nông phu,khach,18|78,0.3,,,,"{""thon"":3,""tran"":1,""hoang_da"":1}","{""slay"":3}",lao_dong,,,,,Lão nông,,,/content/npc/nguoi_o/vai.yaml
+role.muc_dong,Mục đồng,khach,7|14,0.4,,,,"{""thon"":1,""hoang_da"":1}",,tre_con,son_mach|rung_ram|ho_nuoc|hoang_nguyen,,,,,,,/content/npc/nguoi_o/vai.yaml
+role.tre_con,Trẻ con,khach,6|13,0.2,,,,"{""thon"":2,""tran"":1}",,tre_con,,,,,,,,/content/npc/nguoi_o/vai.yaml
+role.yeu_hoa_hinh,Yêu hóa hình,khach,30|200,0.6,1,1|3,true,"{""thon"":0.5,""tran"":0.6,""thanh"":0.5,""kinh_do"":0.3,""phuong_thi"":0.6,""quan_ai"":0.4,""bi_canh"":0.3,""di_tich"":0.5,""son_thuy"":0.5,""linh_mach"":0.3,""hoang_da"":0.6,""bo_lac"":12,""vuong_dinh"":12}",,,,rut,,,,,,/content/npc/nguoi_o/vai.yaml
+role.ngu_nhan,Ngư nhân,khach,30|150,0.7,1,1|2,true,"{""thon"":0.4,""tran"":0.4,""hoang_da"":0.6,""son_thuy"":0.5}",,,ho_nuoc|hai_dao,ngu_nhan,,,,,,/content/npc/nguoi_o/vai.yaml
+role.quy_tinh,Quy tinh,khach,80|400,0.8,1,1|3,true,"{""thon"":0.3,""tran"":0.3,""hoang_da"":0.5,""son_thuy"":0.4}",,,ho_nuoc|hai_dao,quy,,,,,,/content/npc/nguoi_o/vai.yaml
+role.thiem_tinh,Thiềm tinh,khach,30|150,0.5,1,1|2,true,"{""thon"":0.3,""tran"":0.3,""hoang_da"":0.6,""son_thuy"":0.5}",,,ho_nuoc,thiem,,,,,,/content/npc/nguoi_o/vai.yaml
+role.thu_tinh,Thử tinh,khach,25|120,0.7,1,1|2,true,"{""thon"":0.3,""tran"":0.4,""phuong_thi"":0.5,""di_tich"":0.8,""hoang_da"":0.6}",,,hoang_mac|di_tich,thu,,,,,,/content/npc/nguoi_o/vai.yaml
+role.chu_tinh,Chu tinh,khach,30|150,0.5,1,1|2,true,"{""thon"":0.3,""tran"":0.3,""hoang_da"":0.6,""son_thuy"":0.4}",,,rung_ram,chu,,,,,,/content/npc/nguoi_o/vai.yaml
+role.ung_tinh,Ưng tinh,khach,30|150,0.9,1,1|3,true,"{""thon"":0.3,""tran"":0.4,""quan_ai"":0.5,""hoang_da"":0.6,""son_thuy"":0.4}",,,son_mach,ung,,,,,,/content/npc/nguoi_o/vai.yaml
+role.hac_tien,Hạc tiên,khach,60|300,0.6,1,1|3,true,"{""thon"":0.3,""tran"":0.3,""hoang_da"":0.5,""son_thuy"":0.6}",,,rung_ram|son_mach,hac,,,,,,/content/npc/nguoi_o/vai.yaml
+role.ngu_nhan_mo_chau,Ngư nhân mò châu,khach,25|150,0.6,1,1|3,true,"{""bo_lac"":4,""vuong_dinh"":2}","{""deliver"":2}",,ho_nuoc,ngu_nhan,Chợ đổi,,,,,/content/npc/nguoi_o/vai.yaml
+role.ngu_nhan_tuan_ran,Ngư nhân tuần rạn,khach,25|150,0.8,1,1|3,true,"{""bo_lac"":3,""vuong_dinh"":2}","{""slay"":3}",,ho_nuoc,ngu_nhan,,,,,,/content/npc/nguoi_o/vai.yaml
+role.quy_giu_bai,Quy giữ bãi,khach,120|450,0.9,1,1|3,true,"{""bo_lac"":2,""vuong_dinh"":2}","{""deliver"":2}",,ho_nuoc,quy,,,,,,/content/npc/nguoi_o/vai.yaml
+role.giao_tuan_hai,Giao tuần biển,khach,80|400,0.8,1,2|4,true,"{""bo_lac"":1,""vuong_dinh"":4}","{""slay"":3}",,ho_nuoc,giao,,,,,,/content/npc/nguoi_o/vai.yaml
+role.thuy_thu,Thủy thủ,khach,16|65,0.8,0.2,1|2,true,"{""bo_lac"":3}","{""deliver"":2,""escort"":1}",lao_dong,ho_nuoc,,,,Lão thủy thủ,,,/content/npc/nguoi_o/vai.yaml
+role.hai_thuong,Hải thương,khach,25|65,1,0.3,1|2,true,"{""bo_lac"":2}","{""deliver"":3,""escort"":2}",thi_dan,ho_nuoc,,Chợ đổi|Tạp hóa,,,,,/content/npc/nguoi_o/vai.yaml
+role.ly_truong,Lý trưởng,giu,50|70,0.9,0.3,1|1,,,"{""slay"":3,""deliver"":2}",quan,,,,,,thon,,/content/npc/nguoi_o/vai.yaml
+role.tran_truong,Trấn trưởng,giu,50|70,0.9,0.6,1|2,true,,"{""slay"":3,""deliver"":3}",quan,,,,,,tran,,/content/npc/nguoi_o/vai.yaml
+role.thanh_chu,Thành chủ,giu,60|90,0.8,1,2|5,true,,,quan,,,,,,thanh|kinh_do,,/content/npc/nguoi_o/vai.yaml
+role.chu_quan_tra,Chủ quán trà,giu,30|65,1,0.05,1|1,,,"{""deliver"":2}",thi_dan,,,,,,,,/content/npc/nguoi_o/vai.yaml
+role.chu_khach_diem,Chủ khách điếm,giu,30|65,0.8,0.1,1|2,,,,thi_dan,,,,,,,,/content/npc/nguoi_o/vai.yaml
+role.tho_ren,Thợ rèn,giu,28|65,0.4,0.35,1|2,,,"{""fetch"":3}",tho,,,Lò rèn|Kho quặng|Khoáng,khi,,,,/content/npc/nguoi_o/vai.yaml
+role.chu_tiem,Chủ tiệm tạp hóa,giu,28|65,0.8,0.1,1|2,,,,thi_dan,,,Tạp hóa|Phường thị|Chợ,,,,,/content/npc/nguoi_o/vai.yaml
+role.duoc_si,Thầy thuốc,giu,30|75,0.5,0.4,1|3,true,,"{""fetch"":3}",duoc,,,Y quán|thuốc|Dược,dan,,,,/content/npc/nguoi_o/vai.yaml
+role.dau_muc,Đầu mục,giu,60|250,0.8,1,2|3,true,,"{""slay"":3,""deliver"":2}",,,rut,,,,bo_lac|vuong_dinh,,/content/npc/nguoi_o/vai.yaml
+role.chu_cho,Chủ chợ đổi,giu,40|200,0.9,1,1|2,true,,"{""deliver"":3,""escort"":1}",,,rut,Chợ đổi|yêu tài,,,,,/content/npc/nguoi_o/vai.yaml
+role.quy_lao,Quy lão,giu,150|450,0.9,1,2|3,true,,"{""deliver"":2}",,,quy,Quy lão|chuyện cũ,,,,,/content/npc/nguoi_o/vai.yaml

@@ -1,0 +1,44 @@
+﻿id,muc,cau,cap,phai,npc,_file
+school_line.cung_chung,cung,"Đồng đạo {phai_ta}, gặp nhau cũng là duyên.|Cùng một đường tu, ta nói chuyện thẳng với ngươi.|Đồng đạo cả, chỗ nào còn vướng thì cứ hỏi ta.|Cùng một đường mà ra, ta nhìn thế tay ngươi là biết.|Đồng đạo hiếm gặp, hôm nay phải uống với ngươi một chén.|Cùng một đường tu, chỗ hiểm ta từng vấp, ngươi khỏi phải vấp lại.",,,,/content/meta/school_lines.yaml
+school_line.hop_chung,hop,"[""{phai_ta} với {phai_nguoi} xưa nay bổ trợ cho nhau, ta không coi ngươi là người ngoài."",""Đạo của ngươi và đạo của ta vốn đi cùng một hướng."",""{phai_nguoi} như ta xưa nay vẫn cần tới {phai_ta}, ngươi cứ tự nhiên."",""Đường của ngươi lấp được chỗ hở của ta, có việc thì gọi một tiếng."",""Ta quen vài người {phai_ta}, đều là kẻ giữ lời."",""Hai đường bổ cho nhau, đi chung một đoạn cũng chẳng thiệt.""]",,,,/content/meta/school_lines.yaml
+school_line.ky_chung,ky,"[""Hạng {phai_ta} như ngươi, ta chưa dám tin."",""Người tu {phai_ta} thường chẳng cùng đường với bọn ta."",""{phai_ta} à? Ngươi đi rồi ta còn phải đếm lại túi tiền."",""Ta từng chịu thiệt dưới tay một tên {phai_ta}, ngươi đừng trách ta lạnh nhạt."",""Nói gì thì nói, {phai_ta} với {phai_nguoi} khó ngồi chung một bàn."",""Ta nhận ra ngươi là {phai_ta} từ lúc bước vào, nhận ra rồi thì chẳng vui gì.""]",,,,/content/meta/school_lines.yaml
+school_line.khac_chung,khac,"[""{phai_ta} với {phai_nguoi} vốn là đối đầu, ngươi đừng mong ta niềm nở."",""Gặp người {phai_ta}, ta khó mà giữ được sắc mặt."",""Hôm nay không động thủ là nể chỗ này đông người."",""Đạo của ngươi với đạo của ta, sớm muộn chỉ một bên còn đứng."",""Sư phụ ta dặn, gặp {phai_ta} tránh được thì tránh, không tránh được thì đánh."",""Nói ngắn thôi, ta không muốn đứng gần {phai_ta} lâu.""]",,,,/content/meta/school_lines.yaml
+school_line.khac_phat_ma,khac,"Trừ ma vệ đạo là bổn phận của ta, ngươi hiểu chứ.",phat|ma,,phat,/content/meta/school_lines.yaml
+school_line.khac_phat_thi,khac,"Phật môn đốt xác cầu siêu, thi đạo đào xác lên luyện. Giữa ta với ngươi chẳng còn gì để nói.",phat|thi,,,/content/meta/school_lines.yaml
+school_line.khac_phat_quy,khac,"Phật môn siêu độ vong hồn, quỷ đạo giam hồn mà sai khiến. Ta với ngươi chỉ còn chờ ngày ra tay.",phat|quy,,,/content/meta/school_lines.yaml
+school_line.khac_loi_thi,khac,"Sấm sét chuyên đánh thi khí, {phai_ta} với {phai_nguoi} đứng gần nhau đã thấy gai người.",loi_phap|thi,,,/content/meta/school_lines.yaml
+school_line.khac_loi_quy,khac,"Một tiếng sấm, trăm con quỷ tan. {phai_ta} với {phai_nguoi} sinh ra là để đánh nhau.",loi_phap|quy,,,/content/meta/school_lines.yaml
+school_line.khac_hoa_bang,khac,"Nước lửa không dung nhau, {phai_ta} với {phai_nguoi} cũng vậy.|Hơi nóng với hơi lạnh vừa chạm đã xèo xèo, ngươi nghe thấy chứ?",hoa_phap|bang_phap,,,/content/meta/school_lines.yaml
+school_line.ky_kiem_ma,ky,"Kiếm khí với ma khí ngồi chung một bàn, {phai_ta} như ngươi chắc cũng thấy ngứa tay.|Kiếm với ma xưa nay không chung đường, gặp {phai_ta} ta vẫn phải để mắt.",kiem|ma,,,/content/meta/school_lines.yaml
+school_line.ky_am_sat_phat,ky,"Phật môn cấm sát sinh, thích khách sống nhờ sát sinh. Ta với ngươi nói gì cũng không lọt tai.",am_sat|phat,,,/content/meta/school_lines.yaml
+school_line.ky_am_sat_kiem,ky,"Kiếm tu đánh trước mặt, thích khách đâm sau lưng. Ta không quen đứng chung với lối đánh ấy.",am_sat|kiem,,,/content/meta/school_lines.yaml
+school_line.ky_am_sat_ma,ky,"Ma đạo giết người còn để lại tên, thích khách giết xong chẳng ai biết là ai. Ta tin ngươi không nổi.",am_sat|ma,,,/content/meta/school_lines.yaml
+school_line.ky_am_sat_doc,ky,"Thuốc độc với dao găm cùng một nghề kiếm cơm, nên ta biết ngươi đang nhìn ta bằng con mắt nào.",am_sat|doc,,,/content/meta/school_lines.yaml
+school_line.hop_kiem_tran,hop,"Trận để vây, kiếm để chém. Ngươi với ta đứng chung một chỗ là thành kiếm trận.",kiem|tran,,,/content/meta/school_lines.yaml
+school_line.hop_kiem_khi,hop,"Kiếm tốt nhờ lò tốt, lò tốt nhờ người thử kiếm. Ta với ngươi nợ nhau cả đấy.",kiem|khi,,,/content/meta/school_lines.yaml
+school_line.hop_dan_ngu_thu,hop,"Thú cần đan để lớn, lò đan cần yêu tài. Hai nhà xưa nay buôn bán với nhau sòng phẳng.",dan|ngu_thu,,,/content/meta/school_lines.yaml
+school_line.hop_phu_tran,hop,"Phù với trận chung một gốc, vẽ trên giấy hay khắc trên đất cũng là một nét.",phu|tran,,,/content/meta/school_lines.yaml
+school_line.hop_phat_the,hop,"Phật môn luyện kim thân, thể tu luyện thân sắt, rốt cuộc cũng chung một nẻo.",phat|the,,,/content/meta/school_lines.yaml
+school_line.hop_phat_am,hop,"Tiếng chuông chùa với tiếng đàn, nghe kỹ cũng là một khúc. Ta với ngươi nói chuyện được.",phat|am,,,/content/meta/school_lines.yaml
+school_line.hop_ngu_thu_khoi_loi,hop,"Một bên dắt thú, một bên dắt rối, ra trận đều đứng sau lưng thứ khác. Ta hiểu cái khó của ngươi.",ngu_thu|khoi_loi,,,/content/meta/school_lines.yaml
+school_line.hop_thi_quy,hop,"Xác với hồn vốn một nhà, ngươi giữ cái này thì ta giữ cái kia.",thi|quy,,,/content/meta/school_lines.yaml
+school_line.hop_ma_hop_hoan,hop,"Ma đạo với hợp hoan uống chung một vò rượu, chẳng ai hỏi lai lịch ai.",ma|hop_hoan,,,/content/meta/school_lines.yaml
+school_line.trung_dan_doc,trung,"Đan với độc chỉ cách nhau một liều thuốc. Ta không hỏi ngươi lấy đâu ra, ngươi cũng đừng hỏi ta.|Luyện đan hay luyện độc thì cũng quanh một lò lửa, ta chẳng coi ngươi là ngoại đạo.",dan|doc,,,/content/meta/school_lines.yaml
+school_line.trung_the_hoa,trung,"Thân ta chịu được lửa của ngươi hay không, thử mới biết. Nhưng ta không có ý thử.",the|hoa_phap,,,/content/meta/school_lines.yaml
+school_line.trung_the_loi,trung,"Sấm sét đánh xuống thân thể, người luyện thể ai cũng từng nếm. Ngươi tu lôi, ta không lạ.",the|loi_phap,,,/content/meta/school_lines.yaml
+school_line.trung_the_bang,trung,"Băng giá thấu xương, thể tu bọn ta quen rồi. Ngươi cứ nói thẳng.",the|bang_phap,,,/content/meta/school_lines.yaml
+school_line.trung_loi_am,trung,"Tiếng sấm với tiếng đàn đều là âm thanh, chỉ khác bên nào nghe trước.",loi_phap|am,,,/content/meta/school_lines.yaml
+school_line.mo_tran_kiem,mo_tran,"[""{ke_thu} đã dò ra đường kiếm của ngươi, lần này mang theo chiêu chuyên phá hộ thể."",""{ke_thu} liếc chuôi kiếm của ngươi rồi cười, tay áo giấu sẵn thứ phá giáp.""]",,kiem,,/content/meta/school_lines.yaml
+school_line.mo_tran_the,mo_tran,"[""{ke_thu} biết ngươi cậy thân cứng như sắt, đã luyện sẵn một chiêu đánh xuyên giáp.""]",,the,,/content/meta/school_lines.yaml
+school_line.mo_tran_tran,mo_tran,"[""{ke_thu} đã đo kỹ trận cước của ngươi, trên người đeo vật giữ tâm chống bị trói.""]",,tran,,/content/meta/school_lines.yaml
+school_line.mo_tran_loi_phap,mo_tran,"[""{ke_thu} đeo một chuỗi hạt cách lôi, sấm trói người của ngươi khó bám.""]",,loi_phap,,/content/meta/school_lines.yaml
+school_line.mo_tran_am_sat,mo_tran,"[""{ke_thu} biết ngươi quen ra tay từ bóng tối, hộ thân đã phòng sẵn đòn khống chế.""]",,am_sat,,/content/meta/school_lines.yaml
+school_line.mo_tran_ngu_thu,mo_tran,"[""{ke_thu} biết ngươi dẫn thú ra trận, đã chuẩn bị chiêu quét cả bầy.""]",,ngu_thu,,/content/meta/school_lines.yaml
+school_line.mo_tran_khoi_loi,mo_tran,"[""{ke_thu} đã đếm đủ số khôi lỗi của ngươi, mang theo chiêu đánh lan một lượt.""]",,khoi_loi,,/content/meta/school_lines.yaml
+school_line.mo_tran_ma,mo_tran,"[""{ke_thu} biết ngươi tu ma, mang theo vật trừ tà phòng thân.""]",,ma,,/content/meta/school_lines.yaml
+school_line.mo_tran_thi,mo_tran,"[""{ke_thu} ngửi ra thi khí trên người ngươi từ xa, đã đeo sẵn vật trừ tà.""]",,thi,,/content/meta/school_lines.yaml
+school_line.mo_tran_quy,mo_tran,"[""{ke_thu} dán bùa trừ tà kín vạt áo, quỷ ảnh của ngươi khó lại gần.""]",,quy,,/content/meta/school_lines.yaml
+school_line.mo_tran_hop_hoan,mo_tran,"[""{ke_thu} đã nghe tiếng mị thuật của ngươi, mang theo vật giữ tâm trừ tà.""]",,hop_hoan,,/content/meta/school_lines.yaml
+school_line.mo_tran_doc,mo_tran,"[""{ke_thu} đã ngậm sẵn thuốc giải, độc của ngươi lần này khó ngấm.""]",,doc,,/content/meta/school_lines.yaml
+school_line.mo_tran_hoa_phap,mo_tran,"[""{ke_thu} khoác áo tẩm hàn thủy, lửa của ngươi khó bén.""]",,hoa_phap,,/content/meta/school_lines.yaml
+school_line.mo_tran_bang_phap,mo_tran,"[""{ke_thu} giắt lò sưởi bên hông, hàn khí của ngươi khó làm đông máu.""]",,bang_phap,,/content/meta/school_lines.yaml

@@ -1,0 +1,7 @@
+﻿id,ten,loai,pham_cap,mo_ta,gia,tag,canh_gioi,_file
+item.ngu_thu_lenh,Ngự Thú Lệnh,khac,3,"Thẻ gỗ mun khắc đầu thú của Ngự Thú Sư, thổi lên thì yêu thú đeo Thú Hoàn quay về. Không có bí pháp của hắn thì chỉ là món lạ đem bán.",180,chi_khai_bao,2,/content/items/luyen_che/khoi_loi.yaml
+item.nhan_cu,Nhẫn sắt cũ,khac,1,"Chiếc nhẫn gỉ sét, bên trong dường như có thứ gì đó đang ngủ.",,,,/content/items/tap_vat.yaml
+item.manh_ngoi_trung_chau,Mảnh ngói Trung Châu,khac,2,Mảnh ngói lưu ly ngư dân Vọng Hải vớt lên từ đáy biển. Hoa văn không giống bất kỳ triều nào còn lại.,30,,,/content/items/tap_vat.yaml
+item.do_gia,Đồ giả,khac,1,Đồ giả mua lầm. Giữ lại cho nhớ.,1,noi_bo|khong_nguon,,/content/items/tap_vat.yaml
+item.vat_la_phu_bui,Vật lạ phủ bụi,khac,1,"Một món bọc bụi dày cả tấc, gõ vào nghe đục, chủ sạp cũng không nhớ nhặt được ở đâu.",40,noi_bo|khong_nguon,,/content/items/tap_vat.yaml
+item.ti_thuy_chau,Tị Thủy Châu,khac,3,"Hạt châu của ngư nhân, ngậm vào thì nước chia ra hai bên, đủ thở dưới đáy Vĩnh Triều Hải.",300,,,/content/items/tap_vat.yaml

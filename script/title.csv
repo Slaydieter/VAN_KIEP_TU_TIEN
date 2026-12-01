@@ -1,0 +1,36 @@
+﻿id,ten,dau,bac,cung,nghe,phe,tu_vu,_file
+title.ma_tu,Ma tu,ma,co_tieng,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.ma_dau,Ma đầu,ma,noi_danh,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.sat_tinh,Sát tinh,sat,co_tieng,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.do_te,Đồ tể,sat,noi_danh,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.dao_tac,Đạo tặc,dao_tac,co_tieng,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.cuong_dao,Cường đạo,dao_tac,noi_danh,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.hiep_khach,Hiệp khách,hiep,co_tieng,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.dai_hiep,Đại hiệp,hiep,noi_danh,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.tru_ma_nhan,Trừ ma nhân,tru_ma,co_tieng,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.hang_ma_su,Hàng ma sứ,tru_ma,noi_danh,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.vo_si,Võ si,vo,co_tieng,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.chien_than,Chiến thần,vo,noi_danh,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.than_y,Thần y,nghe,co_tieng,,y,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.y_thanh,Y thánh,nghe,noi_danh,,y,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.danh_tuong,Danh tượng,nghe,co_tieng,,tuong,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.tong_su,Tông sư,nghe,noi_danh,,tuong,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.nguoi_noi_tieng,Người có nghề,nghe,co_tieng,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.huyet_hiep,Huyết hiệp,hiep,co_tieng,sat,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.du_hiep,Du hiệp,hiep,co_tieng,vo,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.hung_tinh,Hung tinh,vo,co_tieng,sat,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.huyet_ma,Huyết ma,ma,co_tieng,sat,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.ma_tac,Ma tặc,ma,co_tieng,dao_tac,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.hung_do,Hung đồ,sat,co_tieng,dao_tac,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.tram_ma_khach,Trảm ma khách,tru_ma,co_tieng,vo,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.bo_tat_song,Bồ tát sống,nghe,co_tieng,hiep,y,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.do_tong_ma_dau,Đồ tông ma đầu,do_mon,co_tieng,,,chinh,,/content/npc/nguoi_o/danh_hieu.yaml
+title.huyet_thu_diet_mon,Huyết thủ diệt môn,do_mon,co_tieng,,,chinh,2,/content/npc/nguoi_o/danh_hieu.yaml
+title.tram_ma_chan_nhan,Trảm ma chân nhân,do_mon,co_tieng,,,ta,,/content/npc/nguoi_o/danh_hieu.yaml
+title.hang_ma_ton_gia,Hàng ma tôn giả,do_mon,co_tieng,,,ta,2,/content/npc/nguoi_o/danh_hieu.yaml
+title.danh_su,Danh sư,danh_su,co_tieng,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.nhat_dai_ton_su,Nhất đại tôn sư,danh_su,noi_danh,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.ho_lang,Hổ lang,xam_lang,co_tieng,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.ho_lang_ba_chu,Hổ lang bá chủ,xam_lang,noi_danh,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.boi_uoc_nhan,Bội ước nhân,boi_uoc,co_tieng,,,,,/content/npc/nguoi_o/danh_hieu.yaml
+title.phan_phuc_tieu_nhan,Phản phúc tiểu nhân,boi_uoc,noi_danh,,,,,/content/npc/nguoi_o/danh_hieu.yaml

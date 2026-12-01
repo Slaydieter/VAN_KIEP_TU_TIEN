@@ -1,0 +1,282 @@
+﻿id,ten,mo_ta,ti_le,khuon,huyet_mach,gia_chon,dac_tinh,ti_le_xuat_than,_file
+the_chat.huyet_lang,Lang huyết,"Máu sói trong người, chân nhẹ mà nhanh, ngửi gió đoán được người tới.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""lang"",""so_truong"":{""agility"":2}}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_ho,Hồ huyết,"Máu cáo trong người, ánh mắt câu hồn, tâm khó bị mê hoặc.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""ho"",""so_truong"":{""spirit"":1,""agility"":1},""uy_luc_he"":{""am"":0.15}}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_giao,Giao huyết,"Máu giao long lạnh trong mạch, lặn sâu không ngạt, đòn đánh nặng như sóng dữ.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""giao"",""so_truong"":{""power"":1,""hp"":1},""uy_luc_he"":{""thuy"":0.15}}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_bang,Bằng huyết,"Máu Tuyết Bằng trong người, sinh ra đã không sợ rét, thân nhẹ như cưỡi gió.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""bang"",""so_truong"":{""agility"":2},""uy_luc_he"":{""bang"":0.15}}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_hung,Hùng huyết,"Máu gấu trong người, da dày xương lớn, chịu đòn như vách đá.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""hung"",""so_truong"":{""hp"":2}}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_ho_cop,Hổ huyết,"Máu cọp trong người, giận lên thì gầm, một vả đủ gãy xương trâu.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""ho_cop"",""so_truong"":{""power"":2}}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_hat,Hạt huyết,"Máu bọ cạp trong người, da cứng như giáp, nọc độc vào thân chỉ thấy tê.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""hat"",""so_truong"":{""power"":1,""guard"":1},""khang_doc"":0.2}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_vien,Viên huyết,"Máu vượn trong người, tay dài lực lớn, nghe kinh một lần là tâm vững hơn.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""vien"",""so_truong"":{""power"":1,""hp"":1},""khang_hieu_ung"":0.1}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_xa,Xà huyết,"Máu rắn trong người, lưng có vảy mờ, quấn chặt rồi mới cắn, độc không thấm.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""xa"",""so_truong"":{""power"":1,""guard"":1},""khang_doc"":0.2}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_ung,Ưng huyết,"Máu chim ưng trong người, mắt nhìn xa mười dặm, ra tay nhanh như sà xuống mồi.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""ung"",""so_truong"":{""agility"":2}}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_quy,Quy huyết,"Máu rùa trong người, lưng cứng như mai, xuống nước như về nhà.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""quy"",""so_truong"":{""guard"":2},""uy_luc_he"":{""thuy"":0.15}}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_thu,Thử huyết,"Máu chuột trong người, lách qua khe hẹp, ăn của bẩn cũng không đau bụng.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""thu"",""so_truong"":{""agility"":2},""khang_doc"":0.2}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_hac,Hạc huyết,"Máu hạc tiên trong người, dáng thanh mà nhẹ, tâm khó lay như hạc đứng một chân.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""hac"",""so_truong"":{""agility"":1,""spirit"":1},""khang_hieu_ung"":0.1}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_thiem,Thiềm huyết,"Máu cóc đầm trong người, da sần nhớt, nuốt cả rắn độc vẫn không sao.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""thiem"",""so_truong"":{""power"":1,""guard"":1},""khang_doc"":0.2}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_chu,Chu huyết,"Máu nhện trong người, kiên nhẫn chờ mồi, nọc độc tự sinh nên độc ngoài khó hại.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""chu"",""so_truong"":{""power"":1,""guard"":1},""khang_doc"":0.2}",,,,/content/player/huyet_mach.yaml
+the_chat.huyet_ngu_nhan,Ngư huyết,"Máu người cá trong người, sau tai có khe mang, nghe được tiếng sóng gọi nhau.",0,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+","{""toc"":""ngu_nhan"",""so_truong"":{""spirit"":1,""agility"":1},""uy_luc_he"":{""thuy"":0.15}}",,,,/content/player/huyet_mach.yaml
+the_chat.pham_the,Phàm thể,"Thân thể bình thường, kinh mạch không có gì đặc biệt.",80,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+",,0,,,/content/player/the_chat.yaml
+the_chat.bach_thao,Bách Thảo thể,"Huyết mạch quen mùi thảo mộc từ trong bụng mẹ. Kinh mạch như người thường, nhưng thuốc vào người thấm nhanh, đan dược, linh quả lâu nhạt hơn người khác; đan hồi trong trận mạnh thêm 50%, khí huyết dày hơn một chút.",4,". . f 4 e 4 5 . .
+. d 3 2 2 2 3 3 .
+5 3 2 1 1 1 2 3 5
+4 2 1 0 0 0 1 c 4
+4 2 1 0 D 0 1 2 4
+4 2 1 0 0 0 1 2 4
+5 3 2 1 b 1 2 3 5
+. 3 3 2 2 2 3 3 .
+. . 5 4 e 4 5 . .
+",,60,"{""duoc_khang"":0.3,""dan_tran"":0.5,""khi_huyet"":0.1,""khang_doc"":0.2}","{""hoc_do_dan_phong"":20,""con_thay_lang"":20}",/content/player/the_chat.yaml
+the_chat.thiet_cot,Thiết cốt,"Gân cốt rắn như sắt, kinh mạch rộng mà ít huyệt khiếu. Chịu đòn tốt, hợp thể tu.",8,". . f 5 4 4 4 5 5 . .
+. 3 3 3 2 2 2 3 3 3 .
+5 3 2 2 1 1 1 2 2 3 5
+4 2 1 1 0 0 0 1 1 c 4
+4 2 1 1 0 D 0 1 1 2 4
+4 2 1 1 0 0 0 1 1 2 4
+5 3 2 2 1 1 1 2 2 3 5
+. 3 3 3 2 2 2 3 3 3 .
+. . 5 5 4 e 4 5 5 . .
+",,60,"{""khi_huyet"":0.3,""ho_the"":0.05,""ho_the_nguong"":0.1,""the_uy_luc"":0.15,""khang_hieu_ung"":0.1}","{""con_chau_tuan_bien"":60}",/content/player/the_chat.yaml
+the_chat.kiem_cot,Kiếm cốt,"Xương sống thẳng như kiếm, kinh mạch dài và hẹp. Kiếm trong tay như mọc ra từ thân.",4,". . f . .
+. 5 4 5 .
+5 4 e 4 5
+4 4 3 4 4
+4 3 d 3 4
+3 3 2 3 3
+3 2 c 2 3
+2 2 1 2 2
+2 1 b 1 2
+1 0 0 0 1
+1 0 D 0 1
+1 0 0 0 1
+. 1 1 1 .
+",,60,"{""kiem_uy_luc"":0.25,""kinh_lo_toi_da"":7}",,/content/player/the_chat.yaml
+the_chat.hoang_co,Hoang Cổ thánh thể,"Thể chất thượng cổ. Kinh mạch rộng như sông, sinh ra không một huyệt khiếu, thân thể nuốt linh khí nên tu luyện chậm; mỗi cảnh giới đạt Hoàn Mỹ, thân thể lại tôi thêm một tầng và mở ra một huyệt khiếu.",4,". . 5 5 4 4 4 5 5 . .
+. 3 3 3 2 2 2 3 3 3 .
+5 3 2 2 1 1 1 2 2 3 5
+5 3 2 2 1 1 1 2 2 3 5
+4 2 1 1 0 0 0 1 1 2 4
+4 2 1 1 0 D 0 1 1 2 4
+4 2 1 1 0 0 0 1 1 2 4
+5 3 2 2 1 1 1 2 2 3 5
+5 3 2 2 1 1 1 2 2 3 5
+. 3 3 3 2 2 2 3 3 3 .
+. . 5 5 4 4 4 5 5 . .
+",,120,"{""khi_huyet"":0.5,""hoan_my_khi_huyet"":0.05,""phan_phe"":0.5,""toc_do"":-0.15,""khang_hieu_ung"":0.1}",,/content/player/the_chat.yaml
+the_chat.cuu_am,Cửu Âm tuyệt mạch,"Âm khí tụ trong chín đường kinh mạch. Huyệt khiếu dày đặc, âm khí hóa chiêu băng càng sắc, tu luyện nhanh; nhưng chưa bước vào Luyện Khí thì khó sống quá ba mươi.",4,"5 4 4 e 4 4 5
+f d 2 b 2 c 5
+3 c 0 0 0 2 3
+4 1 0 D 0 1 e
+3 2 0 0 0 c 3
+4 c 2 b 2 3 4
+5 5 3 d 3 f 5
+",,120,"{""ep_bang"":0.3,""tho_pham_nhan"":30,""toc_do"":0.2,""uy_luc_he"":{""bang"":0.25},""khang_bang"":0.2}",,/content/player/the_chat.yaml
+the_chat.am_hon,Âm Hồn thể,"Hồn phách nặng hơn thân xác, sinh ra đã nghe được tiếng người chết. Huyệt khiếu nhiều, khí huyết mỏng; người luyện thi, dưỡng hồn nuôi thi khôi, quỷ hồn tốn ít ngự lực hơn.",2,". . . 5 f 5 . . .
+. . 4 4 e 4 4 . .
+. 5 3 2 2 2 3 d .
+5 3 2 1 1 1 2 3 5
+e 2 1 0 0 0 1 2 4
+4 c 1 0 D 0 1 c 4
+5 3 2 0 0 0 2 3 5
+. 4 b 1 1 1 2 4 .
+. . 3 2 . 2 3 . .
+. . . 5 . 5 . . .
+",,120,"{""khi_huyet"":-0.1}","{""con_thay_cung"":15}",/content/player/the_chat.yaml
+the_chat.huyen_vu,Huyền Vũ thể,"Thân như mai rùa, kinh mạch tròn kín, gần như không một huyệt khiếu. Chịu đòn giỏi, tà công khó phản phệ, nhưng tu luyện chậm.",2,". . . 5 4 4 4 5 . . .
+. . 5 3 3 3 3 3 5 . .
+. 4 3 2 2 2 2 2 3 4 .
+5 3 2 1 1 1 1 1 2 3 5
+4 3 2 1 0 0 0 1 2 c 4
+4 2 1 1 0 D 0 1 1 2 4
+4 3 2 1 0 0 0 1 2 3 4
+5 3 2 1 1 1 1 1 2 3 5
+. 4 3 2 2 2 2 2 3 4 .
+. . 5 3 3 3 3 3 5 . .
+. . . 5 4 e 4 5 . . .
+",,120,"{""khi_huyet"":0.4,""phan_phe"":0.5,""toc_do"":-0.15,""ho_the"":0.1,""ho_the_tran"":0.05,""ho_the_nguong"":0.1,""khang_hieu_ung"":0.15}","{""nguoi_giu_dai"":15}",/content/player/the_chat.yaml
+the_chat.liet_duong,Liệt Dương thể,"Dương khí trong người cháy như mặt trời giữa trưa. Kinh mạch nhỏ mà tu luyện nhanh, có điều tà công vào người thì phản phệ dữ hơn.",2,". . . . . 5 . . . . .
+. . . . . f . . . . .
+. . . 4 3 3 3 4 . . .
+. . 3 2 1 1 1 2 3 . .
+. 4 2 1 0 0 0 1 2 4 .
+5 d 3 1 0 D 0 1 3 e 5
+. 4 2 1 0 0 0 1 2 4 .
+. . 3 2 1 b 1 2 3 . .
+. . . 4 3 3 3 4 . . .
+. . . . . c . . . . .
+. . . . . 5 . . . . .
+",,120,"{""toc_do"":0.2,""phan_phe"":1.5,""uy_luc_he"":{""hoa"":0.25},""khang_hoa"":0.2}","{""linh_quan_ai"":12}",/content/player/the_chat.yaml
+the_chat.van_doc,Vạn Độc thể,"Sinh ra đã ngậm độc khí trong máu, rắn rết cắn phải tự lăn ra chết. Độc qua tay càng thêm hiểm, độc ngấm vào kẻ khác lại nuôi thân mình; có điều thuốc thang vào người bị độc khí ăn mất một phần.",2,". . . 5 f 5 . . .
+. . 4 4 e 4 4 . .
+. . 4 3 3 3 4 . .
+. . . 3 d 3 . . .
+. . 3 2 2 2 3 . .
+. 3 2 1 1 1 2 3 .
+5 3 1 0 0 0 1 c 5
+4 2 1 0 D 0 1 2 4
+5 3 1 0 0 0 1 3 5
+. 4 2 b 1 1 2 4 .
+. . 5 3 2 3 5 . .
+",,120,"{""doc_uy_luc"":0.3,""doc_tang"":1,""doc_duong"":0.3,""khang_doc"":0.3,""dan_tran"":-0.3,""duoc_khang"":-0.1}",,/content/player/the_chat.yaml
+the_chat.cuu_u,Cửu U thể,"Thân sinh ra nơi âm khí chín tầng đất tụ lại, đèn trong phòng tự lụi khi ngươi bước vào. Ám khí trong kinh mạch hóa chiêu Ám càng hiểm, kẻ trúng mà muốn hồi sức thì sinh cơ chảy sang ngươi; nhưng lôi hỏa đánh vào thân này đau gấp bội.",2,". . 5 e 4 4 5 . .
+. 4 3 3 d 3 3 5 .
+5 3 2 1 1 1 c 3 4
+4 3 1 0 0 0 1 3 e
+4 d 1 0 D 0 1 2 4
+f 3 c 0 0 0 1 3 4
+5 3 2 1 b 1 2 3 5
+. 5 3 2 2 2 3 4 .
+. . 5 4 f 4 5 . .
+",,120,"{""ep_am"":0.3,""uy_luc_he"":{""am"":0.25},""doat_sinh"":0.5,""than_am"":true}",,/content/player/the_chat.yaml

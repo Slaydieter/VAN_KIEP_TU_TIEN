@@ -1,0 +1,5 @@
+﻿id,vai,loai,dich_vu,_file
+favor_pay.duoc,duoc_si,dan_duoc,,/content/npc/nguoi_o/vat_nho_va.yaml
+favor_pay.thao_duoc,hai_thuoc,linh_duoc,,/content/npc/nguoi_o/vat_nho_va.yaml
+favor_pay.khoang_vat,tho_ren|tho_mo,nguyen_lieu,,/content/npc/nguoi_o/vat_nho_va.yaml
+favor_pay.tung_tich,tan_tu|thuong_nhan,,tung_tich,/content/npc/nguoi_o/vat_nho_va.yaml

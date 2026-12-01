@@ -1,0 +1,20 @@
+﻿id,ten,duong,loc,khac_build,kit,ai,trong_so,quan_he,trong_so_ta,ngu_linh,nghe,_file
+school.kiem,Kiếm tu,chinh,"{""tag"":[""kiem""]}",pha_giap,kiem,execute,3,"{""tran"":""hop"",""khi"":""hop""}",,,,/content/meta/schools.yaml
+school.the,Thể tu,chinh,"{""tag"":[""the""]}",pha_giap,,sustain,2,,,,,/content/meta/schools.yaml
+school.phat,Phật tu,chinh,"{""tag"":[""phat""]}",,phat,sustain,,"{""ma"":""khac"",""thi"":""khac"",""quy"":""khac"",""the"":""hop"",""am"":""hop""}",,,,/content/meta/schools.yaml
+school.am,Nhạc tu,chinh,"{""tag"":[""am""]}",,,,,,,,,/content/meta/schools.yaml
+school.dan,Đan tu,chinh,"{""tag"":[""dan""]}",,dan,sustain,1,"{""doc"":""trung"",""ngu_thu"":""hop""}",,,true,/content/meta/schools.yaml
+school.khi,Khí tu,chinh,"{""tag"":[""khi""]}",,khi,,1,,,,true,/content/meta/schools.yaml
+school.phu,Phù tu,chinh,"{""tag"":[""phu""]}",,phu,,1,"{""tran"":""hop""}",,,true,/content/meta/schools.yaml
+school.tran,Trận tu,chinh,"{""tag"":[""tran""]}",khang_hieu_ung,tran,control_first,1,,,,true,/content/meta/schools.yaml
+school.ngu_thu,Ngự thú sư,chinh,,danh_lan,,,1,"{""khoi_loi"":""hop""}",,thu,,/content/meta/schools.yaml
+school.khoi_loi,Khôi lỗi sư,chinh,,danh_lan,,,,,,khoi_loi,,/content/meta/schools.yaml
+school.ma,Ma tu,ta,"{""tag"":[""ma"",""nghich""]}",phat_tag,,execute,,"{""hop_hoan"":""hop""}",3,,,/content/meta/schools.yaml
+school.thi,Thi tu,ta,"{""tag"":[""thi""]}",phat_tag,,,,"{""quy"":""hop""}",1,thi,,/content/meta/schools.yaml
+school.quy,Quỷ tu,ta,"{""tag"":[""quy""]}",phat_tag,,,,,1,hon,,/content/meta/schools.yaml
+school.doc,Độc tu,ta,"{""tag"":[""doc""]}",khang_doc,doc,dot_first,,,2,trung,,/content/meta/schools.yaml
+school.hop_hoan,Hợp hoan,ta,"{""tag"":[""hop_hoan""]}",phat_tag,,,,,1,,,/content/meta/schools.yaml
+school.hoa_phap,Hỏa tu,chinh,"{""he"":[""hoa""]}",khang_hoa,hoa_phap,dot_first,2,"{""bang_phap"":""khac""}",,,,/content/meta/schools.yaml
+school.loi_phap,Lôi tu,chinh,"{""he"":[""loi""]}",khang_hieu_ung,loi_phap,control_first,1,"{""thi"":""khac"",""quy"":""khac""}",,,,/content/meta/schools.yaml
+school.bang_phap,Băng tu,chinh,"{""he"":[""bang"",""thuy""]}",khang_bang,bang_phap,dot_first,1,,,,,/content/meta/schools.yaml
+school.am_sat,Thích khách,,"{""tag"":[""am_sat""]}",khang_hieu_ung,am_sat,execute|control_first,1,,1,,,/content/meta/schools.yaml

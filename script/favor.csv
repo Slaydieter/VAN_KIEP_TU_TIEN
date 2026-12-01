@@ -1,0 +1,16 @@
+﻿id,khuon,loai,cau,vai,_file
+favor.deliver_nho,deliver,nho,"Có bức thư này cần tới tay {nguoi_nhan} ở {noi}. Ngươi tiện đường thì giúp ta.|Thư này gấp. Ta không đi được, nhờ ngươi mang tới {nguoi_nhan} ở {noi}.",,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.deliver_nho_thuong,deliver,nho,"Đường ta đi ngược hướng. Ngươi đi {noi} thì đưa giúp bức thư này cho {nguoi_nhan}, ta nhớ ơn.",thuong_nhan|lu_khach,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.deliver_cam_on,deliver,cam_on,"Thư tới tay rồi à? Cảm ơn ngươi, ta yên tâm.|Việc này không nhỏ với ta. Ngươi giữ lời, ta nhớ.",,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.deliver_trach,deliver,trach,Thư không tới nơi. Ta đã tin ngươi mà.|Ta chờ hồi âm mãi. Hóa ra ngươi quên mất.,,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.fetch_nho,fetch,nho,"Ta đang thiếu {n} {vat}. Ngươi đi nhiều nơi, gặp thì mang về cho ta.|Có thứ này ta tìm mãi chưa ra: {vat}, {n} phần. Ngươi có duyên thì giúp ta.",,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.fetch_nho_duoc,fetch,nho,"Đơn thuốc còn thiếu {n} {vat}. Ngươi tìm được, ta bốc thuốc cho ngươi một phần.",duoc_si|hai_thuoc,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.fetch_cam_on,fetch,cam_on,Đúng thứ ta cần. Ngươi chịu khó lắm.|Có chừng này là ta làm xong việc. Cảm ơn ngươi.,,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.fetch_trach,fetch,trach,Ta chờ mãi không thấy ngươi mang tới. Việc ta nhờ đành bỏ dở.,,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.slay_nho,slay,nho,"Quanh {noi} dạo này không yên, người ta sợ không dám ra khỏi nhà. Ngươi ra tay giúp được không?|Có thứ quấy phá ở {noi}. Ta không đánh nổi, chỉ còn trông vào ngươi.",,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.slay_nho_truong,slay,nho,"Dân trong vùng đã kêu tới tai ta. Việc ở {noi} nhờ ngươi dẹp giúp, quan phủ sẽ nhớ.",ly_truong|tran_truong,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.slay_cam_on,slay,cam_on,"Nghe tin ngươi dẹp xong, cả vùng nhẹ cả người. Cảm ơn ngươi.",,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.slay_trach,slay,trach,"Việc ta nhờ bỏ dở, tai họa vẫn còn đó. Ta thất vọng.",,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.escort_nho,escort,nho,"Ta có chuyến hàng đi qua {noi}, đường ấy hay có cướp. Ngươi đi cùng được không?|Cần người hộ tống một chặng tới {noi}. Có ngươi đi theo, ta mới yên tâm.",,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.escort_cam_on,escort,cam_on,"Nhờ ngươi mà đi trót lọt. Lần sau có việc, ta lại tìm ngươi.",,/content/npc/nguoi_o/loi_nho_va.yaml
+favor.escort_trach,escort,trach,"Ngươi bỏ giữa đường, ta đành tự lo. Mất cả chuyến hàng.",,/content/npc/nguoi_o/loi_nho_va.yaml

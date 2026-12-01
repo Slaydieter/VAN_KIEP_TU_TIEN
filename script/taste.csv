@@ -1,0 +1,23 @@
+﻿id,ten,thich,phai,tam_tinh,_file
+taste.kiem,kiếm và kiếm quyết,"{""tag"":[""kiem""]}",kiem,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.the,đồ luyện thể,"{""tag"":[""the""]}",the,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.phat,kinh văn và pháp khí Phật môn,"{""tag"":[""phat""]}",phat,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.am,nhạc khí và khúc phổ,"{""tag"":[""am""]}",am,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.dan,linh thảo,"{""loai"":[""linh_duoc""],""tag"":[""dan""]}",dan,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.khi,khoáng liệu và lò luyện khí,"{""tag"":[""khi""]}",khi,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.phu,phù lục,"{""loai"":[""phu_luc""],""tag"":[""phu""]}",phu,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.tran,trận bàn,"{""loai"":[""tran_ban""],""tag"":[""tran""]}",tran,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.ngu_thu,trứng linh thú,"{""loai"":[""trung_thu""],""tag"":[""ngu_thu""]}",ngu_thu,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.khoi_loi,đồ phổ khôi lỗi và trận văn,"{""loai"":[""tran_van""],""tag"":[""khoi_loi""]}",khoi_loi,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.hoa_phap,dị hỏa và vật liệu lửa,"{""loai"":[""di_hoa""],""tag"":[""hoa_phap""]}",hoa_phap,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.loi_phap,vật hệ Lôi,"{""he"":[""loi""]}",loi_phap,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.bang_phap,vật hệ Băng,"{""he"":[""bang""]}",bang_phap,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.ma,vật mang ma khí,"{""tag"":[""ma"",""nghich""]}",ma,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.thi,đồ luyện thi,"{""tag"":[""thi""]}",thi,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.quy,đồ dưỡng hồn,"{""tag"":[""quy""]}",quy,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.doc,độc vật và cổ trùng,"{""tag"":[""doc""]}",doc,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.hop_hoan,đồ phong nguyệt,"{""tag"":[""hop_hoan""]}",hop_hoan,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.am_sat,ám khí và đồ ẩn thân,"{""tag"":[""am_sat""]}",am_sat,,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.trong_loi,đặc sản và dị bảo,"{""loai"":[""dac_san""],""tag"":[""di_bao""]}",,trong_loi,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.trong_nghia,đan dược cứu người,"{""loai"":[""dan_duoc""]}",,trong_nghia,/content/npc/nguoi_o/so_thich_qua.yaml
+taste.hiem,phù lục và túi trữ vật,"{""loai"":[""phu_luc"",""tru_vat""]}",,hiem,/content/npc/nguoi_o/so_thich_qua.yaml
