@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "VKTT – Thu bản đồ và JavaScript",
+  "description": "Tải các ô ảnh bản đồ và index-PbX1uSj9.js từ tab game VKTT.",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "VKTT – Thu bản đồ và JavaScript" }
+}

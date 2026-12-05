@@ -1,0 +1,463 @@
+{
+  "origin": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev",
+  "baselineCommit": "687574e",
+  "mode": "missing",
+  "startedAt": "2026-12-05T18:21:27.317Z",
+  "finishedAt": "2026-12-05T18:21:34.896Z",
+  "total": 50,
+  "saved": 50,
+  "failed": 0,
+  "skipped": 0,
+  "files": [
+    {
+      "path": "/map/tiles/z1/4_4.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z1/4_4.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 2876,
+      "sha256": "3927d0ae8f8054b10b8b687531ce18fe63c9391221d327846fa236dee83c3c48"
+    },
+    {
+      "path": "/map/tiles/z1/5_3.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z1/5_3.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 49310,
+      "sha256": "cd76c313012a62cdb1ae1bee64898eeeebdd0eec78b6264f9db4bc9e748032ac"
+    },
+    {
+      "path": "/map/tiles/z1/5_4.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z1/5_4.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 3390,
+      "sha256": "6122d870446f934f432751d7ce54acf7c0bd2ddd8e5ccdc57fd0bbf35f1eac26"
+    },
+    {
+      "path": "/map/tiles/z1/6_3.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z1/6_3.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 21472,
+      "sha256": "a923f029f3c3af46c12615f0e434109ee7d71bb0061e27c7fb7bd51b07c018f8"
+    },
+    {
+      "path": "/map/tiles/z1/6_4.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z1/6_4.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 3922,
+      "sha256": "23cee5afb2309e15b04fd971ce393b07f45185c9cfe0715eea01946ebf1ebe70"
+    },
+    {
+      "path": "/map/tiles/z1/7_0.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z1/7_0.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 9166,
+      "sha256": "dedc0e016672f590ea3f050ab4650b7faee3bca5c8037cc7d6f81d240ad00852"
+    },
+    {
+      "path": "/map/tiles/z1/7_1.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z1/7_1.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 9754,
+      "sha256": "0a5e2f7798c9c218b8ba75490fbc71e89f830fd1bfdbc57a720ec87dbf16cb07"
+    },
+    {
+      "path": "/map/tiles/z1/7_2.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z1/7_2.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 8846,
+      "sha256": "42de71803de522c3a583ef59d400eb375cdfbb47a28cc8657e0428b9de2d2756"
+    },
+    {
+      "path": "/map/tiles/z1/7_3.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z1/7_3.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 6758,
+      "sha256": "dd295c3e042c3f642f644380031ed0fe59814faadf7c55aed834f03344fa2a59"
+    },
+    {
+      "path": "/map/tiles/z1/7_4.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z1/7_4.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 1246,
+      "sha256": "e9b691adbec269dc69a3ab535a58c8b49f41fdfe4310d9e795ef4826d6db20a6"
+    },
+    {
+      "path": "/map/tiles/z2/0_7.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/0_7.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 10254,
+      "sha256": "158c6ed046df51d483174cc7c9daf1e15d076ad262b7d3768f3d2229812c7edf"
+    },
+    {
+      "path": "/map/tiles/z2/0_8.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/0_8.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 4224,
+      "sha256": "0faafe26112a1b76b2bb2465760239baba751b591d5745286faf4f832ee3ca7e"
+    },
+    {
+      "path": "/map/tiles/z2/10_5.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/10_5.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 27670,
+      "sha256": "5282f57385346bb71db79869b1e6b8cfb29eb8cca5e8d5f5e4ba4908910e1c91"
+    },
+    {
+      "path": "/map/tiles/z2/10_6.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/10_6.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 67250,
+      "sha256": "5e0b252333fbbc49374dd707e09929b792c6338789f9c890857e56b12407bd8a"
+    },
+    {
+      "path": "/map/tiles/z2/10_7.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/10_7.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 15326,
+      "sha256": "b67b0729b56240c008bd4a45d4312df33a99396425025a59285911fb429b1508"
+    },
+    {
+      "path": "/map/tiles/z2/10_8.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/10_8.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 5482,
+      "sha256": "959ea545cd15a59be587fbf35efb274c304a3d35c298c5b61fc21efd804de138"
+    },
+    {
+      "path": "/map/tiles/z2/11_5.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/11_5.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 32550,
+      "sha256": "40658aa097d5df20d70ee17fa986ff16c570b121948d101393fac900839900ed"
+    },
+    {
+      "path": "/map/tiles/z2/11_6.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/11_6.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 71136,
+      "sha256": "67214e738a4328bad4804893a225399de6c72201d5e22c135436994403c3c5d3"
+    },
+    {
+      "path": "/map/tiles/z2/11_7.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/11_7.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 17468,
+      "sha256": "37c30d84324162543afd1a2beb45d2fbc481c7e4915e682c6841366c6eda561c"
+    },
+    {
+      "path": "/map/tiles/z2/11_8.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/11_8.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 5042,
+      "sha256": "dd30c072c1dd835deb68933c7c70996802704f67dc52e1cdc82bd69d31d76494"
+    },
+    {
+      "path": "/map/tiles/z2/12_0.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/12_0.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 12950,
+      "sha256": "7b481386154b65f70b2c9c8e67b8e59f39263f69380e1a187ba730595c5fcf2f"
+    },
+    {
+      "path": "/map/tiles/z2/12_5.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/12_5.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 51192,
+      "sha256": "327a2177f69beec3f5c957c2cd78d7af6d13fb08c01a021a6c8d0d86db614bc1"
+    },
+    {
+      "path": "/map/tiles/z2/12_6.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/12_6.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 27822,
+      "sha256": "aea9288d9986ee71bb12b82774f64037d6d1c4e66d07bca4938344c89826a0d7"
+    },
+    {
+      "path": "/map/tiles/z2/12_7.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/12_7.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 15368,
+      "sha256": "d3ff44a0e0d35b2d3546e88331652141d1e4d25ff785ddd23c54ba982b3fcce2"
+    },
+    {
+      "path": "/map/tiles/z2/12_8.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/12_8.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 5878,
+      "sha256": "6bef0f33e1384a2a375e426e6aaff180dd5034b363fa49c987e26ea6ab57f5f1"
+    },
+    {
+      "path": "/map/tiles/z2/13_0.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/13_0.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 13810,
+      "sha256": "839e4e74cb6c7750a5f5129cb06981da1669d8c593080044f23c12da7c4ad4fd"
+    },
+    {
+      "path": "/map/tiles/z2/13_1.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/13_1.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 13034,
+      "sha256": "ee2edbd4b17ff4dbbeeb7d1f542cb8f974ff332ea701992d4dfb32a94b84de53"
+    },
+    {
+      "path": "/map/tiles/z2/13_2.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/13_2.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 30022,
+      "sha256": "2ec3f95aebc3ed433fb3d56f4e8dbd3bd82970b07f5c64cb4a3194d3a7da8eff"
+    },
+    {
+      "path": "/map/tiles/z2/13_3.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/13_3.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 49690,
+      "sha256": "0e96e15f87c3f3fb1c2427a2276994180adf89ad3fd0bd4b000f6952d3117af6"
+    },
+    {
+      "path": "/map/tiles/z2/13_4.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/13_4.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 59274,
+      "sha256": "c8556eadccf1751ffacb0b5484f2726c48bd493ab8f04f15569841c597f9b6ff"
+    },
+    {
+      "path": "/map/tiles/z2/13_5.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/13_5.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 20262,
+      "sha256": "465a7e2a51c8ac8c12aa28e1036489d5684fd9e94afd42343bc9a790108b6720"
+    },
+    {
+      "path": "/map/tiles/z2/13_6.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/13_6.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 10376,
+      "sha256": "9c41ff84f8164b857a83112abd3b2789bae0a2e16444fb139eaa671e0b36f8f8"
+    },
+    {
+      "path": "/map/tiles/z2/13_7.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/13_7.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 13702,
+      "sha256": "6140d70aa66c13553a6a332aa2d5f7e0067a8dcc7f55d437433e1ec6464618f9"
+    },
+    {
+      "path": "/map/tiles/z2/13_8.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/13_8.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 5910,
+      "sha256": "55088a5d9778c6501842d3c8b0b79b293fadb9e8d4c327afca7c17ace2f4491a"
+    },
+    {
+      "path": "/map/tiles/z2/14_0.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/14_0.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 13310,
+      "sha256": "f445c5b9e025129a10e1a307a0549ae7f2478b5878c6cddde63cf37acc90a509"
+    },
+    {
+      "path": "/map/tiles/z2/14_1.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/14_1.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 13880,
+      "sha256": "16200008f6555d4df3ab51cb4719e34bb43aed1e2f3b47e14438d6aa38c944e4"
+    },
+    {
+      "path": "/map/tiles/z2/14_2.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/14_2.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 16050,
+      "sha256": "de9861581f5bf07866804f74bf4bd2b23e3b337888a26d2c5b267a84ccc7beb9"
+    },
+    {
+      "path": "/map/tiles/z2/14_3.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/14_3.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 12642,
+      "sha256": "a745374a17c6a314e355cb5fa101783c9c7127da42adb395f502dba454623aa1"
+    },
+    {
+      "path": "/map/tiles/z2/14_4.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/14_4.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 13242,
+      "sha256": "5f63e593bbfd53ccf366a79e9ea0fcccffb39cc6de330fd5767b3885e7f27ad6"
+    },
+    {
+      "path": "/map/tiles/z2/14_5.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/14_5.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 13222,
+      "sha256": "b772d9f16b7ec640cad75a611679e0fe105b509aae76bb4380964b53ae259dc6"
+    },
+    {
+      "path": "/map/tiles/z2/14_6.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/14_6.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 12516,
+      "sha256": "f5c1a7e63f4ab897b9c71aad7146018ca9e48cd40ebf3a777a64a32eace93187"
+    },
+    {
+      "path": "/map/tiles/z2/14_7.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/14_7.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 9960,
+      "sha256": "828d930a805621660f8fd40fe04d89841adfdec244f2cbae976fe4d7d93faf74"
+    },
+    {
+      "path": "/map/tiles/z2/14_8.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/14_8.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 4204,
+      "sha256": "44ac96fa99751c2261dcddd42f1cf997da558b561b902c5a701394b524385d27"
+    },
+    {
+      "path": "/map/tiles/z2/6_2.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/6_2.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 13480,
+      "sha256": "b8ab8cf7b782dd57031d7b66b164e472574bd9728d713ab4536922c1543296e4"
+    },
+    {
+      "path": "/map/tiles/z2/7_2.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/7_2.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 13450,
+      "sha256": "1e40cb41c9e93e5496ce4ab94732970052c4be52272e7f9554ba20ecc4a763d3"
+    },
+    {
+      "path": "/map/tiles/z2/9_5.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/9_5.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 28562,
+      "sha256": "58f07960bfa62c08f90575c4d2e0dd452071803eb019dcc6a153790d82de6ae0"
+    },
+    {
+      "path": "/map/tiles/z2/9_6.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/9_6.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 68380,
+      "sha256": "f38afad99dea6ccf389009918e77686fc0d76b6381035b065fb20216ca191652"
+    },
+    {
+      "path": "/map/tiles/z2/9_7.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/9_7.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 14290,
+      "sha256": "2038ea46ebde702f19b95da035351e706d0f79682647ba66c12400fd354886fc"
+    },
+    {
+      "path": "/map/tiles/z2/9_8.webp",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/map/tiles/z2/9_8.webp",
+      "httpStatus": 200,
+      "contentType": "image/webp",
+      "status": "saved",
+      "bytes": 4694,
+      "sha256": "bf97ad25c830be4a3fc3d6ef9f08f51f31d5d7a5be8fed2fce596c439883605d"
+    },
+    {
+      "path": "/assets/index-PbX1uSj9.js",
+      "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/assets/index-PbX1uSj9.js",
+      "httpStatus": 200,
+      "contentType": "text/javascript",
+      "status": "saved",
+      "bytes": 1102,
+      "sha256": "2f1024f4d087c4addc701c8108462448ed5e41067952617a5c0ba63bef10434a"
+    }
+  ]
+}
