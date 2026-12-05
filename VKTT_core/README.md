@@ -1,4 +1,19 @@
-# Thu thập tài nguyên web từ HAR
+# Mở index.html cục bộ
+
+Mở PowerShell trong thư mục `VKTT_core` rồi chạy lệnh sau.
+
+```powershell
+python .\chay_index.py
+```
+
+Giữ cửa sổ PowerShell mở rồi truy cập [http://127.0.0.1:8765/index.html](http://127.0.0.1:8765/index.html).
+Trình chạy phục vụ `index.html` hiện có và tra tài nguyên trong `VKTT_core`,
+`vktt-web`, `vktt-offline` và các HAR cùng thư mục. Đường dẫn còn thiếu sẽ được
+ghi với mã HTTP 404 trong PowerShell. Bấm `Ctrl+C` để dừng.
+
+Nếu cổng 8765 đang bận, thêm `--port 8766` vào lệnh và mở địa chỉ mà chương trình in ra.
+
+## Thu thập tài nguyên web từ HAR
 
 Dùng Python 3.9 trở lên. Chạy từ thư mục gốc của kho.
 
