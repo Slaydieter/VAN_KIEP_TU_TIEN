@@ -730,7 +730,7 @@
       const prev=moodOf(run);
       tt.game.modAction(MOD,ACTION,evt);
       const now=moodOf(tt.state().run);
-      if(now!==prev)tt.ui.toast("Tâm lý: "+combatMood[now][0]+" · "+Math.round(combatMood[now][1]*100)+"% sức chiến đấu.");
+      if(now!==prev)vktToast(tt.ui,"Tâm lý: "+combatMood[now][0]+" · "+Math.round(combatMood[now][1]*100)+"% sức chiến đấu.");
     }
     mod.addAction(ACTION,(ctx,evt,h)=>{
       const r=ctx.run, d=h.data()??{}, m={...(d.mind??baselineMind(r))};
@@ -1310,6 +1310,8 @@
     }
     return {row:out,notes};
   }
+  // Item rework is separate from loot odds and world progression. Keep off for the stability release.
+  const VKT_ENABLE_ITEM_REWORK=false;
   const VKT_LATE_PILLS=[
     ["item.dinh_nhan_dan",0,false,3,"Hư Linh Phá Cảnh Đan",.055],
     ["item.hoi_nhan_dan",0,true,3,"Hư Linh Tụ Nguyên Đan",.32],
@@ -1327,7 +1329,7 @@
       ["tu_luyen","tu_vi","pha_binh_canh","heal_breakthrough_scar","duong_pham"].some(k=>Object.hasOwn(e,k))));
   }
   function mortalPillRules(row,min,ladder,hoa){
-    if(row?.loai!=="dan_duoc")return row;
+    if(!VKT_ENABLE_ITEM_REWORK||row?.loai!=="dan_duoc")return row;
     const spec=VKT_LATE_PILL_INDEX.get(row.id);
     if(spec&&!mortalPillProgression(row)){
       const [,offset,speed,grade,title,power]=spec,target=min-4+offset,realm=ladder[target]?.ten;
@@ -1351,6 +1353,12 @@
     if(aid?.ti_le!==undefined&&aid.canh_gioi===undefined)
       out.dot_pha={...aid,canh_gioi_toi_da:Math.min(aid.canh_gioi_toi_da??Infinity,(VKT_GRADE_REALM[grade]??0)+2)};
     return out;
+  }
+  function configureLatePillBalance(tt,mod){
+    if(!VKT_ENABLE_ITEM_REWORK)return;
+    const key="breakthrough.BREAKTHROUGH_PILL_REALM_SPAN";
+    const keys=coreWith(tt,"listBalanceKeys")?.listBalanceKeys?.();
+    if(Array.isArray(keys)&&keys.some(row=>row.key===key))mod.setBalance({[key]:6});
   }
   const VKT_RETREAT_KEY="retreatStreakV1";
   function mortalRetreatLimit(rank,hoa,gate,upper){
@@ -1408,7 +1416,7 @@
         const key=d.life+"|"+d.start;
         if(key===prevWarn)return;
         prevWarn=key;
-        tt.ui?.toast?.("Kinh mạch quá tải! Đợt bế quan đã dừng. Hãy ra ngoài trước khi bế quan tiếp.");
+        vktToast(tt.ui,"Kinh mạch quá tải! Đợt bế quan đã dừng. Hãy ra ngoài trước khi bế quan tiếp.");
       });
       if(typeof document==="undefined")return;
       const render=()=>{
@@ -1688,7 +1696,7 @@
       const side=arrivalSide(run), place={ma:"Vạn Ma Điện",tien:"Thiên Cung",linh:"Vạn Linh Thành"}[side];
       const d=document.createElement("dialog");scene=d;
       d.dataset.vktAscension="true"; d.setAttribute("aria-label","Phi thăng");
-      const {note}=heavenPaper(d,"PHI THĂNG","vkt-ascension-paper");
+      const {note}=heavenPaper(d,"Phi thăng","vkt-ascension-paper");
       const add=(tag,t,parent=note)=>{const e=document.createElement(tag);e.textContent=t;parent.append(e);return e;};
       add("p",Object.hasOwn(ESCORTS,dataFor(run).skyEscort)?ESCORTS[dataFor(run).skyEscort]+" mở Thiên Môn tiếp dẫn ngươi.":"Đã vượt Độ Kiếp Kỳ. Thiên Môn mở, phàm trần lùi lại phía sau.");
       add("p","Cảnh giới: "+(ladder[ascRank(run)]?.ten??ladder[min].ten)+" · Điểm đến: "+R_LABEL[side]+" ("+place+")");
@@ -1841,7 +1849,7 @@
       }catch(e){
         blockKey=stateKey(tt.state().run);
         lastError=e?.name==="AbortError"?"Tải bản đồ quá lâu. Thử lại khi mạng ổn định.":String(e?.message??e);
-        tt.ui.toast(lastError);
+        vktToast(tt.ui,lastError);
       }finally{
         inFlight=false;
         const now=tt.state();
@@ -1976,7 +1984,7 @@
       if(inFlight)return;
       if(gate+1!==LEGACY_FIRST+INSERTED||before.saveLock||tt.game.locked){
         message="Chưa đổi được thang cảnh giới của save cũ. Chỉ bật một mod cảnh giới và đóng tab game khác.";
-        tt.ui.toast(message);return;
+        vktToast(tt.ui,message);return;
       }
       inFlight=true;
       try{
@@ -1998,7 +2006,7 @@
         if(record()?.key===pending)try{localStorage.removeItem(LOCAL_KEY);}catch(_){}
         pending=null;message="";
         then();
-      }catch(e){message=String(e?.message??e);tt.ui.toast(message);}
+      }catch(e){message=String(e?.message??e);vktToast(tt.ui,message);}
       finally{inFlight=false;}
     }
     return {ensure,needs,status:()=>message,retry:()=>kick()};
@@ -2361,7 +2369,7 @@
       }
       // Announces thresholds between the unchanged native stat milestones.
       const life=ascIdentity(run),l=level?.level??null;
-      if(l&&l>1&&lastLife===life&&lastLevel&&l>lastLevel)tt.ui.toast("Luyện Khí tầng "+l);
+      if(l&&l>1&&lastLife===life&&lastLevel&&l>lastLevel)vktToast(tt.ui,"Luyện Khí tầng "+l);
       lastLevel=l;lastLife=life;
     };
     const poke=()=>{if(!queued){queued=true;requestAnimationFrame(render);}};
@@ -2444,7 +2452,7 @@
       tt.on("breakthrough",e=>{
         const r=tt.state().run;
         if(e.success&&e.realm===min-1&&earthStep(r)&&clue!==ascIdentity(r)){
-          clue=ascIdentity(r);mod.ui.toast("Cơ duyên hiếm: ngươi đã ngộ Xúc Địa Thành Thốn. Có thể vượt biển ở Phàm Giới.");
+          clue=ascIdentity(r);vktToast(mod.ui,"Cơ duyên hiếm: ngươi đã ngộ Xúc Địa Thành Thốn. Có thể vượt biển ở Phàm Giới.");
         }
       });
     };
@@ -2642,7 +2650,7 @@
   }
   function modMapWarn(tt,e){
     console.warn("Địa đồ 10×:",e);
-    tt.ui.toast("Chưa nạp được địa đồ 10×. Game giữ bản đồ cũ.");
+    vktToast(tt.ui,"Chưa nạp được địa đồ 10×. Game giữ bản đồ cũ.");
   }
   function pointInAtlas(x,y,poly){
     let inside=false;
@@ -2847,18 +2855,20 @@
       return best;
     }
     let dialog=null,last=null,pending=0;
-    function show(run,world){
+    function show(run,world,{protectedNow,missingManual}){
       if(dialog?.isConnected||typeof document.createElement!=="function")return false;
       const el=document.createElement("dialog");el.dataset.vktStartManual="true";
-      el.setAttribute("aria-label","Nhắc nhở");
-      const {note}=heavenPaper(el,"Nhắc nhở","vkt-manual-paper");
+      const {note}=heavenPaper(el,protectedNow?"Bảo hộ tân thủ":"Dẫn Khí Quyết","vkt-manual-paper");
       const add=(tag,txt,parent=note)=>{const q=document.createElement(tag);q.textContent=txt;parent.append(q);return q;};
-      const text=add("p",START_TIPS);text.style.cssText="font-weight:700;font-size:clamp(18px,5.2vw,23px);margin:0 0 16px;";
-      const list=add("ul","");list.style.cssText="padding-left:1.35em;margin:0 0 16px";
-      add("li","Hãy đi tìm Dẫn Khí Quyết.",list);
-      add("li","Đến sơn môn gần nhất, xin làm tạp dịch để nhận Dẫn Khí Quyết miễn phí.",list);
-      const near=nearestSect(run,world);
-      if(near){const p=add("p","Tông môn gần nhất: "+near);p.style.cssText="font-size:.86em;margin:0 0 17px;color:#634729;";}
+      if(protectedNow){
+        const p=add("p","Trong 10 năm đầu kiếp này, Thiên Đạo hộ ngươi. Không gặp yêu thú hay sự kiện giao tranh.");p.style.margin="0 0 16px";
+      }
+      if(missingManual){
+        const text=add("p",START_TIPS);text.style.cssText="font-weight:700;margin:0 0 10px;";
+        add("p","Hãy đi tìm Dẫn Khí Quyết, hoặc đến sơn môn gần nhất xin làm tạp dịch để được truyền miễn phí.").style.margin="0 0 14px";
+        const near=nearestSect(run,world);
+        if(near){const p=add("p","Tông môn gần nhất: "+near);p.style.cssText="font-size:.86em;margin:0 0 15px;color:#634729;";}
+      }
       const close=add("button","Đã hiểu");close.type="button";close.className="nut-chinh";close.style.cssText="display:block;margin:0 auto;min-height:44px;min-width:110px;font-size:18px";
       close.addEventListener("click",()=>el.close());
       el.addEventListener("close",()=>{if(dialog===el)dialog=null;el.remove();},{once:true});
@@ -2895,7 +2905,7 @@
         game[method]=function(arg,...args){
           const {run,content}=active(),id=method==="datManh"?arg?.item:arg;
           if(isQuynh(run)&&(quynhItems.has(id)||method==="datManh"&&bodyArt(content,id))){
-            tt.ui.toast(quynhItems.has(id)?"Quỳnh Hoa Bảo Điển là công pháp bản mệnh, luôn tự vận chuyển.":"Thái giám không thể dùng công pháp Thể tu.");
+            vktToast(tt.ui,quynhItems.has(id)?"Quỳnh Hoa Bảo Điển là công pháp bản mệnh, luôn tự vận chuyển.":"Thái giám không thể dùng công pháp Thể tu.");
             return;
           }
           return fn.call(this,arg,...args);
@@ -2921,18 +2931,22 @@
           return;
         }
         if(!needs)reconcile=null;
-        if(!early(run,world)||knows(run)||run.active&&!run.active.done)return;
+        if(!mortal(run,world)||run.tran||tt.state().saveLock||game.locked||run.active&&!run.active.done)return;
         const id=ascIdentity(run);
         if(last===id)return;
-        const key=MOD+"_dan_khi_seen_v2:"+id;
+        const key=MOD+"_tan_thu_chi_v1:"+id;
+        let noticeSeen=false,manualSeen=false;
         try{
-          if(localStorage.getItem(key)||sessionStorage.getItem(MOD+"_dan_khi_seen")===id){last=id;return;}
+          noticeSeen=!!localStorage.getItem(key);
+          manualSeen=!!localStorage.getItem(MOD+"_dan_khi_seen_v2:"+id)||sessionStorage.getItem(MOD+"_dan_khi_seen")===id;
         }catch(_){}
+        const flags=vktStartersNotice(vktNewbieProtected({run,world}),early(run,world)&&!knows(run),manualSeen,noticeSeen);
+        if(!flags)return;
         if(document.querySelector(".mo-dau, [data-vkt-ink-transition], dialog[open]:not([data-vkt-start-manual])")){
           if(!pending)pending=setTimeout(()=>{pending=0;check();},600);
           return;
         }
-        if(show(run,world)){
+        if(show(run,world,flags)){
           last=id;
           try{localStorage.setItem(key,"1");}catch(_){}
         }
@@ -2951,6 +2965,20 @@
   const phamYeuId=rank=>rank>5?PHAM_YEU_PREFIX+rank:"item.yeu_dan_"+rank;
   function installMortalPillContent(tt,mod,gate){
     const items=[],recipes=[];
+    // These IDs appeared only in preview builds .68–.71. Keep them resolvable
+    // for imported saves; do not attach recipes or inject new copies.
+    for(const [old] of VKT_LATE_PILLS){
+      const source=mod.original(old);
+      if(source?.loai!=="dan_duoc")continue;
+      const suffix=old.slice(5);
+      for(const id of [PHAM_PILL_PREFIX+"hau_"+suffix,"item."+MOD+"_thuong_dan_"+suffix]){
+        items.push({...source,id,tag:[...new Set([...(source.tag??[]),"chi_khai_bao"])]});
+        try{
+          const art=tt.assets?.get?.("item",old);
+          if(art)tt.assets?.set?.("item",id,art);
+        }catch{}
+      }
+    }
     for(const [idx,[key,title,sourceId,herb,bonus,extra]] of PHAM_TRIAL_DAN.entries()){
       const target=gate-3+idx,id=PHAM_PILL_PREFIX+key+"_dan",recipe="dp."+MOD+"_pham_"+key+"_dan";
       const source=mod.original(sourceId), aid=source?.dot_pha;
@@ -2969,11 +2997,16 @@
     for(let rank=6;rank<=gate;rank++)items.push({id:phamYeuId(rank),ten:(names[rank-6]??rank)+" Giai Yêu Đan",
       loai:"yeu_tai",pham_cap:4,gia:4200+(rank-6)*450,mo_ta:"Yêu đan Địa phẩm tinh luyện từ Ngũ Giai Yêu Đan. Dùng để bế quan theo đúng giai.",
       luyen_hoa:{canh_gioi:rank,nam:5}});
-    mod.addContent({"items/vkt_pham_dan.yaml":items,"recipes/vkt_pham_dan.yaml":recipes});
+    // Preserve saved item/recipe IDs and ongoing batches without offering
+    // legacy mod pills in new inventory/recipe rolls.
+    const retired=row=>({...row,tag:[...new Set([...(row.tag??[]),"chi_khai_bao"])]});
+    mod.addContent({"items/vkt_pham_dan.yaml":VKT_ENABLE_ITEM_REWORK?items:items.map(retired),
+      "recipes/vkt_pham_dan.yaml":VKT_ENABLE_ITEM_REWORK?recipes:recipes.map(row=>({...row,nguon:[]}))});
     const ACTION=MOD+"_tinh_luyen_yeu_dan";
     const bag=coreWith(tt,"nhanVaoTui");
     const price=rank=>({cores:2,stones:900*(rank-5)});
     function eligible(r,w){
+      if(!VKT_ENABLE_ITEM_REWORK)return false;
       const rank=r?.nhanVat?.canhGioi;
       return !ascBusy(r)&&!isUpperMap(r.banDo??w?.id)&&rank>=6&&rank<=gate;
     }
@@ -3029,8 +3062,69 @@
     return Number.isInteger(newGrade)&&newGrade>0&&newGrade!==n?{...row,pham_cap:newGrade}:row;
   }
   // The odds are per eligible randomized grant, never per item unit or fixed quest reward.
+  const VKT_NEWBIE_YEARS=10;
+  function vktNewbieProtected(ctx){
+    const {run:r,world}=ctx??{};
+    if(!r?.nhanVat||r.ketThuc||r.tran)return false;
+    const id=r.banDo??world?.id;
+    if(!id||isUpperMap(id)||!Number.isFinite(r.nam)||!Number.isFinite(r.namBatDau))return false;
+    const elapsed=r.nam-r.namBatDau;
+    return elapsed>=-1e-7&&elapsed<VKT_NEWBIE_YEARS-1e-7;
+  }
+  function vktHostileEncounter(row){
+    if(!row?.id)return false;
+    if(row.kind==="chien_dau")return true;
+    if(Object.values(row.vars??{}).some(v=>v?.from==="enemy"&&v.loai==="yeu_thu"))return true;
+    const scan=x=>{
+      if(Array.isArray(x))return x.some(scan);
+      if(!x||typeof x!=="object")return false;
+      return Object.hasOwn(x,"combat")||Object.values(x).some(scan);
+    };
+    return scan(row.choices)||scan(row.on_enter)||scan(row.nodes)||scan(row.scenes)||scan(row.effects);
+  }
+  function installNewbieProtection(tt,mod){
+    const key=MOD+"_tan_thu_10_nam";
+    mod.addCondition(key,(_v,ctx)=>!vktNewbieProtected(ctx),{describe:()=>"Chỉ xuất hiện sau 10 năm đầu của kiếp."});
+    // A native direct start resolves vars even if it skips requires. A synthetic
+    // selector with no result stops that start before it replaces the live event.
+    const engine=tt.core["encounter/encounter"]??coreWith(tt,"registerVarSource");
+    const token=typeof engine?.registerVarSource==="function";
+    if(token)engine.registerVarSource(key,ctx=>vktNewbieProtected(ctx)?[]:[key]);
+    return ()=>{
+      const map=tt.game?.env?.content?.encounters;
+      if(map instanceof Map){
+        const cached=new WeakMap();
+        const project=row=>{
+          if(!row||typeof row!=="object")return row;
+          if(cached.has(row))return cached.get(row);
+          const out=vktHostileEncounter(row)?{
+            ...row,requires:{...row.requires,[key]:true},
+            ...(token?{vars:{[key]:{from:key},...row.vars}}:{})
+          }:row;
+          cached.set(row,out);return out;
+        };
+        const get=map.get,entries=map.entries,values=map.values,each=map.forEach;
+        map.get=function(id){return project(get.call(this,id));};
+        map.entries=map[Symbol.iterator]=function*(){for(const [id,row] of entries.call(this))yield [id,project(row)];};
+        map.values=function*(){for(const row of values.call(this))yield project(row);};
+        map.forEach=function(cb,self){return each.call(this,(row,id)=>cb.call(self,project(row),id,this));};
+      }
+      // Cover a previously queued event and other direct combat effects. This
+      // does not end an existing fight, award a win, or touch the player save.
+      const combat=tt.core["kernel/effects"],guards=combat?.combatGuards??combat?.__modPrivate?.combatGuards
+        ??coreWith(tt,"combatGuards")?.combatGuards;
+      if(Array.isArray(guards))guards.push(ctx=>vktNewbieProtected(ctx));
+      else{
+        const reg=combat?.registry??combat?.__modPrivate?.registry,base=reg?.get?.("combat");
+        if(typeof base==="function")reg.set("combat",function(value,ctx,...rest){
+          if(vktNewbieProtected(ctx))return;
+          return base.call(this,value,ctx,...rest);
+        });
+      }
+    };
+  }
   const VKT_DROP_TABLES={
-    mortal:[[1,.95],[2,.985],[3,.995],[4,.9985],[5,.9995],[6,.99985],[7,1]],
+    mortal:[[1,.95],[2,.985],[3,.995],[4,.9985],[5,.9995],[6,1]],
     upper:[[5,.95],[6,.99],[7,1]]
   };
   const VKT_DROP_TYPES=new Set(["cong_phap","phap_khi","nguyen_lieu","yeu_tai","linh_duoc","dan_duoc","phu_luc","dung_cu","don_phuong","tran_van","tran_ban","tru_vat","di_hoa","phuong_tien","dac_san","trung_thu","khac"]);
@@ -3050,7 +3144,7 @@
       const old=indexed.get(items);
       if(old?.size===items.size)return old.groups;
       const groups=new Map();
-      for(const row of items.values()){
+      for(const row of Map.prototype.values.call(items)){
         if(!ordinary(row)||row.pham_cap>7||!row.id||row.id.includes("~"))continue;
         const band=groups.get(row.pham_cap)??{all:[],types:new Map()};
         const list=band.types.get(row.loai)??[];
@@ -3241,12 +3335,146 @@
     mod.ui.addPanel({id:"tra_cuu_vat_pham",title:"Tra cứu vật phẩm",mount});
     return ()=>{tt.subscribe(sample);sample();};
   }
+  // Scope this policy to a real Pham Gioi run; keep native item rows resolvable
+  // internally so existing saves and scripted references remain readable.
+  const phamRelicRealm=({run,world}={})=>!!run?.nhanVat&&!!(run.banDo??world?.id)&&!isUpperMap(run.banDo??world?.id);
+  function phamRelicDenied(c,id){
+    if(!phamRelicRealm(c)||typeof id!=="string"||!id.startsWith("item."))return false;
+    const m=c.content?.items;
+    if(!(m instanceof Map))return false;
+    const row=Map.prototype.get.call(m,id)??Map.prototype.get.call(m,id.split("~")[0]);
+    return !!row&&(Number(row.pham_cap)>=7||row.bat_diet===true||row.tag?.includes("bat_diet")===true);
+  }
+  function prunePhamRelics(c,apply=false){
+    const r=c.run,n=r?.nhanVat, denied=id=>phamRelicDenied(c,id);
+    if(!phamRelicRealm(c)||r.ketThuc||r.tran||c.readOnly)return 0;
+    let touched=0;
+    const remove=(obj,k)=>{touched++;if(apply)delete obj[k];};
+    const bag=obj=>{for(const id of Object.keys(obj??{}))if(denied(id))remove(obj,id);};
+    const list=(obj,k,check)=>{
+      const a=obj?.[k];if(!Array.isArray(a)||!a.some(check))return;
+      touched++;if(apply)obj[k]=a.filter(x=>!check(x));
+    };
+    bag(n.tuiDo);bag(n.choCat);bag(r.tongMon?.storage);
+    for(const site of Object.values(r.noiChon??{}))if(site?.chuNhan==="nguoi_choi")bag(site.dongPhu?.kho);
+    const d=dataFor(r);bag(d.phamGradeVault);
+    if(denied(d.phamGradeNatal?.item)||Number(d.phamGradeNatal?.grade)>=7)remove(d,"phamGradeNatal");
+    if(denied(n.natal?.item)||Number(n.natal?.grade)>=7)remove(n,"natal");
+    for(const [slot,id] of Object.entries(n.trangBi??{}))if(denied(id))remove(n.trangBi,slot);
+    list(n,"lockedItems",denied);list(n.kinhMach,"manh",x=>denied(x?.item));
+    bag(r.active?.loot?.vat);bag(r.active?.hang?.vat);
+    if(Array.isArray(r.orders)){
+      const deniedOrders=r.orders.filter(o=>denied(o?.itemId));
+      if(deniedOrders.length){
+        touched++;
+        if(apply){
+          r.orders=r.orders.filter(o=>!denied(o?.itemId));
+          n.linhThach=(n.linhThach??0)+deniedOrders.reduce((a,o)=>a+(Number.isSafeInteger(o.deposit)&&o.deposit>0?o.deposit:0),0);
+        }
+      }
+    }
+    return touched;
+  }
+  function installPhamRelicBan(tt,mod){
+    const action=MOD+"_don_than_bat_diet";let tx=null;
+    const guard=(ctx,{id})=>phamRelicDenied(ctx,id)?[]:undefined;
+    const hook=tt.core["kernel/modHooks"]??coreWith(tt,"runItemGain");
+    if(typeof hook?.addItemGainHook==="function")hook.addItemGainHook(guard);
+    mod.addAction(action,ctx=>{prunePhamRelics(ctx,true);return "khong_tick";});
+    return ()=>{
+      const g=tt.game,items=g.env?.content?.items,recipes=g.env?.content?.donPhuong;
+      const c=()=>tx??{run:tt.state().run,world:g.env?.world,content:g.env?.content};
+      const denied=(id,ctx=c())=>phamRelicDenied(ctx,id);
+      const wraps=(map,hide)=>{
+        if(!(map instanceof Map))return;
+        const entries=map.entries,values=map.values,keys=map.keys,each=map.forEach,get=map.get;
+        map.entries=map[Symbol.iterator]=function*(){
+          const a=c();for(const [k,v] of entries.call(this))if(!hide(k,v,a))yield [k,v];
+        };
+        map.values=function*(){const a=c();for(const v of values.call(this))if(!hide(v?.id,v,a))yield v;};
+        map.keys=function*(){const a=c();for(const k of keys.call(this))if(!hide(k,get.call(this,k),a))yield k;};
+        map.forEach=function(cb,thisArg){const a=c();return each.call(this,(v,k)=>{if(!hide(k,v,a))cb.call(thisArg,v,k,this);});};
+      };
+      wraps(items,(id,_row,a)=>denied(id,a));
+      wraps(recipes,(_id,row,a)=>denied(row?.ra,a)||denied(row?.ra_cuc,a));
+      const recipeDenied=(v,a)=>denied(v?.ra,a)||denied(v?.ra_cuc,a);
+      if(recipes instanceof Map){
+        const get=recipes.get,has=recipes.has;
+        recipes.get=function(id){const row=get.call(this,id);return recipeDenied(row,c())?undefined:row;};
+        recipes.has=function(id){return has.call(this,id)&&!recipeDenied(get.call(this,id),c());};
+      }
+      for(const name of ["read","act","natalAct"]){
+        const fn=g[name];if(typeof fn!=="function")continue;
+        g[name]=function(cb,...args){
+          if(typeof cb!=="function")return fn.call(this,cb,...args);
+          return fn.call(this,ctx=>{
+            const last=tx;tx=ctx;
+            try{
+              if(name!=="read")prunePhamRelics(ctx,true);
+              const val=cb(ctx);
+              if(name!=="read")prunePhamRelics(ctx,true);
+              return val;
+            }finally{tx=last;}
+          },...args);
+        };
+      }
+      const note="Phàm Giới không có vật phẩm Thần phẩm hoặc Bất Diệt.";
+      for(const name of ["useItem","datManh","deoTrangBi","shopOrder","auctionConsign","towerUsePill"]){
+        const fn=g[name];if(typeof fn!=="function")continue;
+        g[name]=function(arg,...args){
+          if(denied(name==="datManh"?arg?.item:arg)){vktToast(mod.ui,note);return;}
+          return fn.call(this,arg,...args);
+        };
+      }
+      const host=g.shopView;
+      if(typeof host==="function"){
+        function forbidden(index){return host.call(g)?.offers?.some(o=>o.index===index&&denied(o.itemId));}
+        g.shopView=function(...args){
+          const view=host.apply(this,args);
+          return view&&phamRelicRealm(c())?{...view,offers:view.offers?.filter(o=>!denied(o.itemId))}:view;
+        };
+        for(const name of ["shopBuy","shopBuyQuote"]){
+          const fn=g[name];if(typeof fn!=="function")continue;
+          g[name]=function(i,...args){return forbidden(i)?(name==="shopBuyQuote"?0:vktToast(mod.ui,note)):fn.call(this,i,...args);};
+        }
+      }
+      const auction=g.auctionView,bid=g.auctionBid;
+      if(typeof auction==="function"){
+        g.auctionView=function(...args){
+          const view=auction.apply(this,args);
+          if(!view||!phamRelicRealm(c()))return view;
+          return {...view,...(denied(view.live?.itemId)?{live:null}:{}),
+            ...Object.fromEntries(["offers","lots","upcoming","history"].filter(k=>Array.isArray(view[k]))
+              .map(k=>[k,view[k].filter(x=>!denied(x?.itemId))]))};
+        };
+        if(typeof bid==="function")g.auctionBid=function(...args){return denied(auction.call(this)?.live?.itemId)?vktToast(mod.ui,note):bid.apply(this,args);};
+      }
+      const fx=tt.core["kernel/effects"],reg=fx?.registry??fx?.__modPrivate?.registry,arg=fx?.itemArg??fx?.__modPrivate?.itemArg;
+      const native=reg?.get?.("add_item");
+      if(typeof native==="function"&&typeof arg==="function")reg.set("add_item",function(value,ctx,...rest){
+        if(phamRelicRealm(ctx)&&phamRelicDenied(ctx,arg(ctx,value)?.id))return;
+        return native.call(this,value,ctx,...rest);
+      });
+      let queued=false;
+      const check=()=>{
+        if(queued||g.locked||tt.state().saveLock||!prunePhamRelics(c()))return;
+        queued=true;
+        queueMicrotask(()=>{
+          try{
+            if(!g.locked&&!tt.state().saveLock&&prunePhamRelics(c()))g.modAction(MOD,action);
+          }finally{queued=false;}
+        });
+      };
+      tt.on("runStart",check);tt.subscribe(check);check();
+    };
+  }
   function restoreSealedItemVault(ctx){
     const r=ctx.run,n=r?.nhanVat;
     if(!n||r.ketThuc||r.tran)return 0;
     const old=dataFor(r),stored=old.phamGradeVault??{},next={...old},remain=Object.create(null);
     let moved=0;
     for(const [id,num] of Object.entries(stored)){
+      if(phamRelicDenied(ctx,id)){remain[id]=num;continue;}
       if(!Number.isSafeInteger(num)||num<=0||!id.startsWith("item.")||!ctx.content.items.has(id)){
         remain[id]=num;continue;
       }
@@ -3257,7 +3485,8 @@
     if(moved){
       if(Object.keys(remain).length)next.phamGradeVault=remain;else delete next.phamGradeVault;
     }
-    if(old.phamGradeNatal&&!n.natal&&ctx.content.items.has(old.phamGradeNatal.item)){
+    if(old.phamGradeNatal&&!n.natal&&ctx.content.items.has(old.phamGradeNatal.item)&&
+       !(phamRelicRealm(ctx)&&(phamRelicDenied(ctx,old.phamGradeNatal.item)||Number(old.phamGradeNatal.grade)>=7))){
       n.natal=structuredClone(old.phamGradeNatal);delete next.phamGradeNatal;moved++;
     }
     if(moved)r.modData={...r.modData,[MOD]:next};
@@ -3272,8 +3501,8 @@
         const {run:r,saveLock}=tt.state(),g=tt.game,c=g?.env?.content,n=r?.nhanVat;
         if(!n||r.ketThuc||r.tran||saveLock||g.locked||!c?.items)return;
         const d=dataFor(r),id=ascIdentity(r);
-        const stored=Object.entries(d.phamGradeVault??{}).some(([k,v])=>k.startsWith("item.")&&Number.isSafeInteger(v)&&v>0&&c.items.has(k)&&Number.isSafeInteger((n.choCat?.[k]??0)+v));
-        if(!(stored||d.phamGradeNatal&&!n.natal&&c.items.has(d.phamGradeNatal.item))||queued===id)return;
+        const stored=Object.entries(d.phamGradeVault??{}).some(([k,v])=>k.startsWith("item.")&&Number.isSafeInteger(v)&&v>0&&c.items.has(k)&&!phamRelicDenied({run:r,world:g.env.world,content:c},k)&&Number.isSafeInteger((n.choCat?.[k]??0)+v));
+        if(!(stored||d.phamGradeNatal&&!n.natal&&c.items.has(d.phamGradeNatal.item)&&!(phamRelicRealm({run:r,world:g.env.world})&&(phamRelicDenied({run:r,world:g.env.world,content:c},d.phamGradeNatal.item)||Number(d.phamGradeNatal.grade)>=7)))||queued===id)return;
         queued=id;queueMicrotask(()=>{
           try{
             const now=tt.state();
@@ -3614,7 +3843,7 @@
       return {...project,image,unmask};
     }catch(e){
       unmask();
-      tt.ui.toast("Chưa tải được địa đồ mới. Tiếp tục bằng bản đồ hiện có.");
+      vktToast(tt.ui,"Chưa tải được địa đồ mới. Tiếp tục bằng bản đồ hiện có.");
       console.warn("Địa đồ mới không tải được:",e);return null;
     }finally{
       clearTimeout(timer);image.onload=null;image.onerror=null;
@@ -3786,10 +4015,10 @@
   }
   const DAO_LABEL="Thiên đạo thế giới này đã để ý bạn";
   const HEAVEN_GIFT="item."+MOD+"_thien_dao_cam_khi", RENOUNCE_GOAL=10, HEAVEN_GIFT_CHANCE=0.01;
-  const HEAVEN_GIFT_NOTE="Thiên Đạo ban cho bạn một pháp khí cấp Thiên Đạo. Từ nay bạn không thể tán công. Pháp khí bị phong ấn đến khi phi thăng.";
+  const HEAVEN_GIFT_NOTE="Thiên Đạo đã để ý đến bạn. Từ nay bạn không thể tán công.";
   function installHeavenNotice(tt,mod){
     const BIRTH=MOD+"_bat_dau_kiep";
-    const warning=()=>mod.ui.toast("Thiên Đạo đã để ý. Từ lần tán công thứ 11 liên tiếp, mỗi lần có 1% cơ hội nhận pháp khí ???.");
+    const warning=()=>vktToast(mod.ui,"Thiên Đạo đã để ý. Từ lần tán công thứ 11 liên tiếp, mỗi lần có 1% cơ hội nhận pháp khí ???.");
     const putInBag=coreWith(tt,"nhanVaoTui")?.nhanVaoTui;
     mod.addContent({"items/thien_dao_cam_khi.yaml":[{id:HEAVEN_GIFT,ten:"???",loai:"phap_khi",pham_cap:8,hinh:["X"],he:["vo_sac"],linh_luc:0,gia:0,goi_y:"???",mo_ta:HEAVEN_GIFT_NOTE}]});
     mod.modify("itemTooltip",({item,value})=>item===HEAVEN_GIFT&&Array.isArray(value)?value.map(()=>"???"):value);
@@ -3818,8 +4047,10 @@
         }
       }
       if(final){
-        if(typeof putInBag==="function"&&!ctx.enc?.hang)putInBag(ctx,HEAVEN_GIFT,1,"mod");
-        else {const bag=(r.nhanVat.tuiDo??={});bag[HEAVEN_GIFT]=(bag[HEAVEN_GIFT]??0)+1;}
+        if(!phamRelicRealm(ctx)){
+          if(typeof putInBag==="function"&&!ctx.enc?.hang)putInBag(ctx,HEAVEN_GIFT,1,"mod");
+          else {const bag=(r.nhanVat.tuiDo??={});bag[HEAVEN_GIFT]=(bag[HEAVEN_GIFT]??0)+1;}
+        }
       }
       h.setData({...h.data(),worldEdition:1,geoPham:1,...(final?{blessedByHeaven:true,heavenOrigin:r.xuatPhat,renounces:count(m.renounceStreakV10),heavenGiftGrantedV10:true}:{})});
       return "khong_tick";
@@ -3839,7 +4070,7 @@
       const blocked=r=>!!dataFor(r).heavenGiftGrantedV10||!!meta().renounceSealV10;
       const testing=r=>!g.oneLifeActive&&testUnlockedFor(r);
       try{if(sessionStorage.getItem(key)===ascIdentity(tt.state().run)){
-        sessionStorage.removeItem(key);if(dataFor(tt.state().run).heavenGiftGrantedV10)setTimeout(()=>mod.ui.toast(HEAVEN_GIFT_NOTE),950);
+        sessionStorage.removeItem(key);if(dataFor(tt.state().run).heavenGiftGrantedV10)setTimeout(()=>vktToast(mod.ui,HEAVEN_GIFT_NOTE),950);
       }}catch(_){}
       g.giveUp=function(...args){
         const r=tt.state().run;
@@ -3852,7 +4083,7 @@
           }
           return result;
         }
-        if(blocked(r)){mod.ui.toast(DAO_LABEL+". Không thể tán công.");return;}
+        if(blocked(r)){vktToast(mod.ui,DAO_LABEL+". Không thể tán công.");return;}
         const execute=()=>{
           const current=tt.state().run;
           if(!current||current.ketThuc||ascIdentity(current)!==ascIdentity(r)||this.locked||tt.state().saveLock||blocked(current))return;
@@ -3901,7 +4132,7 @@
         // ascension bridge handles returning from the upper atlas.
         if(dataFor(r).heavenGiftGrantedV10){
           try{sessionStorage.removeItem(key);}catch(_){}
-          mod.ui.toast(HEAVEN_GIFT_NOTE);
+          vktToast(mod.ui,HEAVEN_GIFT_NOTE);
         }
         return result;
       };
@@ -4552,6 +4783,10 @@
       }catch(_){finish([]);}
     });
   }
+  const HEAVEN_NOTICE_TITLE="Thiên đạo chỉ";
+  const vktToast=(ui,text)=>ui?.toast?.(HEAVEN_NOTICE_TITLE+": "+text);
+  const vktStartersNotice=(protectedNow,missingManual,manualSeen,noticeSeen)=>noticeSeen?null:
+    protectedNow?{protectedNow,missingManual}:missingManual&&!manualSeen?{protectedNow,missingManual}:null;
   function heavenPaper(d,heading,variant=""){
     const doc=d.ownerDocument;
     d.classList.add("vkt-heaven-pronouncement");
@@ -4599,9 +4834,13 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       variant==="vkt-manual-paper"?"dao/tang_kinh_cac.webp":"nen/bc_thien_loi_tri.webp";
     const plate=doc.createElement("div");plate.className="vkt-paper-native-art";plate.setAttribute("aria-hidden","true");
     plate.style.backgroundImage='url("/img/canh/'+art+'")';
-    const title=doc.createElement("h1");title.textContent=heading;
+    d.setAttribute("aria-label",heading?HEAVEN_NOTICE_TITLE+" · "+heading:HEAVEN_NOTICE_TITLE);
+    const title=doc.createElement("h1");title.textContent=HEAVEN_NOTICE_TITLE;
     const rule=doc.createElement("span");rule.className="vkt-heaven-note-rule";rule.setAttribute("aria-hidden","true");
-    note.append(clouds,plate,title,rule);d.append(style,note);
+    note.append(clouds,plate,title,rule);
+    if(heading){const label=doc.createElement("h2");label.textContent=heading;
+      label.style.cssText="margin:0 0 .7em;font-size:clamp(14px,4vw,17px);color:#765026;";note.append(label);}
+    d.append(style,note);
     return {note};
   }
   // This build opts in to the official public release repository only.
@@ -4695,7 +4934,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
          state.run===startRun&&state.meta===startMeta&&!document.querySelector("dialog[open]")){
         tt.game.flushSave?.();location.reload();return;
       }
-      tt.ui.toast?.("Mod cộng đồng đã tải bản "+manifest.version+". Bản mới sẽ chạy khi bạn mở lại game.");
+      vktToast(tt.ui,"Mod cộng đồng đã tải bản "+manifest.version+". Bản mới sẽ chạy khi bạn mở lại game.");
     }catch(e){
       console.info("[Cảnh Giới và Tam Giới] Giữ nguyên bản cộng đồng hiện tại:",e?.message);
     }finally{
@@ -4705,8 +4944,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
   function showHeavenPronouncement(name,reason,kind){
     const doc=document,d=doc.createElement("dialog");
     d.dataset.vktHeavenPronouncement="true";
-    d.setAttribute("aria-label","Thiên Đạo phán");
-    const {note}=heavenPaper(d,"THIÊN ĐẠO PHÁN");
+    const {note}=heavenPaper(d,"");
     const line=doc.createElement("p");
     if(kind==="disabled_suspect"){
       const marked=doc.createElement("strong");
@@ -5344,7 +5582,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           game.flushSave?.();
           const disk=ascPeek(tt,storage);
           if(tt.state().saveFailed||!disk?.ketThuc||ascIdentity(disk)!==ascIdentity(run)){
-            tt.ui?.toast?.("Đã đặt tắt mod ngoài. Hãy mở lại game sau khi lưu thành công.");
+            vktToast(tt.ui,"Đã đặt tắt mod ngoài. Hãy mở lại game sau khi lưu thành công.");
             return;
           }
         }
@@ -5679,7 +5917,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     const atGate=r=>!!r&&!r.ketThuc&&ascRank(r)===gate;
     const canSeek=r=>atGate(r)&&r.nhanVat.tieuCanhGioi>=2;
     const inPham=w=>!!w&&!isUpperMap(w.id);
-    const notify=msg=>queueMicrotask(()=>tt.ui.toast(msg));
+    const notify=msg=>queueMicrotask(()=>vktToast(tt.ui,msg));
     const cache=new WeakMap();
     function labels(w,s){
       const d=w.diaDanh?.(s.id),i=w.info?.(s.id);
@@ -6138,8 +6376,8 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       if(row?.loai!=="cong_phap"||quynhItems.has(id)||base.pham_cap!==4&&row.pham_cap!==4)continue;
       const frag="item."+MOD+"_tan_quyen_"+id.slice(5);
       let copy=codexHalf(row,frag);
-      if(row.pham_cap===4)fragments.set(id,frag);
-      else copy={...copy,tag:[...new Set([...(copy.tag??[]),"chi_khai_bao"])],mo_ta:copy.mo_ta.replace("Địa phẩm","Huyền phẩm")};
+      if(VKT_ENABLE_ITEM_REWORK&&row.pham_cap===4)fragments.set(id,frag);
+      else copy={...copy,tag:[...new Set([...(copy.tag??[]),"chi_khai_bao"])],mo_ta:row.pham_cap===4?copy.mo_ta:copy.mo_ta.replace("Địa phẩm","Huyền phẩm")};
       origins.set(frag,id);
       fragmentRuntime.set(frag,copy);
       docs.push({...base,id:frag,ten:copy.ten,mo_ta:copy.mo_ta,tag:copy.tag??[]});
@@ -6154,6 +6392,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     const caveRun=(r,w)=>pham(r,w)&&r.banDo===w?.id&&!r.realmTrip&&Number.isFinite(r.nam);
     const gameCtx=()=>tx??(ready()?{run:tt.state().run,world:ready().world,content:ready().content}:null);
     function getCave(r,w){
+      if(!VKT_ENABLE_ITEM_REWORK&&!r?.active?.id?.startsWith("ev."+EV))return null;
       if(!caveRun(r,w))return null;
       const epoch=Math.floor(r.nam/DAO_CAVE_PERIOD), key=[r.seed,w.id,epoch].join("|"),pick=s=>skyHash(key+"|toa-hoa|"+s);
       const first=epoch*DAO_CAVE_PERIOD+Math.floor(pick("offset")*77);
@@ -6254,6 +6493,63 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     };
   }
 
+  const VKT_ROAMING_BEAST_ENCOUNTERS=["ev.bc_dt_kiep_loi_xua_thu","ev.bc_dt_o_thu_giu_bao","ev.bc_gac_cong_dem_tuyet","ev.bc_hd_bang_nut","ev.bc_hd_bao_cat","ev.bc_hd_bong_ung","ev.bc_hd_cuu_kiem_khach","ev.bc_hd_dai_yeu_ve_hang","ev.bc_hd_danh_hoi_linh_khi","ev.bc_hd_gau_thuc_giac","ev.bc_hd_linh_duoc_chin","ev.bc_hd_soi_vay","ev.bc_hd_thu_me_tim_con","ev.bc_hd_thuy_yeu_keo_nguoi","ev.bc_hd_to_nhen","ev.bc_hd_tuan_son","ev.bc_thu_trieu_pha_cong","ev.bc_yeu_thu_so_cui","ev.bc_yeu_thu_vao_lang","ev.bq_bang_tim_hoi_am","ev.bq_dp_thu_dao_vach","ev.bq_dp_yeu_doi_dat","ev.bq_ho_suong_tanh","ev.bq_ho_tieng_hat","ev.bq_mac_cat_dong","ev.bq_mac_chuot_mo","ev.bq_rung_hoi_am","ev.bq_rung_to_nhen","ev.bq_son_bong_ung","ev.bq_son_chu_hang","ev.bq_yv_bay_nho","ev.bq_yv_tuan_lanh_dia","ev.chu_o_hang_trong","ev.chu_o_lanh_tho","ev.dc_bay_vay_lua_trai","ev.dc_bui_ram_dong","ev.dc_canh_bang_che_troi","ev.dc_cat_sut","ev.dc_hang_tru_bao_tuyet","ev.dc_suong_do","ev.dc_tho_san_chay_toi","ev.dc_thuy_quai_keo_chan","ev.dc_ung_sa_xuong","ev.hd_bang_ai_bang_thu_phi","ev.hd_bang_bai_nga_cu_tuong","ev.hd_bang_hang_hung_ngu_dong","ev.hd_bang_sam_duoi_bang","ev.hd_dao_dao_troi","ev.hd_dao_duong_da_duoi_trieu","ev.hd_dao_hai_thi","ev.hd_dy_bai_xac_sau_trieu","ev.hd_dy_hai_vuong_tranh_mach","ev.hd_dy_lang_duoi_mach_can","ev.hd_dy_thu_trieu_dau_song","ev.hd_dy_thuong_doan_giua_trieu","ev.hd_dy_vuong_chiem_mach","ev.hd_dy_vuong_trong_thuong","ev.hd_dy_yeu_su_thu_cong","ev.hd_ho_bia_tren_mai_rua","ev.hd_ho_giao_thuc_day","ev.hd_ho_ly_ngu_do_kiep","ev.hd_mac_chuot_buon_mo","ev.hd_mac_di_chi_duoi_cat","ev.hd_mac_mo_than_giu_nuoc","ev.hd_rung_cay_thanh_tinh","ev.hd_rung_cho_dem_yeu","ev.hd_rung_ken_nguoi","ev.hd_rung_vo_ho","ev.hd_son_dai_yeu_thuc_giac","ev.hd_son_yeu_nup_tranh_kiep","ev.hd_son_yeu_ruoc_dau","ev.hd_yeu_dem_quy","ev.hd_yeu_do_hoa_hinh","ev.hd_yeu_hoc_lam_nguoi","ev.hd_yeu_hung_loi_the","ev.hd_yeu_lang_vuong_mo_ban","ev.hd_yeu_non_bam_theo","ev.hd_yeu_ranh_gioi","ev.hd_yeu_tu_binh","ev.hd_yeu_van_bat_up","ev.hd_yeu_xu_an","ev.khoi_loi_ai_co","ev.khoi_loi_cam_che_co","ev.khoi_loi_lo_luyen_thi","ev.lc_thu_du_bai_lau","ev.linh_duoc_canh_giu","ev.linh_duoc_canh_giu_manh","ev.lm_thu_giu_mat_mach","ev.ls_di_san_cung_tho","ev.thon_soi_ve_lang","ev.tran_phu_xe_dem","ev.yeu_thu_lang_thang"];
+  const VKT_BEAST_MOUNTAINS=new Set(["son_mach","nui","doi_nui","doi","dinh","khe_nui","son_coc"]);
+  const VKT_BEAST_PLAINS=new Set(["hoang_nguyen","dong_bang","binh_nguyen","dong_co","dong_hoang"]);
+  function vktBeastTerrain(ctx,slot,danger){
+    const w=ctx?.world,r=ctx?.run;
+    if(!slot||!r||!w?.hasSlot?.(slot))return "none";
+    const p=w.slot(slot),i=w.info(slot);
+    if(p.ngoaiHai||p.haven||w.haven?.(slot))return "none";
+    const terrain=[i?.diaHinh,p.dia_hinh,i?.diaDanh?.loai].flat();
+    if(terrain.includes("tu_dia")||terrain.some(t=>VKT_BEAST_MOUNTAINS.has(t))||
+       danger?.mucHiem?.(danger.doChenh?.(ctx,r,slot))?.id==="tu_dia")return "wild";
+    return terrain.some(t=>VKT_BEAST_PLAINS.has(t))?"plain":"none";
+  }
+  function installBeastTerritory(tt,mod){
+    const danger=tt.core["encounter/do_hiem"]??coreWith(tt,"doChenh");
+    const engine=tt.core["encounter/encounter"]??coreWith(tt,"registerVarHook");
+    const gate=MOD+"_dia_hinh_yeu_thu",weakId="ev."+MOD+"_quai_nho_binh_nguyen";
+    const weak="enemy."+MOD+"_dong_thu";
+    const isWild=(ctx,slot)=>vktBeastTerrain(ctx,slot,danger)==="wild";
+    const patch={};
+    for(const id of VKT_ROAMING_BEAST_ENCOUNTERS){
+      const row=mod.original(id);if(!row)continue;
+      const choices=(row.choices??[]).map(c=>({...c,requires:{...c.requires,[gate]:"wild"}}));
+      // Old saves may already have a roaming encounter queued there.
+      choices.push({text:"Rời đi",requires:{[gate]:"outside"},effects:[]});
+      patch[id]={requires:{...row.requires,[gate]:"wild"},choices};
+    }
+    mod.addCondition(gate,(mode,ctx)=>{
+      const slot=ctx.noi||ctx.enc?.slot||ctx.run?.viTri;
+      const land=vktBeastTerrain(ctx,slot,danger);
+      if(mode==="wild")return land==="wild";
+      if(mode==="outside")return land!=="wild";
+      // No global RNG consumption when refreshing or inspecting the map.
+      return land==="plain"&&skyHash(ctx.run.seed+"|plain-beast|"+ctx.world.id+"|"+slot+"|"+Math.floor(ctx.run.nam))<.05;
+    },{describe:()=>"Yêu thú thường chỉ xuất hiện ở đồi núi và Tử Địa."});
+    if(Object.keys(patch).length)mod.patchContent(patch);
+    mod.addContent({
+      "enemies/vkt_dong_thu.yaml":[{
+        id:weak,loai:"yeu_thu",ten:"Tiểu Dã Thử",mo_ta:"Dã thú đồng cỏ, chưa có tu vi.",canh_gioi:0,tieu_canh_gioi:0,
+        tag:[SMALL_BEAST_TAG],chieu:["chieu.can_xe"],than_phap:3,he_so_suc:{khi_huyet:.25,sat_thuong:.25},roi:[]
+      }],
+      "encounters/vkt_quai_nho_binh_nguyen.yaml":[{
+        id:weakId,kind:"chien_dau",ten:"Quái nhỏ ven đường",weight:1,limits:{hoi_chieu_nam:3},tags:{noi:["hoang_da","son_thuy"]},
+        requires:{[gate]:"plain"},vars:{quai:{from:"enemy",loai:"yeu_thu",ids:[weak],tag:[SMALL_BEAST_TAG]}},
+        text:"Cỏ ven lối mòn khẽ động. Một con dã thử nhỏ ló ra, trên mình chẳng có chút yêu khí.",
+        choices:[{text:"Xua dã thử",effects:[{combat:"{quai}"}]},{text:"Đi tiếp",effects:[]}]
+      }]
+    });
+    // Native bế quan can start the generic wanderer directly, bypassing encounter eligibility.
+    // The exact live selector keeps this guard away from quests and other mods' selectors.
+    const marked=ctx=>ctx.content?.encounters?.get("ev.yeu_thu_lang_thang");
+    const allow=(ctx,v,slot)=>{
+      const row=marked(ctx);
+      return row?.requires?.[gate]!=="wild"||row.vars?.yeu_thu!==v||isWild(ctx,slot);
+    };
+    engine?.registerVarHook?.({chot:allow,gan:(ctx,_key,v,slot)=>allow(ctx,v,slot)});
+  }
   const SMALL_BEAST_RANK=-1, SMALL_BEAST_TAG="rieng_bi_canh", SMALL_BEAST_LABEL="Quái nhỏ";
   const SMALL_BEAST_QUEST="ev."+MOD+"_dep_o_quai_nho";
   const smallBeastEnemyId=suffix=>"enemy."+MOD+"_tieu_"+suffix;
@@ -6423,7 +6719,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     const eligible=(r,w)=>!!r&&!r.ketThuc&&isUpperMap(w?.id)&&r.banDo===w.id&&ascRank(r)>=upperMin;
     const readyRank=r=>ascRank(r)>=entry;
     const sideAt=slot=>Object.keys(ASC_ANCHOR).find(k=>ASC_ANCHOR[k]===slot);
-    const tell=msg=>queueMicrotask(()=>tt.ui.toast(msg));
+    const tell=msg=>queueMicrotask(()=>vktToast(tt.ui,msg));
     const safe=r=>!ascBusy(r)&&!r.realmTrip;
     const bank=r=>Math.floor(count(r.nhanVat.tuiDo?.[HH_MONEY]));
     const keyItem=r=>count(r.nhanVat.tuiDo?.[HH_SHARD])>0;
@@ -6660,7 +6956,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         tt.game.modAction(MOD,BAG_BUY_ACTION,{life,bought:s.bought,price:s.price});
         if(boughtBagSlots(tt.state().run)===s.bought+1){
           tt.game.flushSave?.();
-          tt.ui.toast("Đã mua thêm 1 ô hành trang.");
+          vktToast(tt.ui,"Đã mua thêm 1 ô hành trang.");
         }
       }catch(e){console.warn("Mua ô hành trang:",e);}
       finally{asking=false;drawButtons();}
@@ -7175,7 +7471,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
                 tt.game.flushSave?.();
                 const current=tt.state().run;
                 const note="Đột phá test thành công: "+ladder[rank+1].ten+".";
-                if(rank!==gate&&ascIdentity(current)===unlockedFor&&!doc.querySelector("[data-kim-dan-cutscene]"))tt.ui.toast(note);
+                if(rank!==gate&&ascIdentity(current)===unlockedFor&&!doc.querySelector("[data-kim-dan-cutscene]"))vktToast(tt.ui,note);
               }
             }finally{clicking=false;refresh();}
           };
@@ -7236,8 +7532,8 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         return;
       }
       const mortalBoot=!isUpperMap(ascPeek(tt,localStorage)?.banDo);
-      if(mortalBoot)mod.setBalance({"cultivation.BREAKTHROUGH_PILL_REALM_SPAN":6});
-      else mod.setBalance({"cultivation.DUOC_KHANG_GOC":0.55,"cultivation.SO_DAN_BE_QUAN":1});
+      if(mortalBoot)configureLatePillBalance(tt,mod);
+      if(VKT_ENABLE_ITEM_REWORK&&!mortalBoot)mod.setBalance({"cultivation.DUOC_KHANG_GOC":0.55,"cultivation.SO_DAN_BE_QUAN":1});
       const timeRebalanceReady=mortalBoot?()=>{}:installTimeRebalance(tt,mod);
       const mortalRetreatReady=installMortalRetreatLimit(tt,mod,gate,ladder);
       mod.setBalance({"familiar.FAMILIAR_BODY_DISCOUNT":0.10});
@@ -7267,10 +7563,13 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       const mortalPills=installMortalPillContent(tt,mod,gate);
       addWeakBirthRoot(mod);
       const hermitReady=installHermitCodices(tt,mod,ladder,gate,broker);
+      installBeastTerritory(tt,mod);
       const sectBoardReady=installSectBoardRanks(tt,mod,ladder);
-      const itemDiscovery=installItemDiscovery(tt,mod,realms);
+      const itemDiscovery=VKT_ENABLE_ITEM_REWORK?installItemDiscovery(tt,mod,realms):()=>{};
+      const newbieProtection=installNewbieProtection(tt,mod);
+      const phamRelicBan=installPhamRelicBan(tt,mod);
       const realmLoot=installRealmLoot(tt,mod);
-      const aliases=installUpperItemNames(tt,mod,gate+1,ladder);
+      const aliases=VKT_ENABLE_ITEM_REWORK?installUpperItemNames(tt,mod,gate+1,ladder):()=>{};
       const atmosphere=installAtlasAtmosphere(tt,mod,gate+1);
       const settleFog=installLocalFog(tt,mod);
       const compatPenalty=installCompatPenalty(tt,mod);
@@ -7461,6 +7760,8 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           mood.ready();
           aliases();
         realmLoot();
+        phamRelicBan();
+        newbieProtection();
         itemDiscovery();
         mortalRetreatReady();
           atmosphere();
@@ -7483,7 +7784,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           });
           })().catch(error=>{
             document.querySelector("[data-dia-do-mount]")?.remove();
-            tt.ui.toast("Địa đồ chưa mở được. Hãy tải lại game.");
+            vktToast(tt.ui,"Địa đồ chưa mở được. Hãy tải lại game.");
             console.error(error);
           });
         });

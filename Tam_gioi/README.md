@@ -1,3 +1,15 @@
+## 0.25.74 · Bảo hộ tân thủ và vật phẩm thượng giới
+
+Chặn Thần phẩm và Bất Diệt ở Phàm Giới, gỡ khỏi vật phẩm đang sở hữu khi tải save hoặc thực hiện hành động; không sửa phẩm chất vật phẩm, không áp dụng sau phi thăng. Rơi thường: 95% Phàm, 3,5% Hoàng, 1% Huyền, 0,35% Địa, 0,1% Thiên, 0,05% Tiên. Bảo vệ tân thủ chặn quái và giao tranh trong 10 năm đầu mỗi kiếp ở Phàm Giới. Popup Thiên đạo chỉ báo bảo hộ và nhắc Dẫn Khí Quyết nếu chưa có. Sao lưu save trước khi cập nhật.
+
+## 0.25.73 · Tạm tắt chỉnh vật phẩm
+
+Dùng lại dữ liệu vật phẩm gốc, tạm tắt đổi tên, phẩm chất, công dụng và công thức đan của đợt sửa, tinh luyện yêu đan và nguồn truyền thừa mới. Các mã vật phẩm cũ được giữ để đọc save; đồ nhiệm vụ cần để đi tiếp được giữ. Tỉ lệ rơi không đổi. Đồng bằng hiếm gặp Tiểu Dã Thử; yêu thú gặp tự nhiên ở đồi núi và Tử Địa.
+
+## 0.25.72 · Vá lỗi nạp mod
+
+Tạm tắt đợt đổi công dụng và hạ phẩm chất đan của 0.25.67. Không gọi khóa cân bằng sai làm game tắt cả mod. Giữ ID mod, bản đồ, cảnh giới, tiến trình và túi đồ. Đan cũ trở về tên, công dụng và công thức cũ ở Phàm Giới. Giữ định nghĩa các ID đan riêng từng có trong bản thử để tương thích save, không thêm nguồn nhận.
+
 ### 0.25.67
 
 - Phàm Giới dùng lại hệ số mặc định cho tu luyện và thời gian đi lại, chiến đấu, sự kiện. Giữ bảng rớt thường 95% Phàm phẩm.
@@ -23,7 +35,7 @@
 
 ### 0.25.62
 
-- Rớt ngẫu nhiên ở Phàm Giới: 95% Phàm; các phẩm từ Hoàng đến Thần giảm dần. Thượng giới: 95% Thiên, 4% Tiên, 1% Thần. Không đưa đồ Bất Diệt vào bảng rớt thường.
+- Rớt ngẫu nhiên ở Phàm Giới: 95% Phàm; các phẩm từ Hoàng đến Tiên giảm dần. Thượng giới: 95% Thiên, 4% Tiên, 1% Thần. Không đưa đồ Bất Diệt vào bảng rớt thường.
 - Bảng áp dụng cả yêu tài và nguyên liệu; không đổi quà nhiệm vụ, chế tạo hoặc đồ đặc thù.
 
 ### 0.25.61
