@@ -1,0 +1,52 @@
+[
+ {
+  "id": "ung",
+  "ten": "Đại Ung",
+  "ten_han": "大雍",
+  "mo_ta": "Trung nguyên, cổ kính, trọng lễ nghi và đạo môn.",
+  "nhan": [
+   756,
+   786
+  ]
+ },
+ {
+  "id": "thinh",
+  "ten": "Thịnh Quốc",
+  "ten_han": "盛國",
+  "mo_ta": "Duyên hải phía đông, phồn hoa, buôn bán đường biển.",
+  "nhan": [
+   1608,
+   554
+  ]
+ },
+ {
+  "id": "luong",
+  "ten": "Lương Quốc",
+  "ten_han": "涼國",
+  "mo_ta": "Phía tây, biên tái, thượng võ. Một trong hai cường quốc, trấn giữ biên giới yêu tộc.",
+  "nhan": [
+   391,
+   647
+  ]
+ },
+ {
+  "id": "viem",
+  "ten": "Viêm Quốc",
+  "ten_han": "炎國",
+  "mo_ta": "Phương nam nóng ẩm, rừng rậm, thờ thần linh.",
+  "nhan": [
+   1294,
+   738
+  ]
+ },
+ {
+  "id": "minh",
+  "ten": "Bắc Minh",
+  "ten_han": "北冥",
+  "mo_ta": "Cực bắc băng giá, nhiều di tích cổ. Một trong hai cường quốc, sống sát dãy núi yêu tộc.",
+  "nhan": [
+   1374,
+   428
+  ]
+ }
+]
