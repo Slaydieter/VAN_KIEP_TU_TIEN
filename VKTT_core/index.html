@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Vạn Kiếp Tu Tiên</title>
+    <!-- Đoạn giới thiệu Google hiện dưới tên trang; thiếu thì Google lấy chữ màn chờ ("Đang tải…") -->
+    <meta name="description" content="Vạn Kiếp Tu Tiên: game roguelike mô phỏng đời tu tiên, chơi miễn phí ngay trên trình duyệt. Tu luyện, đột phá, gia nhập tông môn, chết rồi luân hồi sống kiếp khác." />
+    <!-- Địa chỉ chính để Google gộp các bản về đây; đổi domain thì sửa theo -->
+    <link rel="canonical" href="https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/" />
+    <!-- Tên trang Google hiện trên địa chỉ (thiếu thì Google đoán ra "Cloudflare"); đổi domain thì sửa url theo -->
+    <meta property="og:site_name" content="Vạn Kiếp Tu Tiên" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Vạn Kiếp Tu Tiên",
+        "alternateName": ["Myriad Fates", "van-kiep-tu-tien.vuhaiquan2k1.workers.dev"],
+        "url": "https://van-kiep-tu-tien.vuhaiquan2k1.workers.dev/"
+      }
+    </script>
+    <!-- Logo tab và trang tìm kiếm Google: dùng PNG (cạnh bội số của 48), SVG vẽ chữ 劫 bằng font máy nên máy Google có thể ra ô trống -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192.png" />
+    <meta name="theme-color" content="#a31d1d" />
+    <!-- Game có giao diện riêng: không cho trình duyệt (Brave, Chrome "auto dark") đảo màu hay đổi nền theo máy -->
+    <meta name="color-scheme" content="only light" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <script type="module" crossorigin src="/assets/index-DnnVwTf5.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/react-dnKALbU0.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-R01N2DTw.css">
+  <link rel="manifest" href="/manifest.webmanifest"></head>
+  <body>
+    <!-- Màn chờ lúc tải nội dung và bản đồ; main.tsx gỡ đi khi màn mở đầu đã phủ kín -->
+    <style>
+      #tai {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(ellipse 85% 75% at 50% 38%, #f7f1e1 0%, #eadfc6 55%, #ddd1b4 100%);
+        color: #1d1a16;
+        font-family: "Noto Serif", serif;
+        transition: opacity 0.5s ease-out;
+      }
+      #tai.xong { opacity: 0; pointer-events: none; }
+      #tai div { text-align: center; }
+      #tai b { display: block; font-size: 64px; font-weight: 400; color: #a31d1d; animation: tai-tho 1.8s ease-in-out infinite; }
+      #tai span { font-size: 14px; letter-spacing: 0.2em; opacity: 0.7; }
+      @keyframes tai-tho { 50% { opacity: 0.35; } }
+    </style>
+    <div id="tai" data-nosnippet><div><b>道</b><span>Đang tải…</span></div></div>
+    <!-- Chữ màn chờ và hộp lỗi thuần HTML theo ngôn ngữ đã chọn (hiện trước khi bundle chạy nên không dùng được t()).
+         Cùng cách đọc với app/src/i18n/lang.ts: ?lang= trên địa chỉ, rồi localStorage "lang". Thêm ngôn ngữ thì thêm một bảng ở đây. -->
+    <script>
+      (function () {
+        var TEXT = {
+          en: {
+            steps: { mods:"Reading mods…", content:"Loading game content…", font:"Loading fonts…", "map-data": "Loading map data…", game:"Building the world…", "map-build": "Building the map…", "map-draw": "Drawing the map…" },
+            loading: "Loading…", title: "The Heavenly Dao is in turmoil", reload: "Reload", clear: "Clear cache", clearing: "Clearing…", nomods: "Disable all mods and reload",
+            fatal: "Fear not, fellow Daoist: this life is already carved into the jade slip, reloading will not lose it. If the turmoil persists, press \"Clear cache\"; if your browser is too old, please update it.",
+            stuckAt: "Stuck at: ", notRun: "main.tsx did not run",
+            stuck: "The spiritual qi is blocked and loading is taking too long. Please reload; if it is still stuck, press \"Clear cache\". Your current life will not be lost.",
+          },
+          zh: {
+            steps: { mods:"正在读取模组…", content:"正在加载游戏内容…", font:"正在加载字体…", "map-data": "正在加载地图数据…", game:"正在构建世界…", "map-build": "正在构建地图…", "map-draw": "正在绘制地图…" },
+            loading: "加载中…", title: "天道紊乱", reload: "重新加载", clear: "清除缓存", clearing: "清除中…", nomods: "关闭所有模组并重新加载",
+            fatal: "道友莫慌：此世已刻入玉简，重新加载不会丢失。若仍紊乱，请点「清除缓存」；浏览器过旧则请更新浏览器。",
+            stuckAt: "卡在：", notRun: "main.tsx 未运行",
+            stuck: "灵气阻塞，久久未能加载完成。请重新加载；仍卡住则点「清除缓存」，正在进行的一世不会丢失。",
+          },
+        };
+        // Chưa chọn ngôn ngữ: dùng mặc định như guessLang ở lang.ts (máy đã có save thì main.tsx giữ "vi")
+        function guess() {
+          try { if (localStorage.getItem("tu-tien:run") !== null || localStorage.getItem("tu-tien:meta") !== null) return "vi"; } catch (error) {}
+          if (/\bElectron\//.test(navigator.userAgent)) return "en";
+          var ls = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ""];
+          for (var i = 0; i < ls.length; i++) {
+            var c = String(ls[i] || "").toLowerCase();
+            if (c.indexOf("vi") === 0) return "vi";
+            if (c.indexOf("zh") === 0) return "zh";
+          }
+          return "en";
+        }
+        var lang = "vi";
+        try { lang = new URLSearchParams(location.search).get("lang") || localStorage.getItem("lang") || guess(); } catch (error) {}
+        // Mã của mod ngôn ngữ (ru, zh-Hant…, gdd 60 §28): màn chờ chưa có chữ riêng, dùng tiếng Anh
+        var text = TEXT[lang] || (lang !== "vi" && /^[a-z]{2,3}(-[A-Za-z0-9]+)?$/.test(lang) ? TEXT.en : null);
+        // `steps`: lời cho từng bước khởi động (bootStep ở main.tsx)
+        window.__tuTienBootText = text || { steps: { mods:"Đang đọc mod…", content:"Đang tải nội dung game…", font:"Đang tải phông chữ…", "map-data": "Đang tải dữ liệu bản đồ…", game:"Đang dựng thế giới…", "map-build": "Đang dựng bản đồ…", "map-draw": "Đang vẽ bản đồ…" } };
+        if (text) {
+          document.documentElement.lang = lang;
+          var span = document.querySelector("#tai span");
+          if (span) span.textContent = text.loading;
+        }
+      })();
+    </script>
+    <div id="map"></div>
+    <div id="hud"></div>
+    <!-- Tự cứu khi file JS (có hash) của bản cũ đã bị xóa sau khi deploy: server trả index.html thay vì JS
+         → "Expected a JavaScript module … text/html". Gỡ service worker + cache cũ rồi tải lại, tối đa một lần / phút. -->
+    <script>
+      (function () {
+        // Gỡ service worker + Cache Storage (hạn 3 giây: Safari có thể treo), song song nhờ máy chủ xóa cache HTTP
+        // bằng Clear-Site-Data "cache" (public/_headers). Lệnh sau chờ riêng tới 15 giây: trình duyệt chỉ trả phản hồi
+        // khi đã xóa xong, tải lại sớm hơn thì vẫn ăn lại bản hỏng. Cùng cách với hardReload ở services/pwa.ts.
+        function wait(p, ms) { return Promise.race([p, new Promise(function (done) { setTimeout(done, ms); })]); }
+        // Safari gần như bỏ qua Clear-Site-Data: file /assets/ lỡ nhận index.html (máy chủ cũ trả HTML mã 200 cho file thiếu,
+        // kèm cache immutable 1 năm) thì kẹt mãi. Xin lại từng file JS / CSS trang đã đụng tới với cache 'reload':
+        // trình duyệt bỏ qua bản đang giữ và ghi đè bằng bản mới lấy từ máy chủ.
+        function refetchAssets() {
+          var urls = {};
+          function add(u) {
+            try {
+              var url = new URL(u, location.href);
+              if (url.origin === location.origin && /^\/assets\/.+\.(js|css)$/.test(url.pathname)) urls[url.href] = 1;
+            } catch (e) {}
+          }
+          try { performance.getEntriesByType('resource').forEach(function (e) { add(e.name); }); } catch (e) {}
+          try {
+            var els = document.querySelectorAll('script[src], link[href]');
+            for (var i = 0; i < els.length; i++) add(els[i].src || els[i].href);
+          } catch (e) {}
+          return Promise.all(Object.keys(urls).map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }));
+        }
+        // services/chunkReload.ts và hardReload ở services/pwa.ts gọi lại hàm này
+        window.__tuTienRefetchAssets = function () { return window.fetch ? wait(refetchAssets(), 10000) : Promise.resolve(); };
+        window.__tuTienClearCache = function () {
+          return Promise.all([
+            wait(Promise.all([
+              navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : 0,
+              window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : 0,
+            ]).catch(function () {}), 3000).then(function () {
+              // Sau khi Cache Storage đã xóa: service worker còn nắm trang thì cũng phải ra mạng
+              return window.__tuTienRefetchAssets();
+            }),
+            window.fetch ? wait(fetch('/clear-cache.txt', { cache: 'no-store' }).catch(function () {}), 15000) : 0,
+          ]);
+        };
+        var recovering = false;
+        function recover() {
+          if (recovering) return;
+          try {
+            var t = +sessionStorage.getItem('tu-tien-recover') || 0;
+            if (Date.now() - t < 60000) return;
+            sessionStorage.setItem('tu-tien-recover', String(Date.now()));
+          } catch (e) {}
+          recovering = true;
+          var reloaded = false;
+          var done = function () {
+            if (reloaded) return;
+            reloaded = true;
+            location.reload();
+          };
+          // Lưới cuối: lệnh nào treo quá hạn thì vẫn tải lại
+          setTimeout(done, 16000);
+          Promise.resolve().then(window.__tuTienClearCache).then(done, done);
+        }
+        // Chỉ phục hồi script / CSS của game; CAPTCHA bên ngoài tự xử lý lỗi tải.
+        // CSS cũng hash theo bản: mất file thì máy chủ trả index.html, trang hiện trơn không style (nút, chữ thô).
+        window.addEventListener('error', function (e) {
+          var el = e.target;
+          if (!el) return;
+          var link = el.tagName === 'LINK' && el.rel === 'stylesheet';
+          if (!(el.tagName === 'SCRIPT' && el.src) && !link) return;
+          try {
+            var url = new URL(link ? el.href : el.src, location.href);
+            if (url.origin !== location.origin) return;
+            if (link ? /^\/assets\/.+\.css$/.test(url.pathname) : (/^\/assets\/.+\.js$/.test(url.pathname) || url.pathname === '/src/main.tsx')) recover();
+          } catch (error) {}
+        }, true);
+        // Thẻ CSS của bản build nằm trên script này, mà script nội tuyến chờ CSS phía trên xong mới chạy:
+        // CSS hỏng thì sự kiện error đã bắn trước khi kịp nghe. Soát lại lúc load (mọi CSS đã xong): link không có sheet là hỏng.
+        function checkCss() {
+          var links = document.querySelectorAll('link[rel="stylesheet"]');
+          for (var i = 0; i < links.length; i++) {
+            try {
+              var url = new URL(links[i].href, location.href);
+              if (url.origin === location.origin && /^\/assets\/.+\.css$/.test(url.pathname) && !links[i].sheet) return recover();
+            } catch (error) {}
+          }
+        }
+        window.addEventListener('load', checkCss);
+        // import() động lỗi (chunk nội dung, renderer pixi…); Vite cũng bắn sự kiện này cho preload
+        window.addEventListener('vite:preloadError', recover);
+        window.addEventListener('unhandledrejection', function (e) {
+          var m = String((e.reason && e.reason.message) || e.reason || '');
+          if (/dynamically imported module|module script|Importing a module script failed/i.test(m)) recover();
+        });
+      })();
+    </script>
+    <!-- Lưới đỡ không cần bundle: JS chết trước khi main.tsx chạy (trình duyệt cũ thiếu hàm, module lỗi lúc nạp)
+         hoặc tải mãi không xong thì màn chờ đứng im, màn lỗi React chưa có. Hiện hộp lỗi thuần HTML có nút tải lại / tẩy cache.
+         main.tsx đặt window.__tuTienReady = true khi khởi động xong hoặc khi tự hiện CrashScreen. -->
+    <script>
+      (function () {
+        var shown = false;
+        var T = window.__tuTienBootText || {};
+        // Mod cài trong game / app đang bật (cùng khóa với app/src/game/mod/settings.ts): có thì thêm nút tắt mọi mod
+        function modSettings() {
+          try {
+            var s = JSON.parse(localStorage.getItem('tu-tien:mods') || 'null');
+            for (var id in (s && s.enabled) || {}) if (s.enabled[id]) return s;
+          } catch (error) {}
+          return null;
+        }
+        function show(msg, detail) {
+          if (shown || window.__tuTienReady) return;
+          shown = true;
+          var box = document.createElement('div');
+          box.setAttribute('role', 'alert');
+          box.style.cssText = 'position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(20,15,12,.85);font-family:"Noto Serif",serif';
+          box.innerHTML =
+            '<div style="max-width:440px;padding:18px 20px;background:#1f1814;color:#f3dca0;border:1px solid #a31d1d;border-radius:6px;font-size:14px">' +
+            '<h2 style="margin:0 0 8px;font-size:1.3em">' + (T.title || 'Thiên đạo rối loạn') + '</h2>' +
+            '<p style="margin:0 0 8px">' + msg + '</p>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">' +
+            '<button type="button" data-a="reload" style="padding:8px 14px">' + (T.reload || 'Tải lại') + '</button>' +
+            '<button type="button" data-a="clear" style="padding:8px 14px">' + (T.clear || 'Xóa bộ nhớ đệm') + '</button>' +
+            (modSettings() ? '<button type="button" data-a="nomods" style="padding:8px 14px">' + (T.nomods || 'Tắt mọi mod và tải lại') + '</button>' : '') + '</div>' +
+            '<pre style="margin:12px 0 0;max-height:6em;overflow:auto;white-space:pre-wrap;font-size:.8em;opacity:.6"></pre></div>';
+          box.querySelector('pre').textContent = detail || '';
+          box.addEventListener('click', function (e) {
+            var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
+            if (a === 'reload') location.reload();
+            if (a === 'nomods') {
+              var s = modSettings();
+              for (var id in s.enabled) s.enabled[id] = false;
+              try { localStorage.setItem('tu-tien:mods', JSON.stringify(s)); } catch (error) {}
+              location.reload();
+            }
+            if (a === 'clear') {
+              e.target.disabled = true;
+              e.target.textContent = T.clearing || 'Đang xóa…';
+              var done = function () { location.reload(); };
+              setTimeout(done, 16000);
+              window.__tuTienClearCache().then(done, done);
+            }
+          });
+          document.body.appendChild(box);
+        }
+        var fatal = T.fatal || 'Đạo hữu chớ hoảng: kiếp này đã khắc vào ngọc giản, tải lại không mất. Vẫn loạn thì bấm Xóa bộ nhớ đệm; trình duyệt quá cũ thì cập nhật trình duyệt.';
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target !== window) return; // lỗi tải ảnh / script: lưới trên lo
+          // Trình duyệt dời thông báo resize sang frame sau; đây không phải lỗi làm game sập.
+          if (e.message === 'ResizeObserver loop completed with undelivered notifications.' ||
+              e.message === 'ResizeObserver loop limit exceeded') return;
+          // Lỗi của script ngoài (tiện ích trình duyệt, script nhà mạng / Cloudflare chèn vào) không làm game sập
+          var src = '';
+          try { if (e.filename) { src = new URL(e.filename, location.href).origin; } } catch (error) {}
+          if (src && src !== location.origin) return;
+          // Lỗi script khác nguồn bị trình duyệt che: message "Script error.", không filename / dòng (hay gặp trên iOS)
+          if (!e.filename && !e.lineno && /^script error\.?$/i.test(String(e.message || ''))) return;
+          // Trình duyệt chèn script thẳng vào trang (ví crypto của Brave iOS: window.ethereum…): lỗi mang địa chỉ trang, dòng 1.
+          // Script nội tuyến của game trong index.html không nằm ở dòng 1.
+          if (e.filename && e.lineno <= 1 && e.filename.split('#')[0] === location.href.split('#')[0]) return;
+          if (/\b(ethereum|solana|web3|tronWeb|phantom)\b/.test(String(e.message || ''))) return;
+          show(fatal, String(e.message || e.error || '') + (e.filename ? '\n' + e.filename + ':' + e.lineno + ':' + e.colno : ''));
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          var stack = String((e.reason && e.reason.stack) || '');
+          // Stack chỉ toàn địa chỉ ngoài (tiện ích, script chèn) thì không phải lỗi game
+          var urls = stack.match(/[a-z-]+:\/\/[^\s)]+/gi) || [];
+          if (urls.length && !urls.some(function (u) { return u.indexOf(location.origin) === 0; })) return;
+          show(fatal, String((e.reason && (e.reason.stack || e.reason.message)) || e.reason || ''));
+        });
+        // Đồng hồ treo: main.tsx gọi __tuTienRearmWatchdog để đếm lại (sau màn chọn ngôn ngữ); đang chờ người chơi bấm thì không báo
+        var watchdog;
+        function armWatchdog() { clearTimeout(watchdog); watchdog = setTimeout(stuck, 45000); }
+        window.__tuTienRearmWatchdog = armWatchdog;
+        armWatchdog();
+        function stuck() {
+          if (window.__tuTienWaitingUser) { armWatchdog(); return; }
+          // Chi tiết: bước khởi động chưa xong (main.tsx ghi window.__tuTienBootSteps), để người chơi chụp gửi lại
+          var steps = window.__tuTienBootSteps, pending = [];
+          for (var k in steps || {}) if (!steps[k]) pending.push(k);
+          var detail = !steps ? (T.notRun || 'main.tsx chưa chạy') : (T.stuckAt || 'Kẹt ở: ') + (pending.join(', ') || '?');
+          show(T.stuck || 'Linh khí tắc nghẽn, tải mãi chưa xong. Thử tải lại; vẫn kẹt thì bấm Xóa bộ nhớ đệm, kiếp đang chơi không mất.', detail);
+        }
+      })();
+    </script>
+  </body>
+</html>
