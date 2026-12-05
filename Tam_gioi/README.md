@@ -1,10 +1,50 @@
-# Cảnh Giới và Tam Giới 0.25.54 • Bản cộng đồng
+### 0.25.67
+
+- Phàm Giới dùng lại hệ số mặc định cho tu luyện và thời gian đi lại, chiến đấu, sự kiện. Giữ bảng rớt thường 95% Phàm phẩm.
+- Đan gốc tới Hóa Thần giảm hai phẩm, sàn Phàm. Tám đan phụ được đổi thành cặp xung cảnh/tăng tốc cho Luyện Hư đến Độ Kiếp; cặp cuối là Thiên phẩm.
+- Bế quan liên tục giới hạn 200/500/1000 năm theo cảnh giới. Cảnh báo và dừng ở 90%; nếu bế quan tiếp mà không dành thời gian làm việc khác, đủ hạn sẽ tẩu hỏa nhập ma.
+
+### 0.25.66
+
+- Kiểm tra trực tiếp tiền Linh thạch trong bản lưu kể cả khi mod khác đã tắt. Số dư vượt miền số nguyên chính xác được ghi vào án 5 năm. Tên mod tắt chỉ là đầu mối; số dư 1B đơn lẻ không kết tội.
+
+### 0.25.65
+
+- Thiên Đạo chỉ ghi án khi có bằng chứng, đợi đủ 5 năm trong game tính từ lúc xác minh. Án theo kiếp, không mất khi tải lại hoặc tắt mod đã bị xác minh.
+
+### 0.25.64
+
+- Khi đã phát hiện vi phạm nhưng chưa rõ hệ thống, Thiên Đạo kiểm tra cả mod cài kèm đang tắt, chỉ nêu là nghi vấn và không phạt chỉ vì đã cài.
+
+### 0.25.63
+
+- Tra cứu vật phẩm giới hạn vào món đang hoặc đã từng sở hữu trong kiếp và đan hỗ trợ đúng mốc tu luyện kế tiếp.
+- Không đổi kho, chợ, công thức hay xác suất rớt đồ; không tự suy đoán lịch sử của món đã mất từ trước khi cài.
+
+### 0.25.62
+
+- Rớt ngẫu nhiên ở Phàm Giới: 95% Phàm; các phẩm từ Hoàng đến Thần giảm dần. Thượng giới: 95% Thiên, 4% Tiên, 1% Thần. Không đưa đồ Bất Diệt vào bảng rớt thường.
+- Bảng áp dụng cả yêu tài và nguyên liệu; không đổi quà nhiệm vụ, chế tạo hoặc đồ đặc thù.
+
+### 0.25.61
+
+- Phàm Giới dùng tên và hiệu lực vật phẩm gốc; bỏ chuyển đổi đan hàng loạt ở hạ giới.
+- Tiên, Ma và Linh Giới dùng bộ tên, bậc sử dụng và hiệu lực riêng; giữ nguyên ID, giá, nguyên liệu và kết quả công thức.
+
+### 0.25.60
+
+- Initialize saved-realm migration before mounting the tester controls. Fixes the startup error after reincarnation.
+
+# Cảnh Giới và Tam Giới 0.25.59 • Bản cộng đồng
+- Trả phẩm chất vật phẩm, chợ, rơi đồ và công thức về mặc định game. Bỏ trần Thiên phẩm trở lên do mod áp đặt. Đan dược chưa phục vụ tu luyện hoặc đột phá được đổi công dụng cho Luyện Hư, Hợp Thể, Đại Thừa, Độ Kiếp. Vật phẩm còn niêm phong trả vào đồ chờ cất.
+
+## Ghi chú các bản trước (luật phẩm có thể đã được thay)
+- Quái dùng độ khó gốc, kể cả ở chế độ test. Bỏ hệ số giảm hấp thu riêng của Phàm Nhân; giữ nguyên tốc độ tu luyện chung và thời gian đi lại. Dấu ! trong Đạo Lộ vẫn mở bảng test.
 - Cảnh Thiên Đạo Diệt, Kết Đan và Nguyên Anh tự dựng khung ngang phủ màn hình cảm ứng đang để dọc, kể cả khi khóa xoay. Xoay máy ngang thì video tự về khung ngang tự nhiên; phim xong giao diện game trở lại bình thường.
 - Sửa lỗi nhận vật phẩm khi phải loại phần thưởng không hợp lệ. Thông Mạch Đan đã có trong túi dùng được như cơ chế gốc, không mở bán hay rớt thêm ở Phàm Giới. Phàm Nhân chưa biết Dẫn Khí Quyết không thể lấy tu vi bằng Ngắm cảnh ngộ đạo.
 - Soát save khi bật lại Thiên Đạo: phát hiện Phàm Nhân hoặc Luyện Khí có ít nhất hai đạo lữ đang sống từ Hóa Thần trở lên. Không phạt chỉ vì từng tắt mod hoặc vì thấy số lớn.
 - Thiên Đạo kiểm tra Phàm Nhân và Luyện Khí có từ 5 đệ tử Hóa Thần trở lên đang đồng hành. Chỉ tính đệ tử thật sự do người chơi thu nhận; bỏ qua NPC hộ tống và không gán tên mod khi không rõ nguồn.
 - Tông môn cấp Dẫn Khí Quyết cho đệ tử; xin học miễn phí bắt đầu từ tạp dịch. Điện nhiệm vụ có Quái nhỏ dưới Phàm Nhân. Sửa hiển thị tên địa danh tiếng Việt.
-- Tương thích API game: khôi phục giảm hấp thu riêng của Phàm Nhân và giảm thời gian sự kiện. Nhiệm vụ Vực Ngoại không đọc bản lưu trước khi game sẵn sàng.
 - Hủy án Thiên Đạo cũ nếu nguồn mod ngoài đã gỡ và không còn chạy. Không xóa save, không thay đổi cơ chế quét và phạt khi phát hiện mod đang bật.
 - Phẩm đồ rớt ngẫu nhiên cố định theo giới: Phàm 95/4/0,8/0,2; thượng giới 95/4/1. Không rớt Bất Diệt. Giữ cửa cảnh giới của công pháp và vật phẩm tiến cấp.
 - Chỉ cho phép bật Tam Giới. Khi vào game hoặc bật mod ngoài giữa kiếp, Thiên Đạo giáng phạt và tự tắt gói do trình quản lý Mods của game quản lý. Userscript ngoài trình duyệt phải tắt tại nơi đã cài. Sửa lỗi game bỏ tàn quyển khi nạp dữ liệu; vẫn giữ một nửa hiệu quả khi dùng.
@@ -25,7 +65,6 @@
 - Sửa lệnh Hồng Hoang nhận nhầm ngữ cảnh khiến thao tác có thể làm game tự tạm tắt mod. Giữ nguyên địa đồ và các tuyến Vực Ngoại.
 - Vực Ngoại sinh từ rặng núi ngoài rìa đất liền. Trong 100 năm, ma khí lần theo sườn núi, đường và khe rãnh trên Phàm Giới và Tiên Giới, tách nhánh khi tới ngã rẽ. Lớp tím không phủ xuống biển; giữ tà khí và vệt gió của bản trước.
 
-- Chỉ khi còn Phàm Nhân, tốc độ hấp thu trong bế quan và tu luyện còn 10% so với 0.25.28. Dự báo tu vi dùng cùng hệ số. Không thay độ khó đột phá, thưởng trực tiếp hay tốc độ từ Luyện Khí trở lên.
 
 - Đổi tên hiển thị của 11 thể chất gốc theo phong vị Hồng Hoang và Phong Thần. Không thay mã thể chất, hiệu ứng, tỉ lệ hoặc dữ liệu nhân vật.
 
@@ -33,7 +72,6 @@
 
 - Giảm 50% phần chỉ số có lợi từ thể chất và huyết mạch; giữ tỉ lệ roll, bất lợi, kỹ năng hoặc đặc tính không chia được (như huyệt khiếu và số lớp độc tối thiểu), cùng các điều kiện riêng của Tiên Cốt/Ma Cốt.
 
-- Yêu thú ngang đại cảnh giới đánh nặng hơn; yêu thú cấp thấp đi theo bầy tối thiểu 3 con nếu trận còn chỗ. Chỉ tính Trọng thương khi đòn đã làm tụt khí huyết thật qua ngưỡng; khiên, né và hạ địch trước vẫn có tác dụng. Không thêm quái đã hạ vào trận truy đuổi. Yêu thú cấp cao, PvP và đấu có luật giữ nguyên.
 
 # Cảnh Giới và Tam Giới 0.25.24 • Bản cộng đồng
 - Hệ số tu luyện còn 1/10 theo độ khó. Thời gian di chuyển thông thường, đánh trận và các hiệu ứng mất thời gian trong sự kiện còn 1/2. Thời gian bế quan đã chọn, xung kích, luyện chế, hồi sự kiện và tuổi thọ gốc không đổi.
