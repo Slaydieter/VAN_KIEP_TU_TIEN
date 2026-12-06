@@ -1,6 +1,6 @@
 id: canh_gioi_hau_hoa_than
 name: "Cảnh Giới Hậu Hóa Thần"
-version: "0.25.78"
+version: "0.25.91"
 api_version: 1
 description: Hợp Thể, Đại Thừa và Độ Kiếp Kỳ trước khi phi thăng Tam Giới.
 script: main.js

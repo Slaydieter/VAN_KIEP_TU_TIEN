@@ -1,18 +1,23 @@
 {
   "id": "canh_gioi_hau_hoa_than",
   "channel": "slaydieter-compat-v1",
-  "version": "0.25.79",
+  "version": "0.25.91",
   "from": "0.25.78",
   "files": [
     {
       "path": "main.js",
-      "size": 967369,
-      "sha256": "856efc47f122bd0eb9025a6b0f1ce5f19275ba0a4e5ad7d6e3d76b16ef93c08d"
+      "size": 1069064,
+      "sha256": "57c175f3c774864f1525c807812158297a48884e44d25c29fa5940a4d63ea017"
     },
     {
       "path": "mod.yaml",
       "size": 4281,
-      "sha256": "24016f12ce6ca13963705961a2de25aafead5730cfac00ee1d0121e5918773ff"
+      "sha256": "b2c86b6ae4d484be67365fbfbf22e7d321d7bdc7cc87edf48b7af093c544a750"
+    },
+    {
+      "path": "README.md",
+      "size": 59009,
+      "sha256": "0f1415bff1ba2006062b9ca164a34e577a8426b6534bb6a797ab29b8b754645e"
     }
   ]
 }

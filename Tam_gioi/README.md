@@ -1,7 +1,73 @@
+## 0.25.91 (cộng đồng)
+
+Tạm tắt các bước truyện do mod thêm. Cảnh đang chơi dở vẫn tiếp tục được. Triều vụ mới chọn cách xử lý ngay. Nút tốc độ trận: từng mức ×1–×10, chỉ đổi tốc độ phát.
+
+## 0.25.90 (cộng đồng)
+
+- Bản cộng đồng Tam Giới: thêm lãnh thổ và niên hiệu, lập triều hoặc làm Quốc sư, triều vụ và nâng công trình.
+- Mở rộng các nhánh truyện; thêm thương thế, giới hạn hành trình khi hấp hối và đan bí ẩn ở Tử Địa.
+- Phải lên Luyện Khí mới được Tán công. Kiếp không có bản ghi tạo kiếp qua Tam Giới hiện “Chưa xác minh”, không bị phạt chỉ vì thiếu bản ghi.
+- Sửa tỷ lệ đột phá sau Hóa Thần và lỗi khởi động của phần Hoàng thành.
+- Xin làm tạp dịch nhận Dẫn Khí Quyết chỉ cần một lượt chọn. Truyện có ảnh minh họa theo bối cảnh, ưu tiên tranh riêng đã có.
+- Chọn câu trả lời thì cảnh kế tiếp đổi tranh: khung cũ trượt xuống và mờ, khung mới đi lên. Có hỗ trợ chế độ giảm chuyển động.
+
+## 0.25.89 (bản thử)
+
+- Mỗi kiếp có một viên đan bí ẩn giấu tại Tử Địa. Thần thức và Khí vận đủ cao mới thấy dấu hiệu. Nhặt vào túi và dùng qua nút Dùng như đan thường; ảnh thay theo kiếp, tên/phẩm chất/mô tả đều ???.
+- Dưới Luyện Khí không được tán công trong chế độ thường.
+
+## 0.25.88 (bản thử)
+
+- Đang lành lặn giao chiến với yêu thú: thấp hơn 2 đại cảnh giới trở lên không gây thương thế; thấp hơn 1 bậc hoặc ngang gây thương nhẹ; cao hơn gây trọng thương dù thắng hay thua. Trận tử chiến bắt buộc giữ luật chết gốc.
+- Trọng thương vào trận chỉ còn 1 khí huyết, không khởi hành chuyến dài hơn 1 tháng. Thời gian đi đường và truyền tống không hồi thương.
+
+## 0.25.87 (bản thử)
+
+- Nhiệm vụ và sự kiện truyện ngắn có thêm nhánh lựa chọn như canh biên ải. Nhánh đi tiếp qua ít nhất 3 lượt khi không rẽ vào kết cục sớm; có thể rút lui ngay. Nội dung truyện gốc vẫn làm kết quả chính.
+- Năm Triều vụ có hai tuyến truyện riêng và kết cục khác nhau tùy quyết định; bỏ mặc có hậu quả ngay. Các dịch vụ, thao tác kỹ thuật và những cảnh đặc thù không tự đổi.
+
+## 0.25.86 (bản thử)
+
+- Khí vận Hoàng triều cộng +2/+3/+4/+5 theo Đô/Hoàng Đô/Đế Đô/Thánh Đô. Hiện ngay dòng Khí vận; khi mất ngôi chỉ thu hồi phần cộng do ngôi vua.
+
+## 0.25.85 (bản thử)
+
+- Bậc đô thành: Đô → Hoàng Đô → Đế Đô → Thánh Đô. Không đổi tên triều, niên hiệu, cấp công trình hay tiến độ.
+
+## 0.25.84 (bản thử)
+
+- Tiểu triều → Vương triều → Hoàng triều → Đế triều. Trần công trình lần lượt 3/6/9/12. Max cả Kho lương, Đê điều và Biên ải thì mở thăng bậc, không mất cấp cũ.
+
+## 0.25.83 (bản thử)
+
+- Khi đăng cơ, tự nhập tên vương triều; niên hiệu và quốc hiệu là hai phần riêng.
+- Giữ ngôi được +2 Khí vận và Ngọc Tỉ Đế Vương (Địa phẩm), mất ngôi thu hồi cả hai.
+- Triều vụ: tạo phản, xâm lược, lũ lụt, hạn hán, sai sổ hộ bộ. Có kho lương, đê điều và biên ải nâng tối đa cấp 3.
+
+## 0.25.82 (bản thử)
+
+- Hạ Hoàng thành và diệt vua: chọn đăng cơ với niên hiệu theo nhân vật, lập vua mới để nhận chức Quốc sư, hoặc rời đi. Nhánh Quốc sư dùng chức vụ gốc.
+- Mục Triều đình có Triều chính, Hộ bộ cứu tế và Công bộ tu sửa khi về Hoàng cung.
+
+## 0.25.81 (bản thử)
+
+- Chia năm lãnh thổ Phàm Giới theo kinh đô, sông núi và bờ biển; không vẽ đường biên trên bản đồ. Lịch niên hiệu đổi khi nhân vật sang lãnh thổ mới.
+
+## 0.25.80 (bản thử)
+
+- Kiếp Phàm Giới mới có ngày khởi đầu theo niên hiệu nhà Minh. Gần thành hoặc kinh đô, giao diện hiện niên hiệu và năm trị vì của vua sở tại. Không đổi tuổi hay đồng hồ game.
+- Sửa tỷ lệ xung kích các cảnh giới sau Hóa Thần và nói rõ khi địa điểm có biến cố.
+
 ### Họa Đồ Giám 1.0.2 (Thái Bình Dương)
 
 - Mặc định bật khi cài lần đầu. Có thể tắt ở cấu hình mod Tam Giới; thay đổi áp dụng khi mở lại game.
 - Gộp chân dung NPC, tạo hình nhân vật, tranh quái và linh thú. Không thay đổi chỉ số, giới tính thực hay luật Song Tu.
+
+## 0.25.79 · Đồ rơi, đan hồi phục và chỉ đường
+- Ghi đúng vật phẩm nhận được; nếu túi đầy, xem Đồ chờ cất. Hóa Hình Đan của Họa Đồ Giám nằm ở Ngự Linh.
+- Trong trận chỉ dùng đan hồi phục, ưu tiên phẩm cao, tối đa 3 viên. Ngoài trận tối đa 3 viên trong 5 năm và không dùng khi dược lực dư.
+- Đan tăng thọ rơi 0,025% ở núi rừng, Tử Địa và vùng Vực Ngoại đang chiếm; giữ đan đã có.
+- Thêm nét đứt dẫn đến tông môn gần nhất để tìm Dẫn Khí Quyết.
 
 ## 0.25.78 · Định giá tàn quyển
 
