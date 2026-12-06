@@ -14,3 +14,11 @@ thấp hơn bản tối thiểu, lấy bản ZIP đầy đủ phù hợp trướ
 
 `Tam_gioi.zip` ở thư mục này là gói cài đặt. Các tệp cập nhật cũng được
 lưu riêng để đối chiếu với thông báo của tác giả.
+
+## Bản tương thích
+
+Gói cài và kênh cập nhật của bản tương thích nằm trong
+[`Tuong_thich`](Tuong_thich/README.md). Khi nâng bản tương thích từ nguồn
+của tác giả, đối chiếu SHA-256 của gói nền và xác minh lại từng ZIP đã duyệt
+trong `MODS`. Kiểm thử gói đúng phiên bản, gói sửa nội dung và gói ngoài
+danh sách trước khi phát hành manifest mới trên kênh tương thích.

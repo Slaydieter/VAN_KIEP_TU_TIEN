@@ -1,0 +1,18 @@
+{
+  "id": "canh_gioi_hau_hoa_than",
+  "channel": "slaydieter-compat-v1",
+  "version": "0.25.78",
+  "from": "0.25.78",
+  "files": [
+    {
+      "path": "main.js",
+      "size": 967369,
+      "sha256": "b28ddfea422b4a9c314bb2ef90f3852669e81b37a82777cb931cf52fa5305f54"
+    },
+    {
+      "path": "mod.yaml",
+      "size": 4281,
+      "sha256": "fe5f3f64e558a47c97bd7ba8ccfac0107b3675f20de0c0b2af38b61e85146b4e"
+    }
+  ]
+}
