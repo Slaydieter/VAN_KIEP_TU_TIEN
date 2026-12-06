@@ -1,3 +1,29 @@
+### Họa Đồ Giám 1.0.2 (Thái Bình Dương)
+
+- Mặc định bật khi cài lần đầu. Có thể tắt ở cấu hình mod Tam Giới; thay đổi áp dụng khi mở lại game.
+- Gộp chân dung NPC, tạo hình nhân vật, tranh quái và linh thú. Không thay đổi chỉ số, giới tính thực hay luật Song Tu.
+
+## 0.25.78 · Định giá tàn quyển
+
+- Đồng bộ giá gửi bán, mô tả và sức mạnh của tàn quyển đã hạ phẩm. Giữ nguyên công pháp bản đầy đủ, vật phẩm thường và luật đấu giá.
+- Giữ nguyên giới hạn thuốc của bản thử 0.25.77; yêu đan vẫn được miễn.
+
+## 0.25.77 · Dược kháng theo từng món
+
+Đan và đồ tiêu hao dung nạp trực tiếp: ba lần đầu đủ tác dụng, lần 4–5 còn 40%, từ lần 6 không thấm. Đếm riêng từng món trong mỗi kiếp, chỉ luân hồi mới reset. Không tính trang bị hoặc yêu đan. Đan hồi khí huyết/linh lực trong giao chiến: tối đa ba viên tổng cộng mỗi trận, không trừ các viên chưa dùng.
+
+## 0.25.76 · Sửa cách đọc video sau khi cài ZIP
+
+Đọc cả định dạng Blob của game mới và ArrayBuffer từ bộ cập nhật cho video, ảnh và bản đồ. Giữ video Kết Đan, Nguyên Anh và Thiên Đạo Diệt. Khi thiếu video, trình duyệt từ chối phát hoặc video hỏng/đứng, tự phát hoạt cảnh gốc và tiếp tục chơi, không mở bộ chọn tệp. Hóa Thần dùng hoạt cảnh đột phá gốc; chưa kèm MP4 riêng.
+
+## 0.25.75 · Vá nạp địa đồ, Kết Đan và cứu viện
+
+- Không chờ kiểm tra bản cập nhật hoặc ảnh địa đồ trang trí khi nạp màn chơi; lớp sương gốc dùng trong lúc chuẩn bị lớp vẽ bổ sung. Sửa mục yêu thú không qua kiểm tra dữ liệu.
+- Vùng sương nhìn thấy dùng cùng phạm vi khám phá với luật đi lại. Không mở khóa vùng chưa đi hoặc đường vượt biển.
+- Gói cập nhật kèm lại video Kết Đan. Nếu chặn tự phát, thử phát tắt tiếng; nếu video không đọc được, trả game về hoạt cảnh gốc, không giữ người chơi ở màn đen.
+- Chín sự kiện cầu cứu xét cảnh giới của người gặp nạn và giới hạn cảnh giới của đối thủ. Sau khi xử lý, cùng một người chờ ít nhất 15, 25 hoặc 50 năm tùy cảnh giới mới có thể gặp chuỗi cầu cứu khác.
+- Không xoá dữ liệu trình duyệt. Giữ bản lưu đã xuất trước khi cài lại. Kiếp tạo với mod có thể cần đúng mod để mở; muốn chơi nguyên bản, dùng kiếp mới hoặc bản lưu gốc trước khi cài mod.
+
 ## 0.25.74 · Bảo hộ tân thủ và vật phẩm thượng giới
 
 Chặn Thần phẩm và Bất Diệt ở Phàm Giới, gỡ khỏi vật phẩm đang sở hữu khi tải save hoặc thực hiện hành động; không sửa phẩm chất vật phẩm, không áp dụng sau phi thăng. Rơi thường: 95% Phàm, 3,5% Hoàng, 1% Huyền, 0,35% Địa, 0,1% Thiên, 0,05% Tiên. Bảo vệ tân thủ chặn quái và giao tranh trong 10 năm đầu mỗi kiếp ở Phàm Giới. Popup Thiên đạo chỉ báo bảo hộ và nhắc Dẫn Khí Quyết nếu chưa có. Sao lưu save trước khi cập nhật.
