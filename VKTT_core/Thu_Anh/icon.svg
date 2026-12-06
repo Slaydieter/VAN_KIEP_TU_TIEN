@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Vạn Kiếp Tu Tiên: ấn son chữ 劫 (kiếp) -->
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#a31d1d"/>
+  <rect x="7" y="7" width="50" height="50" rx="8" fill="none" stroke="#f3dca0" stroke-width="2.5"/>
+  <text x="32" y="33" text-anchor="middle" dominant-baseline="central" font-size="40" font-weight="700" fill="#f3dca0"
+    font-family="'Noto Serif CJK SC','Source Han Serif SC','Songti SC','STSong','SimSun','Noto Sans CJK SC','PingFang SC','Microsoft YaHei',serif">劫</text>
+</svg>
