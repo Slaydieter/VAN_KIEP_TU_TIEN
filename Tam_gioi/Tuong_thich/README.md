@@ -1,6 +1,6 @@
 # Tam Giới v0.26.01 · Tương thích
 
-Bản này dựa trên Tam Giới gốc v0.26.01 và hỗ trợ các gói đã duyệt bên dưới. Chọn gói ZIP trong màn **Mods** và mở lại game. Gói dùng mã mod `canh_gioi_hau_hoa_than`, chung với các bản Tam Giới khác. Chọn một bản Tam Giới cho kiếp đang chơi. [Gói cài v0.26.01](https://github.com/Slaydieter/VAN_KIEP_TU_TIEN/releases/download/tam-gioi-v0.26.01/Tam_gioi_Tuong_Thich_v02601.zip)
+Bản này dựa trên Tam Giới gốc v0.26.01 và hỗ trợ các gói đã duyệt bên dưới. Chọn gói ZIP trong màn **Mods** và mở lại game. Gói dùng mã mod `canh_gioi_hau_hoa_than`, chung với các bản Tam Giới khác. Chọn một bản Tam Giới cho kiếp đang chơi. [Gói cài v0.26.01](https://media.githubusercontent.com/media/Slaydieter/VAN_KIEP_TU_TIEN/main/Tam_gioi/Tuong_thich/Tam_gioi_Tuong_Thich_v02601.zip)
 
 ## Sửa lỗi đứng ở màn vẽ bản đồ
 
