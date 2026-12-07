@@ -1,3 +1,58 @@
+## 0.26.01
+- Thêm bộ hoạt cảnh thủy mặc đột phá từ Luyện Khí đến Hỗn Nguyên, gồm Hạ Giới, Tiên Đạo (Thiên, Nhân hoặc Địa) và Ma Đạo. Chỉ phát khi đột phá đại cảnh thành công; từ Chân Tiên/Nhân Ma là cảnh Tâm Ma riêng từng bậc, không có sét.
+- Lúc chuyển giới thành công, chiếu phim thủy mặc 28 giây, kết bằng cột sáng vút lên và dùng chung cả Tiên và Ma. Sau khi đã vào Tam Giới mới chiếu cảnh riêng của cảnh giới đích. Nếu chọn ở lại Phàm Giới, không chiếu phi thăng.
+- Tự chọn video ngang 16:9 hoặc dọc 9:16 khít màn hình. Bản cài giữ clip phi thăng dùng ngoại tuyến; bộ còn lại tải khi cần, không làm nặng bản cài. Không đổi cảnh giới, vật phẩm hoặc lưu game.
+
+## 0.26.00
+- Thay video đột phá Kim Đan bằng bản thủy mặc mới 29 giây. Có bản ngang 16:9 và dọc 9:16, tự chọn theo hướng màn hình và lấp kín khung hình. Khi xoay màn hình, video tiếp tục từ đoạn đang xem.
+- Chỉ phát khi đột phá từ Trúc Cơ lên Kim Đan thành công. Nếu không tải hoặc không phát được, dùng hoạt cảnh gốc. Không đổi hoạt cảnh Nguyên Anh, Hổ Vương hoặc cơ chế đột phá.
+
+## 0.25.99
+- Gỡ khóa Thần phẩm và Bất Diệt do mod áp ở Hạ Giới. Không ẩn hoặc tự xóa pháp khí, công pháp, đan và vật phẩm phẩm cao; nguồn đặc biệt và điều kiện trang bị/dùng của game vẫn giữ.
+- Đồ còn nằm trong kho niêm phong của bản cũ được trả về Đồ chờ cất. Không tạo lại đồ mà save cũ đã xóa.
+- Giữ bộ giảm tỉ lệ rơi và mốc rơi riêng của đan tăng thọ. Khi game gốc cho ứng viên phẩm cao, nhánh hiếm nhất không ép hạ phẩm; không bảo đảm món hiếm xuất hiện ở mọi nơi.
+- Chỉ cập nhật mod VKTT, không đổi PNTT.
+
+## 0.25.98
+- Trả cách dùng đan dược về luật game gốc, cả trong và ngoài trận. Tắt giới hạn dùng đan riêng của mod. Cửu Chuyển Kim Đan và đan tăng thọ vẫn theo điều kiện gốc của từng viên.
+- Tắt nguồn đan phương, tinh luyện yêu đan và cơ duyên đan bí ẩn do mod thêm; giữ mã vật phẩm và đan phương để đọc save, không thu hồi đồ.
+- Giữ nguyên tỉ lệ rơi chung và tỉ lệ riêng của đan tăng thọ. Không cập nhật PNTT.
+
+## 0.25.97
+- Mở lại dùng, cất, mua bán và luyện các đan dược theo nguồn và điều kiện gốc; gỡ khóa Thần phẩm/Bất Diệt của mod riêng cho đan và đan phương. Vật phẩm khác vẫn giữ luật cũ.
+- Khôi phục ba đan phương đột phá từ Luyện Hư đến Đại Thừa và tinh luyện yêu đan giai VI–IX trong Đạo Lộ. Mã đan bản thử chỉ giữ để đọc save cũ.
+- Giữ nguyên tỉ lệ rơi, công dụng, giới hạn dùng đan và các nguồn đặc biệt của game. Không phát bù hoặc đổi túi đồ.
+
+## 0.25.96
+- Mây bản đồ mỏng hơn và các vùng đã khám phá chuyển tiếp mềm hơn; không đổi tầm mở bản đồ.
+
+## 0.25.95
+- Sơn hoặc Lâm có thể gặp Hổ Vương. Game tạm dừng để chiếu clip, sau đó chỉ có thể chạy. Mỗi save chỉ gặp một lần, không lặp lại khi luân hồi.
+- Khi hấp hối, đi được những chuyến tối đa 6 tháng.
+- Sửa lỗi mod tự tắt khi xem bản đồ hoặc đi xa trong lúc trọng thương, dẫn tới nút Bế quan không dùng được.
+
+## 0.25.94
+
+- Trong Cấu hình → Mods, mở thẻ Cảnh Giới Hậu Hóa Thần rồi bấm Cập nhật ngay. Nút kiểm tra và tải ngay trong thẻ, không mở bảng phụ.
+- Phàm Nhân bắt đầu kiếp mới nhận một đôi Truy Phong Ngoa. Không phát bù cho kiếp đang chơi.
+- Dẫn Khí Quyết xuống bậc thấp nhất (Phàm phẩm), giữ nguyên công dụng.
+- Đi giữa các điểm trên bản đồ chỉ mất ¼ thời gian gốc.
+- Bảo hộ tân thủ chấm dứt khi đủ 10 năm hoặc chính thức vào tông môn.
+- Phàm Nhân chỉ đấu Quái nhỏ và chắc thắng; Điện nhiệm vụ ưu tiên đúng loại quái này.
+- Đồ rơi hiếm hơn ở mọi cảnh giới, kể cả nguyên liệu. Công pháp và pháp khí hiếm hơn nữa.
+- Khôi phục Bế quan và hoạt động trong động phủ nếu bị thiếu. Điện nhiệm vụ không còn phụ thuộc vào nhân vật phụ ngẫu nhiên.
+
+## 0.25.93
+
+- Vào Mod → Cập nhật ngay để kiểm tra và tải bản mới thủ công. Có báo tiến độ, lỗi và link tải ZIP dự phòng.
+- Chỉ tải lại khi chọn mở lại và không có hành động đang chạy.
+
+## 0.25.92 (cộng đồng)
+
+- Họa Đồ Giám chỉ giữ 36 tạo hình nhân vật chính; bỏ phần NPC, quái, linh thú, Hóa Hình Đan và chỉnh sửa đạo lữ. Không xóa dữ liệu cũ.
+- Ô năm hiển thị năm theo niên hiệu Phàm Giới. Không đổi đồng hồ nội bộ của game.
+- Điện nhiệm vụ ưu tiên 3 dưới cảnh, 2 đồng cảnh, 1 trên cảnh; thiếu việc hợp lệ thì không lấy việc sai cảnh để lấp.
+
 ## 0.25.91 (cộng đồng)
 
 Tạm tắt các bước truyện do mod thêm. Cảnh đang chơi dở vẫn tiếp tục được. Triều vụ mới chọn cách xử lý ngay. Nút tốc độ trận: từng mức ×1–×10, chỉ đổi tốc độ phát.
@@ -19,7 +74,7 @@ Tạm tắt các bước truyện do mod thêm. Cảnh đang chơi dở vẫn ti
 ## 0.25.88 (bản thử)
 
 - Đang lành lặn giao chiến với yêu thú: thấp hơn 2 đại cảnh giới trở lên không gây thương thế; thấp hơn 1 bậc hoặc ngang gây thương nhẹ; cao hơn gây trọng thương dù thắng hay thua. Trận tử chiến bắt buộc giữ luật chết gốc.
-- Trọng thương vào trận chỉ còn 1 khí huyết, không khởi hành chuyến dài hơn 1 tháng. Thời gian đi đường và truyền tống không hồi thương.
+- Trọng thương vào trận chỉ còn 1 khí huyết, không khởi hành chuyến dài hơn 6 tháng. Thời gian đi đường và truyền tống không hồi thương.
 
 ## 0.25.87 (bản thử)
 

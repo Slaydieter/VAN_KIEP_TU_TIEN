@@ -244,7 +244,8 @@
     doc.fonts?.addEventListener?.("loadingdone",resize);
   }
   const CUT_PATH = "Cảnh tiến cấp/Kim Đan.mp4";
-  const CUT_PENDING = MOD + ":kim-dan-pending";
+  const CUT_LANDSCAPE = "Cảnh tiến cấp/Ket-Dan-ngang.mp4";
+  const CUT_PORTRAIT = "Cảnh tiến cấp/Ket-Dan-doc.mp4";
   // The game's ZIP importer saves files by their exact archive path. Use a typed
   // Blob for MP4; the game's virtual mod paths don't serve MP4 MIME or byte ranges.
   async function readCutFromDevFolder(db,path=CUT_PATH) {
@@ -336,13 +337,13 @@
       css.textContent=`
         [data-vkt-cinema-stage]{position:absolute;inset:0;overflow:hidden;isolation:isolate}
         @media (orientation:portrait) and (any-pointer:coarse){
-          [data-vkt-cinema-stage]{
+          [data-vkt-cinema-stage]:not([data-vkt-cinema-responsive]){
             inset:auto;left:50%;top:50%;
             width:100vh;height:100vw;
             width:100dvh;height:100dvw;
             transform:translate(-50%,-50%) rotate(90deg);
           }
-          [data-vkt-cinema-stage]>[data-vkt-cinema-sound]{
+          [data-vkt-cinema-stage]:not([data-vkt-cinema-responsive])>[data-vkt-cinema-sound]{
             right:max(12px,env(safe-area-inset-bottom))!important;
             bottom:max(12px,env(safe-area-inset-left))!important;
           }
@@ -379,228 +380,238 @@
       for(const ev of hooks)video.removeEventListener(ev,update);
     };
   }
-  function installCutscene(tt,target,from,scene={key:"ket-dan",title:"Kim Đan",nativeTitle:"Kết Đan",path:CUT_PATH}){
-    const {title,nativeTitle,path}=scene;
-    const pendingKey=scene.key==="ket-dan"?CUT_PENDING:MOD+":"+scene.key+"-pending";
-    // The engine dispatches the destination once the breakthrough commits.
-    if (!Number.isInteger(target) || target < 1) return;
-    const game = tt.game, CUT_RATE = 1.0, FX_PENDING = pendingKey + ":original";
-    let locked = false;
-    for (const name of ["act","advanceThienDaoPlay"]) {
-      const original = game[name];
-      if (typeof original === "function") game[name] = function(...args) {
-        if (!locked) return original.apply(this,args);
+  const CINEMA_HOST="https://hcmuskhtn.github.io/choi/media/canh-tien-cap/v1/";
+  const CINEMA_ARRIVAL=MOD+":cinema-first-arrival-v1";
+  const CINEMA_ROWS={"h1":["h-01-luyen-khi","Luyện Khí"],"h2":["h-02-truc-co","Trúc Cơ"],"h3":["h-03-kim-dan","Kim Đan"],"h4":["h-04-nguyen-anh","Nguyên Anh"],"h5":["h-05-hoa-than","Hóa Thần"],"h6":["h-06-luyen-hu","Luyện Hư"],"h7":["h-07-hop-the","Hợp Thể"],"h8":["h-08-dai-thua","Đại Thừa"],"h9":["h-09-do-kiep","Độ Kiếp"],"t10":["t-10-chan-tien","Chân Tiên"],"t11":["t-11-dia-tien","Địa Tiên"],"t12":["t-12-thien-tien","Thiên Tiên"],"t13":["t-13-kim-tien","Kim Tiên"],"t14":["t-14-thai-at-kim-tien","Thái Ất Kim Tiên"],"t15":["t-15-dai-la-kim-tien","Đại La Kim Tiên"],"t16":["t-16-chuan-thanh","Chuẩn Thánh"],"t17":["t-17-thanh-nhan","Thánh Nhân"],"t18-thien":["t-18-thien-dao-thanh-nhan","Thiên Đạo Thánh Nhân"],"t18-dia":["t-18-dia-dao-thanh-nhan","Địa Đạo Thánh Nhân"],"t18-nhan":["t-18-nhan-dao-thanh-nhan","Nhân Đạo Thánh Nhân"],"t19":["t-19-dai-dao-thanh-nhan","Đại Đạo Thánh Nhân"],"t20-thien":["t-20-thien-dao","Thiên Đạo"],"t20-dia":["t-20-dia-dao","Địa Đạo"],"t20-nhan":["t-20-nhan-dao","Nhân Đạo"],"t21":["t-21-dai-dao","Đại Đạo"],"t22":["t-22-hon-nguyen","Hỗn Nguyên"],"m10":["m-10-nhan-ma","Nhân Ma"],"m11":["m-11-ma-tuong","Ma Tướng"],"m12":["m-12-ma-quan","Ma Quân"],"m13":["m-13-ma-soai","Ma Soái"],"m14":["m-14-ma-vuong","Ma Vương"],"m15":["m-15-ma-de","Ma Đế"],"m16":["m-16-ma-than","Ma Thần"],"m17":["m-17-ma-to","Ma Tổ"],"m18":["m-18-ma-dao-to-quan","Ma Đạo Tổ Quân"],"m19":["m-19-dai-dao-ma-quan","Đại Đạo Ma Quân"],"m20":["m-20-hon-nguyen-vo-cuc","Hỗn Nguyên Vô Cực"],"m21":["m-21-dai-dao","Đại Đạo"],"m22":["m-22-hon-nguyen","Hỗn Nguyên"]};
+  const CINEMA_PHI={stem:"h-10-do-kiep-phi-thang",title:"Độ Kiếp Phi Thăng",key:"phi-thang",nativeTitle:"Phi thăng",pillar:true};
+  function markCinematicAscension(run){
+    try{
+      sessionStorage.setItem(CINEMA_ARRIVAL,JSON.stringify({
+        life:ascIdentity(run),map:run.banDo,at:Date.now(),rank:ascRank(run)
+      }));
+    }catch(_){}
+  }
+  function vktCinemaFor(run,target,gate,encounters){
+    if(!Number.isInteger(target)||target<1||target>gate+13)return null;
+    const relative=target-gate+9,stored=dataFor(run).route;
+    const route=valid(stored)?stored:(snapshot(run,encounters).auto??"cu");
+    let sceneKey=relative<=9?"h"+relative:(route==="ma"?"m":"t")+relative;
+    if(relative>9&&route!=="ma"&&[18,20].includes(relative))
+      sceneKey+="-"+(["thien","nhan","dia"].includes(route)?route:"thien");
+    const row=CINEMA_ROWS[sceneKey];
+    if(!row)return null;
+    const [stem,title]=row;
+    return {stem,title,nativeTitle:relative===3?"Kết Đan":title,key:relative===3?"ket-dan":stem,
+      legacy:relative===3?"kim":relative===4?"nguyen":null,upper:relative>9};
+  }
+  function installCutscene(tt,ladder,gate){
+    const game=tt.game;
+    let active=false,queued=false,lastPlay="";
+    const already=new Set();
+    for(const name of ["act","advanceThienDaoPlay"]){
+      const original=game[name];
+      if(typeof original==="function")game[name]=function(...args){
+        if(!active)return original.apply(this,args);
       };
     }
-    const runKey = run => JSON.stringify([run.kiep,run.seed]);
-    const pending = () => {
-      try { return localStorage.getItem(pendingKey); } catch (_) { return null; }
-    };
-    function nativeFallback(doc) {
-      const rank = tt.core["kernel/realms"]?.CANH_GIOI;
-      const intensity = Math.max(0, Math.min(1, (target - 1) / Math.max(1, (rank?.length ?? 23) - 2)));
-      const fx = doc.createElement("div");
-      fx.className = "fx-dot-pha" + (intensity >= 0.5 ? " fx-dot-pha-rung" : "");
-      fx.style.setProperty("--kiep", String(intensity));
-      fx.style.setProperty("--dp-ms", Math.round(3600 + 1800 * intensity) + "ms");
-      fx.setAttribute("role","status");
-      const add = (tag,cls,text,parent=fx) => {
-        const el=doc.createElement(tag);el.className=cls;
-        if(text)el.textContent=text;
-        parent.append(el);return el;
-      };
-      const strikeArt=tt.assets?.get?.("scene","thien-kiep/"+target);
-      const art=add("img","fx-dot-pha-tranh");
-      art.src=strikeArt??tt.assets?.get?.("scene","dot-pha")??"/img/man/dot-pha.webp";art.alt="";
-      add("div","fx-dot-pha-may");add("div","fx-dot-pha-xoay");
-      if(strikeArt){
-        const flash=add("div","fx-dot-pha-loe");flash.style.left="51%";flash.style.animationDelay="500ms";
-      }else{
-        const svg=doc.createElementNS("http://www.w3.org/2000/svg","svg");
-        svg.setAttribute("class","fx-dot-pha-set");svg.setAttribute("viewBox","0 0 100 100");
-        svg.setAttribute("preserveAspectRatio","none");
-        for(const [path,branch,lag] of [
-          ["50,0 49,5 52,11 51,17 47,24 51,30 48,35 49,42 52,46 50,53 52,62",false,500],
-          ["47,24 44,28 42,32 39,34 38,40",true,500],
-          ["49,42 54,45 55,49 59,54",true,660]
-        ]){
-          const line=doc.createElementNS(svg.namespaceURI,"polyline");
-          line.setAttribute("points",path);if(branch)line.setAttribute("class","nhanh");
-          line.style.animationDelay=lag+"ms";svg.append(line);
-        }
-        fx.append(svg);
+    const releaseNative=(doc,overlay)=>{
+      // Native CSS may live in the tree while the successful custom
+      // cinematic is visible. Hide only that transient feedback, not
+      // other dialogs/controls. The engine retains its own lifecycle.
+      for(const el of doc.querySelectorAll(".fx-dot-pha")){
+        if(!overlay.contains(el))el.style.setProperty("visibility","hidden","important");
       }
-      add("div","fx-dot-pha-loi");
-      const title=add("div","fx-dot-pha-chu");
-      add("span","fx-dot-pha-phu","Đột phá",title);
-      add("span","fx-dot-pha-ten",rank?.[target]?.ten??nativeTitle,title);
-      return fx;
-    }
-    function playScene(run, onlyNative=false) {
-      if (locked) return;
-      locked = true;
-      const key = runKey(run);
-      try { localStorage.setItem(pendingKey,key); } catch (_) {}
-      const doc = document;
-      const overlay = doc.createElement("dialog");
-      overlay.setAttribute("aria-label","Cảnh đột phá "+title);
+    };
+    function playScene(scene,done=()=>{}){
+      if(!scene||active){done();return;}
+      active=true;
+      const doc=document,overlay=doc.createElement("dialog");
       overlay.dataset.vktBreakthroughFilm=scene.key;
       if(scene.key==="ket-dan")overlay.dataset.kimDanCutscene="true";
-      overlay.style.cssText = "position:fixed;inset:0;margin:0;padding:0;border:0;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;color:white;background:#000;z-index:2147483647;";
-      const video = doc.createElement("video");
-      video.playsInline = true;
-      video.setAttribute("webkit-playsinline","");
-      video.defaultPlaybackRate = CUT_RATE;
-      video.playbackRate = CUT_RATE;
-      if ("preservesPitch" in video) video.preservesPitch = true;
-      video.disablePictureInPicture = true;
-      video.disableRemotePlayback = true;
-      video.preload = "auto";
-      video.style.cssText = "position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;";
+      overlay.setAttribute("aria-label",scene.pillar?"Độ Kiếp Phi Thăng":"Cảnh đột phá "+scene.title);
+      overlay.style.cssText="position:fixed;inset:0;margin:0;padding:0;border:0;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;color:white;background:#000;z-index:2147483647;";
+      const video=doc.createElement("video");
+      video.playsInline=true;video.muted=true;video.setAttribute("webkit-playsinline","");
+      video.preload="auto";video.disablePictureInPicture=true;video.disableRemotePlayback=true;
+      video.style.cssText="position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#000;pointer-events:none;";
       const stopFade=attachCutsceneFade(video);
-      const prompt = doc.createElement("div");
-      prompt.style.cssText = "position:absolute;inset:0;display:grid;place-content:center;justify-items:center;padding:24px;text-align:center;background:#000;color:#fff;font-size:16px;";
+      const prompt=doc.createElement("div");
+      prompt.setAttribute("role","status");
+      prompt.style.cssText="position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center;background:#000;color:#fff;font-size:16px;";
       prompt.style.fontFamily=VKT_TEXT_FONT;
-      const status = doc.createElement("p");
-      status.setAttribute("role","status");
-      prompt.append(status);
+      prompt.textContent="Đang chuẩn bị "+scene.title+"…";
       const sound=doc.createElement("button");
       sound.type="button";sound.textContent="Bật tiếng";sound.hidden=true;
       sound.style.cssText="position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));padding:7px 13px;border:1px solid #d9c18a;border-radius:8px;background:#21190fbf;color:#fff;font-size:14px;";
-      sound.style.fontFamily=VKT_TEXT_FONT;
-      sound.dataset.vktCinemaSound="true";
-      mountVktCinemaStage(overlay,video,prompt,sound);
-      const suppress = ev => {
-        if (overlay.contains(ev.target) && ev.target.tagName === "BUTTON" && ["Tab","Enter"," "].includes(ev.key)) {
-          ev.stopPropagation();
-          return;
-        }
-        if (ev.key !== "Tab") ev.preventDefault();
+      sound.style.fontFamily=VKT_TEXT_FONT;sound.dataset.vktCinemaSound="true";
+      const stage=mountVktCinemaStage(overlay,video,prompt,sound);
+      stage.dataset.vktCinemaResponsive="true";
+      const mq=window.matchMedia("(orientation: portrait)");
+      const suppress=ev=>{
+        if(overlay.contains(ev.target)&&ev.target.tagName==="BUTTON"&&["Tab","Enter"," "].includes(ev.key)){ev.stopPropagation();return;}
+        if(ev.key!=="Tab")ev.preventDefault();
         ev.stopImmediatePropagation();
       };
-      let url, playedTo=0, nativeFrame, showingNative=false, finished=false, timer;
-      const stopClock=()=>clearTimeout(timer);
-      // The base-game HUD consumes its own animation by wall-clock time.
-      // Save the fresh DOM artwork, not its already-running CSS animations.
-      const captureNative=()=>{
-        if(nativeFrame||showingNative)return;
-        for(const node of doc.querySelectorAll(".fx-dot-pha:not([data-vkt-native-replay])")){
-          const name=node.querySelector(".fx-dot-pha-ten")?.textContent?.trim();
-          if(name&&[title,nativeTitle].some(n=>normalize(name).startsWith(normalize(n)))){
-            nativeFrame=node.cloneNode(true);
-            observer.disconnect();
+      let finished=false,waiting,activeSrc=null,format=null,resumeAt=null,playedTo=0,epoch=0,fellBack=false,hadMedia=false;
+      const urls=new Set();
+      const mode=()=>mq.matches?"doc":"ngang";
+      const makeURL=blob=>{const url=URL.createObjectURL(blob);urls.add(url);return url;};
+      const stopClock=()=>clearTimeout(waiting);
+      const playing=()=>{if(!finished)Promise.resolve(video.play()).catch(e=>{if(e?.name!=="AbortError")void problem();});};
+      const watch=()=>{
+        stopClock();
+        if(finished||video.ended)return;
+        waiting=setTimeout(()=>{if(doc.hidden){watch();return;}void problem();},9000);
+      };
+      const normalCleanup=()=>{
+        releaseNative(doc,overlay);
+        // On success the native flash must not reappear through a quick
+        // cutscene. No CSS changes are left behind; only transient nodes.
+      };
+      const finish=(success=false)=>{
+        if(finished)return;finished=true;epoch++;stopClock();stopFade();watchNative.disconnect();
+        mq.removeEventListener?.("change",swap);
+        for(const ev of ["keydown","keyup","keypress"])window.removeEventListener(ev,suppress,true);
+        if(overlay.open)overlay.close();overlay.remove();
+        video.pause();video.removeAttribute("src");video.load();
+        for(const url of urls)URL.revokeObjectURL(url);
+        active=false;
+        if(!success&&!hadMedia&&!scene.upper&&!scene.pillar&&nativeSnapshot?.isConnected)nativeSnapshot.style.removeProperty("visibility");
+        if(!success&&!hadMedia&&(scene.upper||scene.pillar)&&nativeSnapshot?.isConnected)nativeSnapshot.style.removeProperty("visibility");
+        done();
+      };
+      const mediaPath=m=>scene.pillar?"Cảnh tiến cấp/10-do-kiep-phi-thang-"+m+".mp4":
+        scene.legacy==="kim"?(m==="doc"?CUT_PORTRAIT:CUT_LANDSCAPE):
+        scene.legacy==="nguyen"?"Cảnh tiến cấp/Nguyên Anh.mp4":null;
+      function load(url,at=0){
+        if(finished||url===activeSrc)return;
+        activeSrc=url;resumeAt=at>.025?at:null;video.src=url;watch();playing();
+      }
+      let priorMedia=null,wasRotating=false,handling=null;
+      async function problem(){
+        if(finished||handling===epoch)return;
+        const token=epoch;
+        handling=token;
+        try{
+          stopClock();
+          if(wasRotating&&priorMedia){
+            const old=priorMedia;
+            priorMedia=null;wasRotating=false;fellBack=true;
+            load(old,playedTo);
             return;
+          }
+          if(!fellBack){
+            fellBack=true;
+            const local=mediaPath(format);
+            if(local){
+              let file=null;
+              try{
+                file=await readCutFromPack(local);
+                if(!file&&scene.legacy==="kim")file=await readCutFromPack(CUT_PATH);
+              }catch(_){}
+              if(finished||token!==epoch)return;
+              if(file){load(makeURL(file),playedTo);return;}
+            }
+          }
+          finish(false);
+        } finally {
+          if(handling===token)handling=null;
+        }
+      }
+      function swap(){
+        if(finished)return;
+        const next=mode();
+        if(next===format)return;
+        const before=format;
+        format=next;epoch++;fellBack=false;
+        if(before&&hadMedia&&activeSrc){priorMedia=activeSrc;wasRotating=true;}
+        overlay.dataset.vktFilmOrientation=next;
+        const at=Math.max(playedTo,Number(video.currentTime)||0,resumeAt??0);
+        const mine=epoch;
+        if(scene.pillar){
+          void readCutFromPack(mediaPath(next)).then(blob=>{
+            if(finished||mine!==epoch)return;
+            load(blob?makeURL(blob):CINEMA_HOST+scene.stem+"-"+next+".mp4",at);
+          },()=>{if(!finished&&mine===epoch)load(CINEMA_HOST+scene.stem+"-"+next+".mp4",at);});
+        }else load(CINEMA_HOST+scene.stem+"-"+next+".mp4",at);
+      }
+      video.addEventListener("loadedmetadata",()=>{
+        if(resumeAt!==null){try{video.currentTime=Math.min(resumeAt,Math.max(0,video.duration-.06));}catch(_){resumeAt=null;}}
+      });
+      video.addEventListener("seeked",()=>{resumeAt=null;});
+      video.addEventListener("playing",()=>{
+        if(finished)return;
+        hadMedia=true;priorMedia=null;wasRotating=false;prompt.style.display="none";sound.hidden=!video.muted;watch();
+      });
+      video.addEventListener("timeupdate",()=>{
+        if(!video.seeking&&resumeAt===null&&video.currentTime>playedTo+.035){playedTo=video.currentTime;watch();}
+      });
+      video.addEventListener("seeking",()=>{if(resumeAt===null&&Math.abs(video.currentTime-playedTo)>.45)video.currentTime=playedTo;});
+      video.addEventListener("ratechange",()=>{if(video.playbackRate!==1)video.playbackRate=1;});
+      video.addEventListener("volumechange",()=>{sound.hidden=finished||!video.muted||prompt.style.display!=="none";});
+      video.addEventListener("ended",()=>{if(!video.error){normalCleanup();finish(true);}});
+      video.addEventListener("error",()=>void problem());
+      overlay.addEventListener("cancel",ev=>ev.preventDefault());
+      overlay.addEventListener("contextmenu",ev=>ev.preventDefault());
+      sound.onclick=()=>{video.muted=false;if(video.paused)playing();};
+      // The default animation remains available if the film cannot load.
+      let nativeSnapshot=null;
+      const coverNative=()=>{
+        for(const node of doc.querySelectorAll(".fx-dot-pha")){
+          if(!overlay.contains(node)){
+            nativeSnapshot=node;node.style.setProperty("visibility","hidden","important");
           }
         }
       };
-      const observer=new MutationObserver(captureNative);
-      if(!onlyNative){observer.observe(doc.body,{subtree:true,childList:true,characterData:true});captureNative();}
-      const finish = () => {
-        if(finished)return;
-        finished=true;locked=false;observer.disconnect();stopFade();stopClock();
-        try {
-          if(pending()===key)localStorage.removeItem(pendingKey);
-          if(localStorage.getItem(FX_PENDING)===key)localStorage.removeItem(FX_PENDING);
-        }catch(_){}
-        for (const evt of ["keydown","keyup","keypress"]) window.removeEventListener(evt,suppress,true);
-        if (overlay.open) overlay.close();
-        overlay.remove();
-        if (url) URL.revokeObjectURL(url);
-      };
-      const replayNative=()=>{
-        if(showingNative||finished)return;
-        captureNative();
-        showingNative=true;observer.disconnect();stopFade();stopClock();video.pause();video.removeAttribute("src");
-        try{localStorage.setItem(FX_PENDING,key);}catch(_){}
-        const frame=nativeFrame??nativeFallback(doc);
-        frame.dataset.vktNativeReplay=nativeFrame?"captured":"fallback";
-        overlay.style.background="transparent";
-        overlay.style.pointerEvents="auto";
-        overlay.setAttribute("aria-label","Hoạt cảnh đột phá "+nativeTitle);
-        if(url){URL.revokeObjectURL(url);url=undefined;}
-        overlay.replaceChildren(frame);
-        if(!onlyNative)dissolveFromCutscene(overlay);
-        const nativeMs=Math.max(3200,Math.min(5500,parseFloat(frame.style.getPropertyValue("--dp-ms"))||3750));
-        setTimeout(finish,nativeMs);
-        frame.addEventListener("click",finish,{once:true});
-      };
-      const loading=()=>{
-        prompt.style.display="grid";
-        status.textContent="Đang chuẩn bị cảnh đột phá "+title+"…";
-      };
-      const problem=()=>{
-        if(showingNative||finished)return;
-        replayNative();
-      };
-      const watch=()=>{
-        stopClock();
-        if(finished||showingNative||video.ended)return;
-        timer=setTimeout(()=>{
-          if(finished||showingNative||video.ended)return;
-          if(doc.hidden){watch();return;}
-          problem();
-        },8500);
-      };
-      const play=()=>{
-        if(showingNative||finished)return;
-        let request;
-        try{request=video.play();}catch(_){problem();return;}
-        Promise.resolve(request).catch(error=>{
-          if(showingNative||finished)return;
-          if(error?.name==="NotAllowedError"&&!video.muted){
-            video.muted=true;
-            play();
-          }else problem();
-        });
-      };
-      const load = file => {
-        if(finished||showingNative)return;
-        if(!file?.size){problem();return;}
-        try {
-          url=URL.createObjectURL(file);
-          video.src=url;
-          watch();
-          play();
-        }catch(_){problem();}
-      };
-      video.addEventListener("playing",()=>{
-        if(finished||showingNative)return;
-        prompt.style.display="none";sound.hidden=!video.muted;watch();
-      });
-      video.addEventListener("volumechange",()=>{sound.hidden=showingNative||finished||!video.muted||prompt.style.display!=="none";});
-      video.addEventListener("timeupdate",()=>{
-        if(!video.seeking&&video.currentTime>playedTo+.04){playedTo=video.currentTime;watch();}
-      });
-      video.addEventListener("seeking",()=>{if(Math.abs(video.currentTime-playedTo)>.35)video.currentTime=playedTo;});
-      video.addEventListener("ratechange",()=>{if(video.playbackRate!==CUT_RATE)video.playbackRate=CUT_RATE;});
-      video.addEventListener("ended",()=>{if(locked&&!video.error&&!video.seeking)replayNative();});
-      video.addEventListener("error",problem);
-      overlay.addEventListener("cancel",ev=>ev.preventDefault());
-      overlay.addEventListener("contextmenu",ev=>ev.preventDefault());
-      sound.addEventListener("click",()=>{video.muted=false;if(video.paused)play();});
+      const watchNative=new MutationObserver(coverNative);
       doc.body.append(overlay);
-      try{overlay.showModal();}catch(_){overlay.remove();finish();return;}
-      for (const evt of ["keydown","keyup","keypress"]) window.addEventListener(evt,suppress,true);
-      if(onlyNative){replayNative();return;}
-      loading();
-      watch();
-      void Promise.resolve().then(()=>readCutFromPack(path)).then(load,problem);
+      try{overlay.showModal();}catch(_){finish(false);return;}
+      watchNative.observe(doc.body,{subtree:true,childList:true});coverNative();
+      for(const ev of ["keydown","keyup","keypress"])window.addEventListener(ev,suppress,true);
+      mq.addEventListener?.("change",swap);swap();
     }
+    const startRank=target=>{
+      const r=tt.state().run,life=ascIdentity(r);
+      if(!r||r.ketThuc||ascRank(r)!==target)return false;
+      const marker=life+":"+target;
+      if(already.has(marker)||marker===lastPlay||active)return true;
+      lastPlay=marker;already.add(marker);
+      playScene(vktCinemaFor(r,target,gate,tt.content?.encounters));
+      return true;
+    };
     tt.on("breakthrough",ev=>{
-      if(!ev?.success||Number(ev.realm)!==target)return;
-      // Some engine versions emit before publishing the updated run.
-      const check=()=>{
-        const run=tt.state().run;
-        if(!run||run.ketThuc||Number(run.nhanVat?.canhGioi)!==target)return false;
-        playScene(run);return true;
-      };
-      if(!check())queueMicrotask(()=>{if(!check())setTimeout(check,90);});
+      const rank=Number(ev?.realm);
+      if(!ev?.success||!ladder[rank]||rank===gate+1||rank<=0)return;
+      queueMicrotask(()=>{if(!startRank(rank))setTimeout(()=>startRank(rank),100);});
     });
-    const run = tt.state().run;
-    if (run?.nhanVat?.canhGioi === target && !run.ketThuc && pending() === runKey(run)) {
-      let replay=false;try{replay=localStorage.getItem(FX_PENDING)===runKey(run);}catch(_){}
-      playScene(run,replay);
-    }
+    // The first genuine arrival is played on the new map, not on the
+    // breakthrough event, which also fires when the player elects to stay.
+    const playArrival=()=>{
+      if(queued)return;
+      let pending;
+      try{pending=JSON.parse(sessionStorage.getItem(CINEMA_ARRIVAL)??"null");}catch(_){}
+      if(!pending)return;
+      const r=tt.state().run;
+      if(!r)return;
+      if(r.ketThuc||pending.life!==ascIdentity(r)||ascRank(r)!==gate+1||pending.rank!==gate+1||
+          r.banDo!==pending.map||!isUpperMap(r.banDo)||tt.game.env?.world?.id!==r.banDo||
+          !Number.isFinite(pending.at)||Date.now()-pending.at>30*60*1000){
+        try{sessionStorage.removeItem(CINEMA_ARRIVAL);}catch(_){}return;
+      }
+      queued=true;
+      setTimeout(()=>{
+        const live=tt.state().run;
+        if(ascIdentity(live)!==pending.life||live?.banDo!==pending.map||live.ketThuc||ascRank(live)!==gate+1){queued=false;return;}
+        try{sessionStorage.removeItem(CINEMA_ARRIVAL);}catch(_){}
+        playScene(CINEMA_PHI,()=>{
+          // The pillar is one separated transition shot; the following
+          // route-specific Tâm Ma is different artwork, not a native replay.
+          if(ascIdentity(tt.state().run)===pending.life)setTimeout(()=>startRank(gate+1),480);
+        });
+      },450);
+    };
+    playArrival();
+    tt.subscribe(playArrival);
   }
 
   const ASC_ATLAS_ID="2005-30dvo4";
@@ -1819,6 +1830,11 @@
         }
         if(!wrote)throw Error("Chưa ghi được tiến trình mới. Game vẫn ở bản đồ hiện tại.");
         committed=true;
+        // Queue the films only after the engine verified a genuinely saved
+        // first arrival. Waiting in Phàm Giới, failed transfers and legacy-map
+        // migration intentionally never write this marker.
+        if(toAtlas&&!fromLegacy&&ascRank(afterRun)===min)
+          markCinematicAscension(afterRun);
         if(toAtlas){try{localStorage.removeItem(riteKey+":commit");}catch(_){}}
         game.stopSaving?.();
         location.reload();
@@ -2637,6 +2653,21 @@
     return inside;
   }
   const START_MANUAL="item.dan_khi_quyet";
+  const START_BOOTS="item.truy_phong_ngoa";
+  function grantStarterBoots(ctx,putInBag){
+    const r=ctx?.run;
+    if(!r||r.ketThuc||r.nhanVat?.canhGioi!==0||!phamRelicRealm(ctx)||
+      typeof putInBag!=="function"||ctx.content?.items?.get(START_BOOTS)?.loai!=="phuong_tien")return;
+    putInBag(ctx,START_BOOTS,1,"mod");
+  }
+  function installQuarterTravelTime(mod){
+    // Patch the shared calculation: map ETA, eligibility and time spent use it.
+    // Keep distance, travel range, fog and scripted encounter durations intact.
+    try{mod.patch("core/world/travel","travelYears",orig=>function(...args){
+      const years=orig.apply(this,args);
+      return Number.isFinite(years)?years*.25:years;
+    });}catch(err){mod.log("Chưa áp dụng được thời gian đi đường ×0,25: "+err.message);}
+  }
   const QUYNH_ORIGIN=MOD+"_thai_giam";
   const QUYNH_TIERS=[
     ["Phàm phẩm",.10,.3],["Hoàng phẩm",.20,1],["Huyền phẩm",.30,1.5],
@@ -2680,6 +2711,9 @@
     return effects;
   }
   function installStartingCultivation(tt,mod){
+    // Grade 1 is the native minimum (Phàm phẩm). Keep the same item ID and effect.
+    if(mod.original(START_MANUAL)?.loai==="cong_phap")
+      mod.patchContent({[START_MANUAL]:{pham_cap:1}});
     const GATE_KEY=MOD+"_da_co_dan_khi", HERE=MOD+"_dan_khi_tong_mon", GIFT=MOD+"_phat_dan_khi",
       BOOST=MOD+"_gia_the_tu_vi", BOUND=MOD+"_quynh_hoa_khoi_dau", RECONCILE=MOD+"_dan_khi_cap_nhat", EV="ev."+MOD+"_dan_khi_mien_phi";
     const active=()=>tt.phase==="ready"&&tt.game?{run:tt.state().run,world:tt.game.env.world,content:tt.game.env.content}:{};
@@ -2782,16 +2816,15 @@
       patch[id]={...(opt.name?{ten:opt.name}:{}),mo_ta:(opt.soldier?"Từng trấn thủ biên ải, quen dùng kiếm và giáp.":base.mo_ta)+" Khởi đầu: "+note+".",khoi_dau:originStartingEffects(base,opt,BOOST,id=>mod.original(id))};
     }
     mod.addCondition(GATE_KEY,(_arg,ctx)=>!early(ctx.run,ctx.world)||knows(ctx.run),{describe:()=>START_TIPS});
-    const RETREAT=["ev.be_quan","ev.song_tu","ev.son_mon_dong_kin","ev.dong_phu","ev.tinh_that_phu_nguoi_nha","ev.tinh_that_thue"];
+    const RETREAT=["ev.song_tu","ev.son_mon_dong_kin","ev.tinh_that_phu_nguoi_nha","ev.tinh_that_thue"];
     function hasMeditation(steps){return steps?.some?.(e=>e&&typeof e==="object"&&Object.hasOwn(e,"be_quan"));}
     for(const id of RETREAT){
       const base=mod.original(id);if(!base)continue;
-      const gate=base.requires??{};
       const choices=(base.choices??[]).map(c=>hasMeditation(c.effects)||hasMeditation(c.success)||hasMeditation(c.partial)||hasMeditation(c.failure)?
         {...c,requires:{...c.requires,[GATE_KEY]:true}}:c);
       // Never lock opening an entire home/sect menu: gate only its sitting option.
       if(id==="ev.son_mon_dong_kin")choices.unshift({...freeChoice,hien_khi:{...admission,[HERE]:true}});
-      patch[id]={...(id==="ev.be_quan"?{requires:{[GATE_KEY]:true,...gate}}:{}),choices};
+      patch[id]={choices};
     }
     const observeMountain="ev.ngoa_son_ngo_dao";
     const mountain=mod.original(observeMountain);
@@ -2932,7 +2965,7 @@
       const {note}=heavenPaper(el,protectedNow?"Bảo hộ tân thủ":"Dẫn Khí Quyết","vkt-manual-paper");
       const add=(tag,txt,parent=note)=>{const q=document.createElement(tag);q.textContent=txt;parent.append(q);return q;};
       if(protectedNow){
-        const p=add("p","Trong 10 năm đầu kiếp này, Thiên Đạo hộ ngươi. Không gặp yêu thú hay sự kiện giao tranh.");p.style.margin="0 0 16px";
+        const p=add("p","Thiên Đạo hộ ngươi cho đến khi đủ 10 năm hoặc chính thức gia nhập tông môn, tùy mốc nào đến trước. Trong thời gian này không gặp yêu thú hay sự kiện giao tranh.");p.style.margin="0 0 16px";
       }
       if(missingManual){
         const text=add("p",START_TIPS);text.style.cssText="font-weight:700;margin:0 0 10px;";
@@ -2949,6 +2982,20 @@
     }
     return ()=>{
       installGuide();
+      const contentMap=tt.game?.env?.content?.encounters;
+      if(contentMap instanceof Map){
+        const entries={"ev.be_quan":{"id":"ev.be_quan","kind":"tu_luyen","ten":"Bế quan","weight":0,"requires":{"be_quan_duoc":true},"text":"Tìm một chỗ yên tĩnh gần {dia_danh}, khoanh chân nhập định.\n","choices":[{"text":"Nhập định","effects":[{"be_quan":true}]},{"text":"Trảm tâm ma","hien_khi":{"all":[{"canh_gioi":[4,5]},{"duong_tu":"chinh"}]},"requires":{"tram_tam_ma":true},"effects":[{"tram_tam_ma":true}]},{"text":"Khổ tu sám hối ba năm","hien_khi":{"duong_tu":"chinh"},"requires":{"kho_tu_sam_hoi":true},"effects":[{"kho_tu_sam_hoi":true}]},{"text":"Thôi","effects":[]}]},"ev.dong_phu":{"id":"ev.dong_phu","kind":"tu_luyen","tien_ich":true,"nhom":"khac","dia_diem":true,"ten":"Động phủ","tags":{"noi":["dong_phu","tong_mon"]},"weight":5,"requires":{"co_dong_phu_tai_day":true},"text":"Cửa đá {dia_danh} mở ra theo pháp quyết của ngươi. Bên trong thạch thất, bồ đoàn, mấy luống linh điền sau vách.\n","choices":[{"text":"Bế quan","effects":[{"be_quan":true}]},{"text":"Đột phá","requires":{"be_quan_duoc":true,"any":[{"co_the_dot_pha":true},{"co_the_trung_ket":true}]},"effects":[{"dot_pha":true}]},{"text":"Kho đồ","effects":[{"mo_kho":true}]},{"text":"Linh điền","effects":[{"linh_dien":true}]},{"text":"Trận nhãn","effects":[{"tran_nhan":true}]},{"text":"Truyền tống trận","requires":{"co_truyen_tong":true},"effects":[{"mo_truyen_tong":true}]},{"text":"Khai sơn tại đây","requires":{"lap_tong_duoc":"cave"},"xac_nhan":{"tieu_de":"Khai sơn lập phái","noi_dung":"Nâng động phủ này thành sơn môn: tốn linh thạch và vài năm dựng, ngươi thành Chưởng môn. Kho, linh điền, trận nhãn của động phủ giữ nguyên.","dong_y":"Khai sơn"},"effects":[{"lap_the_luc_ta":"cave"},{"log":"Ngươi mở rộng thạch thất, sai người xây cổng đá chắn trước cửa động. Cổng dựng xong, cửa động thành hậu điện của một sơn môn. Bồ đoàn cũ vẫn nằm chỗ cũ, chỉ là ngoài vách giờ có tiếng đệ tử luyện kiếm.","if":{"dung_dau":"tong"}}]},{"text":"Bỏ động phủ này (kho, linh điền, trận nhãn mất theo)","requires":{"not":{"co_dong_phu_tai_day":"son_mon"}},"xac_nhan":{"tieu_de":"Bỏ động phủ","noi_dung":"Đồ trong kho, cây trong linh điền, trận bàn và quỹ trận nhãn mất theo, không lấy lại được.","dong_y":"Bỏ"},"effects":[{"bo_dong_phu":true}]},{"text":"Lui ra","effects":[]}]}};
+        for(const id of ["ev.be_quan","ev.dong_phu"]){
+          const live=contentMap.get(id),base=live??mod.original(id)??entries[id];
+          if(!base)continue;
+          if(!live)mod.log("Khôi phục hoạt động gốc "+id+".");
+          const next={...base,
+            ...(id==="ev.be_quan"?{requires:{...base.requires,be_quan_duoc:true}}:{}),
+            choices:base.choices?.map(o=>hasMeditation(o.effects)?{...o,
+              requires:{...o.requires,[GATE_KEY]:true}}:o)??entries[id].choices};
+          contentMap.set(id,next);
+        }
+      }
       const game=tt.game,act=game?.act,native=game?.beQuan,canDo=game?.canDo,why=game?.cantDoReason;
       if(typeof act==="function")game.act=function(fn,...args){
         if(typeof fn!=="function")return act.call(this,fn,...args);
@@ -2967,7 +3014,14 @@
         return id==="ev.be_quan"&&locked()?false:canDo.call(this,id,...args);
       };
       if(typeof why==="function")game.cantDoReason=function(id,...args){
-        return id==="ev.be_quan"&&locked()?START_TIPS:why.call(this,id,...args);
+        if(id!=="ev.be_quan")return why.call(this,id,...args);
+        if(locked())return START_TIPS;
+        const reason=why.call(this,id,...args);
+        if(reason)return reason;
+        const r=tt.state().run;
+        if(r?.active)return r.active.done?"Hãy đóng kết quả đang mở rồi bế quan.":"Hãy xử lý hoặc rời sự kiện đang mở trước.";
+        if(r?.tran)return "Hãy kết thúc trận đánh trước.";
+        return canDo?.call(this,id)?undefined:"Chưa thể mở Bế quan tại đây.";
       };
       if(typeof native==="function")game.beQuan=function(...args){
         if(!locked())return native.apply(this,args);
@@ -3069,11 +3123,11 @@
     for(let rank=6;rank<=gate;rank++)items.push({id:phamYeuId(rank),ten:(names[rank-6]??rank)+" Giai Yêu Đan",
       loai:"yeu_tai",pham_cap:4,gia:4200+(rank-6)*450,mo_ta:"Yêu đan Địa phẩm tinh luyện từ Ngũ Giai Yêu Đan. Dùng để bế quan theo đúng giai.",
       luyen_hoa:{canh_gioi:rank,nam:5}});
-    // Preserve saved item/recipe IDs and ongoing batches without offering
-    // legacy mod pills in new inventory/recipe rolls.
+    // Keep recipe IDs and items resolvable for saves, without advertising
+    // new custom sources. Native alchemy and finished pills are untouched.
     const retired=row=>({...row,tag:[...new Set([...(row.tag??[]),"chi_khai_bao"])]});
-    mod.addContent({"items/vkt_pham_dan.yaml":VKT_ENABLE_ITEM_REWORK?items:items.map(retired),
-      "recipes/vkt_pham_dan.yaml":VKT_ENABLE_ITEM_REWORK?recipes:recipes.map(row=>({...row,nguon:[]}))});
+    mod.addContent({"items/vkt_pham_dan.yaml":items.map(retired),
+      "recipes/vkt_pham_dan.yaml":recipes.map(row=>({...row,nguon:[]}))});
     const ACTION=MOD+"_tinh_luyen_yeu_dan";
     const bag=coreWith(tt,"nhanVaoTui");
     const price=rank=>({cores:2,stones:900*(rank-5)});
@@ -3135,16 +3189,21 @@
   }
   // The odds are per eligible randomized grant, never per item unit or fixed quest reward.
   const VKT_NEWBIE_YEARS=10;
+  function vktHasJoinedSect(r){
+    return dataFor(r).newbieJoinedSect===true||
+      typeof r?.flags?.mon_phai==="string"&&!!r.flags.mon_phai&&r.flags.mon_phai!=="khong"||
+      !!r?.tongMon?.slot||!!r?.leftSect?.key;
+  }
   function vktNewbieProtected(ctx){
     const {run:r,world}=ctx??{};
-    if(!r?.nhanVat||r.ketThuc||r.tran)return false;
+    if(!r?.nhanVat||r.ketThuc||r.tran||vktHasJoinedSect(r))return false;
     const id=r.banDo??world?.id;
     if(!id||isUpperMap(id)||!Number.isFinite(r.nam)||!Number.isFinite(r.namBatDau))return false;
     const elapsed=r.nam-r.namBatDau;
     return elapsed>=-1e-7&&elapsed<VKT_NEWBIE_YEARS-1e-7;
   }
   function vktHostileEncounter(row){
-    if(!row?.id)return false;
+    if(!row?.id||row.id==="ev.nhiem_vu_tong_mon")return false;
     if(row.kind==="chien_dau")return true;
     if(Object.values(row.vars??{}).some(v=>v?.from==="enemy"&&v.loai==="yeu_thu"))return true;
     const scan=x=>{
@@ -3156,7 +3215,14 @@
   }
   function installNewbieProtection(tt,mod){
     const key=MOD+"_tan_thu_10_nam";
-    mod.addCondition(key,(_v,ctx)=>!vktNewbieProtected(ctx),{describe:()=>"Chỉ xuất hiện sau 10 năm đầu của kiếp."});
+    try{mod.patch("core/progress/tong_mon","vaoTongMon",orig=>function(ctx,slot,...args){
+      const result=orig.call(this,ctx,slot,...args),r=ctx?.run;
+      if(r&&!ctx.readOnly&&typeof slot==="string"&&r.flags?.mon_phai===slot){
+        r.modData={...r.modData,[MOD]:{...dataFor(r),newbieJoinedSect:true}};
+      }
+      return result;
+    });}catch(err){mod.log("Theo dõi gia nhập tông môn: "+err.message);}
+    mod.addCondition(key,(_v,ctx)=>!vktNewbieProtected(ctx),{describe:()=>"Chỉ xuất hiện khi đã gia nhập tông môn hoặc đủ 10 năm."});
     // A native direct start resolves vars even if it skips requires. A synthetic
     // selector with no result stops that start before it replaces the live event.
     const engine=tt.core["encounter/encounter"]??coreWith(tt,"registerVarSource");
@@ -3225,10 +3291,9 @@
     const terrain=[info?.diaHinh,slot?.dia_hinh,info?.diaDanh?.loai].flat();
     return terrain.some(t=>VKT_LONGEVITY_WILD.has(t))||vktBeastTerrain(ctx,at,danger)==="wild";
   }
-  function vktLongevityWorldGrade(ctx,row){
-    const upper=isUpperMap(ctx.run?.banDo??ctx.world?.id);
+  function vktLongevityGrade(row){
     const g=Number(row?.pham_cap);
-    return Number.isInteger(g)&&g>0&&g<=(upper?7:6)&&!row?.bat_diet&&!row?.tag?.includes("bat_diet");
+    return Number.isInteger(g)&&g>0&&g<=8;
   }
   function installLongevityDrops(tt,mod){
     const danger=tt.core["encounter/do_hiem"]??coreWith(tt,"doChenh");
@@ -3240,7 +3305,8 @@
       const rng=ctx.rngFor?.(MOD+":dan-tang-tho");
       return typeof rng?.next==="function"&&rng.next()<VKT_LONGEVITY_CHANCE;
     };
-    const regular=(ctx,row)=>vktIsLongevityPill(row)&&vktLongevityWorldGrade(ctx,row);
+    const regular=row=>vktIsLongevityPill(row)&&vktLongevityGrade(row);
+    const special=row=>row?.bat_diet||row?.tag?.some(k=>VKT_DROP_SPECIAL.has(k));
     function awardBatch(ctx){
       if(!award||!ctx?.content?.items||ctx.enc?.hang||!won(ctx))return;
       const items=ctx.content.items,old=catalogue.get(items);
@@ -3249,7 +3315,7 @@
         all=[...Map.prototype.values.call(items)].filter(r=>vktIsLongevityPill(r)&&r.id&&!r.id.includes("~"));
         catalogue.set(items,{size:items.size,rows:all});
       }
-      const available=all.filter(row=>regular(ctx,row)&&(!isUpperMap(ctx.run?.banDo??ctx.world?.id)||Number(row.pham_cap)>=5));
+      const available=all.filter(row=>regular(row)&&!special(row)&&(!isUpperMap(ctx.run?.banDo??ctx.world?.id)||Number(row.pham_cap)>=5));
       if(!available.length)return;
       const rng=ctx.rngFor(MOD+":dan-tang-tho-loai");
       const i=Math.max(0,Math.min(available.length-1,Math.floor((rng?.next?.()??0)*available.length)));
@@ -3283,18 +3349,18 @@
       reg.set("add_item",function(value,ctx,...rest){
         if(!ctx?.run||ctx.readOnly||ctx.enc?.hang||letting.has(ctx))return add.call(this,value,ctx,...rest);
         const {id}=arg(ctx,value),row=vktLongevityRow(ctx,id);
-        if(!vktIsLongevityPill(row))return add.call(this,value,ctx,...rest);
-        if(busy.has(ctx)||!regular(ctx,row)||!won(ctx))return;
+        if(!vktIsLongevityPill(row)||special(row))return add.call(this,value,ctx,...rest);
+        if(busy.has(ctx)||!regular(row)||!won(ctx))return;
         return add.call(this,{id,so:1},ctx,...rest);
       });
       const rare=reg.get("roi_quy");
       if(typeof rare==="function")reg.set("roi_quy",function(value,ctx,...rest){
         if(!ctx?.run||ctx.readOnly||ctx.enc?.hang)return rare.call(this,value,ctx,...rest);
         const {id}=arg(ctx,value),row=vktLongevityRow(ctx,id);
-        if(!vktIsLongevityPill(row))return rare.call(this,value,ctx,...rest);
+        if(!vktIsLongevityPill(row)||special(row))return rare.call(this,value,ctx,...rest);
         // The native handler narrates success before granting and applies its
         // own chance/luck. Roll exactly once here instead, before any message.
-        if(busy.has(ctx)||!regular(ctx,row)||!won(ctx))return;
+        if(busy.has(ctx)||!regular(row)||!won(ctx))return;
         letting.add(ctx);
         try{return award(id,ctx);}finally{letting.delete(ctx);}
       });
@@ -3304,6 +3370,11 @@
       });
     };
   }
+  const VKT_SCARCE_GEAR=new Set(["cong_phap","phap_khi"]);
+  const VKT_DROP_SCARCITY=Object.freeze({gear:.02,goods:.12});
+  function vktLootBucket(row){
+    return VKT_SCARCE_GEAR.has(row?.loai)?"gear":"goods";
+  }
   function installRealmLoot(tt,mod){
     const indexed=new WeakMap();
     const protectedDrop=row=>[HEAVEN_GIFT,HH_MONEY,HH_SHARD,START_MANUAL].includes(row?.id)||
@@ -3312,6 +3383,37 @@
       row?.theo_kiep||row?.bat_diet||row?.tag?.some(k=>VKT_DROP_SPECIAL.has(k));
     const ordinary=row=>row&&VKT_DROP_TYPES.has(row.loai)&&!vktIsLongevityPill(row)&&!protectedDrop(row)&&
       Number.isInteger(row.pham_cap)&&row.pham_cap>=1&&row.gia>0;
+    // One roll per loot batch and category, not per enemy or drop candidate.
+    const batches=new WeakMap(),selected=new WeakSet(),rareCtx=new WeakSet();
+    const scarce=row=>row&&VKT_DROP_TYPES.has(row.loai)&&!protectedDrop(row)&&!vktIsLongevityPill(row);
+    function allowance(ctx,row,tally=ctx?.lootTally,commit=false){
+      if(!scarce(row)||!ctx?.run||ctx.readOnly||ctx.enc?.hang)return true;
+      const key=tally&&typeof tally==="object"?tally:ctx;
+      let batch=batches.get(key);
+      if(!batch){batch={};batches.set(key,batch);}
+      const kind=vktLootBucket(row);
+      if(!batch[kind]){
+        const rng=ctx.rngFor?.(MOD+":drop-scarcity:"+kind);
+        batch[kind]={ok:typeof rng?.next!=="function"||rng.next()<VKT_DROP_SCARCITY[kind],used:false};
+      }
+      const result=batch[kind];
+      if(!result.ok||result.used)return false;
+      if(commit)result.used=true;
+      return true;
+    }
+    function admitDraw(ctx,entry,tally){
+      if(!entry||!ctx?.run||ctx.readOnly||ctx.enc?.hang)return entry;
+      const row=vktLongevityRow(ctx,entry.id);
+      if(!scarce(row))return entry;
+      if(!allowance(ctx,row,tally,true))return undefined;
+      const out={...entry,so:1};selected.add(out);return out;
+    }
+    for(const [name,ix] of [["drawLoot",4],["drawJackpot",4]]){
+      try{mod.patch("core/combat/loot",name,orig=>function(ctx,...args){
+        const result=orig.call(this,ctx,...args),tally=args[ix];
+        return Array.isArray(result)?result.map(e=>admitDraw(ctx,e,tally)).filter(Boolean):admitDraw(ctx,result,tally);
+      });}catch(err){mod.log("Giảm chiến lợi phẩm: "+name+" · "+err.message);}
+    }
     function catalogue(items){
       const old=indexed.get(items);
       if(old?.size===items.size)return old.groups;
@@ -3334,14 +3436,14 @@
       const rng=ctx.rngFor?.(MOD+":loot-grade");
       if(typeof rng?.next!=="function")return id;
       const upper=isUpperMap(run.banDo??ctx.world?.id),grade=vktDropGrade(upper,rng.next());
-      if(row.pham_cap===grade)return id;
+      if(row.pham_cap===grade||(!upper&&grade===6&&row.pham_cap>6))return id;
       const bands=catalogue(items);
       let band=bands.get(grade);
       if(!band)for(let i=grade-1;!band&&i>=(upper?5:1);i--)band=bands.get(i);
       if(!band)return row.pham_cap>7?null:id;
       let list=band.types.get(row.loai);
       if(!list?.length&&VKT_DROP_MATS.has(row.loai))list=band.all.filter(x=>VKT_DROP_MATS.has(x.loai));
-      if(!list?.length)list=Number(qty)>1?band.all.filter(x=>VKT_DROP_STACKABLE.has(x.loai)):band.all;
+      if(!list?.length)list=band.all.filter(x=>vktLootBucket(x)===vktLootBucket(row)&&(Number(qty)<=1||VKT_DROP_STACKABLE.has(x.loai)));
       if(!list.length)return row.pham_cap>7?null:id;
       const same=list.filter(x=>x.he?.some?.(k=>row.he?.includes?.(k))),picks=same.length?same:list;
       return picks[Math.min(picks.length-1,Math.floor(rng.next()*picks.length))]?.id??id;
@@ -3354,20 +3456,24 @@
       if(typeof native!=="function"||typeof arg!=="function")return;
       const rare=reg.get("roi_quy");
       if(typeof rare==="function")reg.set("roi_quy",function(value,ctx,effect,...rest){
-        // The native rare preface may mention the pre-roll item by name.
-        // Keep the normal receipt (or full-bag notice), which names what actually arrives.
-        if(ctx&&!ctx.enc?.hang&&(ctx.lootTally||ctx.enemyDrop)&&effect?.loi&&
-            ordinary(ctx.content?.items?.get(arg(ctx,value)?.id))){
-          const {loi:_oldName,...withoutPreface}=effect;
-          return rare.call(this,value,ctx,withoutPreface,...rest);
-        }
-        return rare.call(this,value,ctx,effect,...rest);
+        if(!ctx?.run||ctx.readOnly||ctx.enc?.hang)return rare.call(this,value,ctx,effect,...rest);
+        const row=vktLongevityRow(ctx,arg(ctx,value)?.id);
+        if(!scarce(row))return rare.call(this,value,ctx,effect,...rest);
+        if(!allowance(ctx,row))return; // no false drop message or one-time flag
+        const {loi:_oldName,...withoutPreface}=effect??{};
+        rareCtx.add(ctx);
+        try{return rare.call(this,value,ctx,withoutPreface,...rest);}
+        finally{rareCtx.delete(ctx);}
       });
       reg.set("add_item",function(value,ctx,...rest){
-        if(!ctx||ctx.enc?.hang||!ctx.lootTally&&!ctx.enemyDrop)return native.call(this,value,ctx,...rest);
-        const {id,so}=arg(ctx,value),next=choose(ctx,id,so);
+        if(!ctx?.run||ctx.readOnly||ctx.enc?.hang||!ctx.enemyDrop&&!rareCtx.has(ctx)&&!selected.has(value))
+          return native.call(this,value,ctx,...rest); // quest rewards and recovered gear
+        const {id,so}=arg(ctx,value),row=vktLongevityRow(ctx,id);
+        if(!scarce(row))return native.call(this,value,ctx,...rest);
+        if(!selected.has(value)&&!allowance(ctx,row,undefined,true))return;
+        const next=choose(ctx,id,1);
         if(next===null)return;
-        return native.call(this,next===id?value:{id:next,so},ctx,...rest);
+        return native.call(this,{id:next,so:1},ctx,...rest);
       });
     };
   }
@@ -3506,150 +3612,14 @@
     mod.ui.addPanel({id:"tra_cuu_vat_pham",title:"Tra cứu vật phẩm",mount});
     return ()=>{tt.subscribe(sample);sample();};
   }
-  // Scope this policy to a real Pham Gioi run; keep native item rows resolvable
-  // internally so existing saves and scripted references remain readable.
+  // World predicate also used by non-item gameplay.
   const phamRelicRealm=({run,world}={})=>!!run?.nhanVat&&!!(run.banDo??world?.id)&&!isUpperMap(run.banDo??world?.id);
-  function phamRelicDenied(c,id,keepOwnedLongevity=false){
-    if(!phamRelicRealm(c)||typeof id!=="string"||!id.startsWith("item."))return false;
-    const m=c.content?.items;
-    if(!(m instanceof Map))return false;
-    const row=Map.prototype.get.call(m,id)??Map.prototype.get.call(m,id.split("~")[0]);
-    if(keepOwnedLongevity&&vktIsLongevityPill(row)){
-      const n=c.run.nhanVat,owned=count(n.tuiDo?.[id])+count(n.choCat?.[id])+count(n.tuiDo?.[row.id])+count(n.choCat?.[row.id]);
-      if(owned>0)return false;
-    }
-    return !!row&&(Number(row.pham_cap)>=7||row.bat_diet===true||row.tag?.includes("bat_diet")===true);
-  }
-  function prunePhamRelics(c,apply=false){
-    const r=c.run,n=r?.nhanVat, denied=id=>phamRelicDenied(c,id);
-    if(!phamRelicRealm(c)||r.ketThuc||r.tran||c.readOnly)return 0;
-    let touched=0;
-    const remove=(obj,k)=>{touched++;if(apply)delete obj[k];};
-    const bag=obj=>{for(const id of Object.keys(obj??{}))if(denied(id)&&!(count(obj[id])>0&&vktIsLongevityPill(vktLongevityRow(c,id))))remove(obj,id);};
-    const list=(obj,k,check)=>{
-      const a=obj?.[k];if(!Array.isArray(a)||!a.some(check))return;
-      touched++;if(apply)obj[k]=a.filter(x=>!check(x));
-    };
-    bag(n.tuiDo);bag(n.choCat);bag(r.tongMon?.storage);
-    for(const site of Object.values(r.noiChon??{}))if(site?.chuNhan==="nguoi_choi")bag(site.dongPhu?.kho);
-    const d=dataFor(r);bag(d.phamGradeVault);
-    if(denied(d.phamGradeNatal?.item)||Number(d.phamGradeNatal?.grade)>=7)remove(d,"phamGradeNatal");
-    if(denied(n.natal?.item)||Number(n.natal?.grade)>=7)remove(n,"natal");
-    for(const [slot,id] of Object.entries(n.trangBi??{}))if(denied(id))remove(n.trangBi,slot);
-    list(n,"lockedItems",denied);list(n.kinhMach,"manh",x=>denied(x?.item));
-    for(const o of [r.active?.loot?.vat,r.active?.hang?.vat])for(const id of Object.keys(o??{}))if(denied(id))remove(o,id);
-    if(Array.isArray(r.orders)){
-      const deniedOrders=r.orders.filter(o=>denied(o?.itemId));
-      if(deniedOrders.length){
-        touched++;
-        if(apply){
-          r.orders=r.orders.filter(o=>!denied(o?.itemId));
-          n.linhThach=(n.linhThach??0)+deniedOrders.reduce((a,o)=>a+(Number.isSafeInteger(o.deposit)&&o.deposit>0?o.deposit:0),0);
-        }
-      }
-    }
-    return touched;
-  }
-  function installPhamRelicBan(tt,mod){
-    const action=MOD+"_don_than_bat_diet";let tx=null;
-    const guard=(ctx,{id})=>phamRelicDenied(ctx,id)?[]:undefined;
-    const hook=tt.core["kernel/modHooks"]??coreWith(tt,"runItemGain");
-    if(typeof hook?.addItemGainHook==="function")hook.addItemGainHook(guard);
-    mod.addAction(action,ctx=>{prunePhamRelics(ctx,true);return "khong_tick";});
-    return ()=>{
-      const g=tt.game,items=g.env?.content?.items,recipes=g.env?.content?.donPhuong;
-      const c=()=>tx??{run:tt.state().run,world:g.env?.world,content:g.env?.content};
-      const denied=(id,ctx=c())=>phamRelicDenied(ctx,id);
-      const wraps=(map,hide)=>{
-        if(!(map instanceof Map))return;
-        const entries=map.entries,values=map.values,keys=map.keys,each=map.forEach,get=map.get;
-        map.entries=map[Symbol.iterator]=function*(){
-          const a=c();for(const [k,v] of entries.call(this))if(!hide(k,v,a))yield [k,v];
-        };
-        map.values=function*(){const a=c();for(const v of values.call(this))if(!hide(v?.id,v,a))yield v;};
-        map.keys=function*(){const a=c();for(const k of keys.call(this))if(!hide(k,get.call(this,k),a))yield k;};
-        map.forEach=function(cb,thisArg){const a=c();return each.call(this,(v,k)=>{if(!hide(k,v,a))cb.call(thisArg,v,k,this);});};
-      };
-      wraps(items,(id,_row,a)=>phamRelicDenied(a,id,true));
-      wraps(recipes,(_id,row,a)=>denied(row?.ra,a)||denied(row?.ra_cuc,a));
-      const recipeDenied=(v,a)=>denied(v?.ra,a)||denied(v?.ra_cuc,a);
-      if(recipes instanceof Map){
-        const get=recipes.get,has=recipes.has;
-        recipes.get=function(id){const row=get.call(this,id);return recipeDenied(row,c())?undefined:row;};
-        recipes.has=function(id){return has.call(this,id)&&!recipeDenied(get.call(this,id),c());};
-      }
-      for(const name of ["read","act","natalAct"]){
-        const fn=g[name];if(typeof fn!=="function")continue;
-        g[name]=function(cb,...args){
-          if(typeof cb!=="function")return fn.call(this,cb,...args);
-          return fn.call(this,ctx=>{
-            const last=tx;tx=ctx;
-            try{
-              if(name!=="read")prunePhamRelics(ctx,true);
-              const val=cb(ctx);
-              if(name!=="read")prunePhamRelics(ctx,true);
-              return val;
-            }finally{tx=last;}
-          },...args);
-        };
-      }
-      const note="Phàm Giới không có vật phẩm Thần phẩm hoặc Bất Diệt.";
-      for(const name of ["useItem","datManh","deoTrangBi","shopOrder","auctionConsign","towerUsePill"]){
-        const fn=g[name];if(typeof fn!=="function")continue;
-        g[name]=function(arg,...args){
-          if(phamRelicDenied(c(),name==="datManh"?arg?.item:arg,name==="useItem"||name==="towerUsePill")){vktToast(mod.ui,note);return;}
-          return fn.call(this,arg,...args);
-        };
-      }
-      const host=g.shopView;
-      if(typeof host==="function"){
-        function forbidden(index){return host.call(g)?.offers?.some(o=>o.index===index&&denied(o.itemId));}
-        g.shopView=function(...args){
-          const view=host.apply(this,args);
-          return view&&phamRelicRealm(c())?{...view,offers:view.offers?.filter(o=>!denied(o.itemId))}:view;
-        };
-        for(const name of ["shopBuy","shopBuyQuote"]){
-          const fn=g[name];if(typeof fn!=="function")continue;
-          g[name]=function(i,...args){return forbidden(i)?(name==="shopBuyQuote"?0:vktToast(mod.ui,note)):fn.call(this,i,...args);};
-        }
-      }
-      const auction=g.auctionView,bid=g.auctionBid;
-      if(typeof auction==="function"){
-        g.auctionView=function(...args){
-          const view=auction.apply(this,args);
-          if(!view||!phamRelicRealm(c()))return view;
-          return {...view,...(denied(view.live?.itemId)?{live:null}:{}),
-            ...Object.fromEntries(["offers","lots","upcoming","history"].filter(k=>Array.isArray(view[k]))
-              .map(k=>[k,view[k].filter(x=>!denied(x?.itemId))]))};
-        };
-        if(typeof bid==="function")g.auctionBid=function(...args){return denied(auction.call(this)?.live?.itemId)?vktToast(mod.ui,note):bid.apply(this,args);};
-      }
-      const fx=tt.core["kernel/effects"],reg=fx?.registry??fx?.__modPrivate?.registry,arg=fx?.itemArg??fx?.__modPrivate?.itemArg;
-      const native=reg?.get?.("add_item");
-      if(typeof native==="function"&&typeof arg==="function")reg.set("add_item",function(value,ctx,...rest){
-        if(phamRelicRealm(ctx)&&phamRelicDenied(ctx,arg(ctx,value)?.id))return;
-        return native.call(this,value,ctx,...rest);
-      });
-      let queued=false;
-      const check=()=>{
-        if(queued||g.locked||tt.state().saveLock||!prunePhamRelics(c()))return;
-        queued=true;
-        queueMicrotask(()=>{
-          try{
-            if(!g.locked&&!tt.state().saveLock&&prunePhamRelics(c()))g.modAction(MOD,action);
-          }finally{queued=false;}
-        });
-      };
-      tt.on("runStart",check);tt.subscribe(check);check();
-    };
-  }
   function restoreSealedItemVault(ctx){
     const r=ctx.run,n=r?.nhanVat;
     if(!n||r.ketThuc||r.tran)return 0;
     const old=dataFor(r),stored=old.phamGradeVault??{},next={...old},remain=Object.create(null);
     let moved=0;
     for(const [id,num] of Object.entries(stored)){
-      if(phamRelicDenied(ctx,id)){remain[id]=num;continue;}
       if(!Number.isSafeInteger(num)||num<=0||!id.startsWith("item.")||!ctx.content.items.has(id)){
         remain[id]=num;continue;
       }
@@ -3660,8 +3630,7 @@
     if(moved){
       if(Object.keys(remain).length)next.phamGradeVault=remain;else delete next.phamGradeVault;
     }
-    if(old.phamGradeNatal&&!n.natal&&ctx.content.items.has(old.phamGradeNatal.item)&&
-       !(phamRelicRealm(ctx)&&(phamRelicDenied(ctx,old.phamGradeNatal.item)||Number(old.phamGradeNatal.grade)>=7))){
+    if(old.phamGradeNatal&&!n.natal&&ctx.content.items.has(old.phamGradeNatal.item)){
       n.natal=structuredClone(old.phamGradeNatal);delete next.phamGradeNatal;moved++;
     }
     if(moved)r.modData={...r.modData,[MOD]:next};
@@ -3676,8 +3645,8 @@
         const {run:r,saveLock}=tt.state(),g=tt.game,c=g?.env?.content,n=r?.nhanVat;
         if(!n||r.ketThuc||r.tran||saveLock||g.locked||!c?.items)return;
         const d=dataFor(r),id=ascIdentity(r);
-        const stored=Object.entries(d.phamGradeVault??{}).some(([k,v])=>k.startsWith("item.")&&Number.isSafeInteger(v)&&v>0&&c.items.has(k)&&!phamRelicDenied({run:r,world:g.env.world,content:c},k)&&Number.isSafeInteger((n.choCat?.[k]??0)+v));
-        if(!(stored||d.phamGradeNatal&&!n.natal&&c.items.has(d.phamGradeNatal.item)&&!(phamRelicRealm({run:r,world:g.env.world})&&(phamRelicDenied({run:r,world:g.env.world,content:c},d.phamGradeNatal.item)||Number(d.phamGradeNatal.grade)>=7)))||queued===id)return;
+        const stored=Object.entries(d.phamGradeVault??{}).some(([k,v])=>k.startsWith("item.")&&Number.isSafeInteger(v)&&v>0&&c.items.has(k)&&Number.isSafeInteger((n.choCat?.[k]??0)+v));
+        if(!(stored||d.phamGradeNatal&&!n.natal&&c.items.has(d.phamGradeNatal.item))||queued===id)return;
         queued=id;queueMicrotask(()=>{
           try{
             const now=tt.state();
@@ -4357,6 +4326,7 @@
           else {const bag=(r.nhanVat.tuiDo??={});bag[HEAVEN_GIFT]=(bag[HEAVEN_GIFT]??0)+1;}
         }
       }
+      grantStarterBoots(ctx,putInBag);
       const receipt=["first","death","renounce"].includes(opts?.receipt)?{life:ascIdentity(r),source:opts.receipt}:null;
       h.setData({...h.data(),worldEdition:1,geoPham:1,lifeReceiptV1:receipt,...(final?{blessedByHeaven:true,heavenOrigin:r.xuatPhat,renounces:count(m.renounceStreakV10),heavenGiftGrantedV10:true}:{})});
       return "khong_tick";
@@ -4897,7 +4867,7 @@
       pixels[p]=221+32*shade+4*vapor;
       pixels[p+1]=218+32*shade+3*vapor;
       pixels[p+2]=207+39*shade+5*vapor;
-      pixels[p+3]=161+87*vapor;
+      pixels[p+3]=140+78*vapor;
     }
     let ready=false,lastLen=0;
     function redraw(circles,start){
@@ -4907,18 +4877,20 @@
       if(!offset){reveal.fill(0);minX=0;minY=0;maxX=width;maxY=height;}
       for(const c of circles.slice(offset)){
         const [x,y,r]=c??[];if(!Number.isFinite(x+y+r)||r<=0)continue;
-        const edges=19+Math.min(31,r*.40);
-        const pad=r+edges+43,ax=Math.max(0,Math.floor((x-pad)/sx)),ay=Math.max(0,Math.floor((y-pad)/sy));
+        const pad=r+4,ax=Math.max(0,Math.floor((x-pad)/sx)),ay=Math.max(0,Math.floor((y-pad)/sy));
         const bx=Math.min(width,Math.ceil((x+pad)/sx)),by=Math.min(height,Math.ceil((y+pad)/sy));
         minX=Math.min(minX,ax);maxX=Math.max(maxX,bx);minY=Math.min(minY,ay);maxY=Math.max(maxY,by);
         for(let j=ay;j<by;j++)for(let i=ax;i<bx;i++){
           const k=j*width+i,dx=(i+.5)*sx-x,dy=(j+.5)*sy-y;
           const d0=Math.hypot(dx,dy);if(d0>=r)continue;
-          const deformation=smooth((d0-r*.32)/(r*.63));
-          const edgeWidth=Math.max(2,Math.min(17,r*.32));
-          const ripple=Math.max(-2,Math.min(3,(warpX[k]+warpY[k])*.10+tuft[k]*10));
-          const level=smooth((r-d0)/Math.max(2,edgeWidth+ripple*deformation));
-          if(level>reveal[k])reveal[k]=level;
+          // Fade across most of a reveal circle. One isolated discovery keeps a
+          // light veil; surrounding discoveries blend into one clearer opening.
+          const deformation=smooth((d0-r*.18)/(r*.72));
+          const ripple=Math.max(-r*.12,Math.min(r*.12,(warpX[k]+warpY[k])*.23+tuft[k]*23));
+          const edgeWidth=Math.max(3,r*.77+ripple*deformation);
+          const core=.70+Math.min(1,r/110)*.20;
+          const level=core*smooth((r-d0)/edgeWidth);
+          reveal[k]+=level*(1-reveal[k]);
         }
       }
       const w=maxX-minX,hh=maxY-minY;
@@ -4926,7 +4898,7 @@
         const frame=ctx.createImageData(w,hh),a=frame.data;
         for(let j=0;j<hh;j++)for(let i=0;i<w;i++){
           const k=(minY+j)*width+minX+i,p=k*4,q=(j*w+i)*4;
-          const open=reveal[k],thin=(1-open)**1.20;
+          const open=reveal[k],thin=(1-open)**1.06;
           a[q]=pixels[p];a[q+1]=pixels[p+1];a[q+2]=pixels[p+2];
           a[q+3]=open>.985?0:Math.round(pixels[p+3]*thin);
         }
@@ -5425,19 +5397,21 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     /^(?:main\.js|mod\.ya?ml|README\.md|(?:content|img|ui|atlas|atlas_compat|Cảnh tiến cấp)\/[^?#]+)$/u.test(p);
   const updateSHA=async bytes=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(b=>b.toString(16).padStart(2,"0")).join("");
   async function updateBytes(url,limit){
-    const r=await fetch(url,{cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout?.(18000)});
-    if(!r.ok||Number(r.headers.get("Content-Length"))>limit||!r.body)throw Error("missing or oversized update");
-    const reader=r.body.getReader(),chunks=[];let size=0;
+    const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),18000);
+    let reader;
     try{
+      const r=await fetch(url,{cache:"no-store",credentials:"omit",redirect:"error",signal:controller.signal});
+      if(!r.ok||Number(r.headers.get("Content-Length"))>limit||!r.body)throw Error("missing or oversized update");
+      reader=r.body.getReader();const chunks=[];let size=0;
       for(;;){
         const item=await reader.read();if(item.done)break;
         size+=item.value.length;if(size>limit){await reader.cancel();throw Error("update too large");}
         chunks.push(item.value);
       }
-    }finally{reader.releaseLock();}
-    const bytes=new Uint8Array(size);let at=0;
-    for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length;}
-    return bytes;
+      const bytes=new Uint8Array(size);let at=0;
+      for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length;}
+      return bytes;
+    }finally{clearTimeout(timeout);reader?.releaseLock();}
   }
   function replaceCommunityFiles(original,files,version){
     return new Promise((resolve,reject)=>{
@@ -5462,52 +5436,152 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       };
     });
   }
-  async function updateCommunity(tt){
-    if(communityChecked)return;
-    communityChecked=true;
-    let performedInput=false;
-    const mark=()=>{performedInput=true;};
-    for(const event of ["pointerdown","keydown","touchstart"])window.addEventListener(event,mark,{capture:true,once:true,passive:true});
-    const start=performance.now(), startRun=tt.state().run, startMeta=tt.state().meta;
-    try{
-      if(!crypto?.subtle)return;
-      const original=(await installedPackages()).find(row=>row.id===MOD),marker=original?.files?.["community-channel.txt"];
-      if(!marker||new TextDecoder().decode(marker).trim()!==COMMUNITY)return;
-      const manifest=JSON.parse(new TextDecoder().decode(await updateBytes(UPSTREAM+"update.json",65536)));
-      if(manifest?.id!==MOD||manifest.channel!==COMMUNITY||!(compareRelease(manifest.version,original.version)>0)||
-        !(compareRelease(original.version,manifest.from)>=0)||!Array.isArray(manifest.files)||
-        manifest.files.length<2||manifest.files.length>80)return;
-      const paths=new Set();let total=0;
-      for(const row of manifest.files){
-        if(!row||!safeUpdatePath(row.path)||paths.has(row.path)||!Number.isSafeInteger(row.size)||
-          row.size<1||row.size>25*1024*1024||typeof row.sha256!=="string"||!/^([a-f0-9]{64})$/u.test(row.sha256))return;
-        paths.add(row.path);total+=row.size;
-      }
-      if(!paths.has("main.js")||!paths.has("mod.yaml")||total>80*1024*1024)return;
-      const files=Object.create(null);
-      for(const {path,size,sha256} of manifest.files){
+  const COMMUNITY_BUILD="0.26.01";
+  const COMMUNITY_RELEASES="https://github.com/HcmusKHTN/canh-gioi-va-tam-gioi-releases/releases/latest";
+  let communityJob=null, communityPending=null;
+  async function checkCommunityRelease(report){
+    if(!globalThis.crypto?.subtle)return {code:"zip",message:"Trình duyệt không hỗ trợ kiểm tra tệp. Hãy tải ZIP."};
+    const original=(await installedPackages()).find(row=>row.id===MOD), marker=original?.files?.["community-channel.txt"];
+    if(!marker||new TextDecoder().decode(marker).trim()!==COMMUNITY)
+      return {code:"zip",message:"Không đọc được bản mod cộng đồng đã cài. Hãy tải ZIP chính thức."};
+    if(compareRelease(original.version,COMMUNITY_BUILD)>0){
+      communityPending=original.version;
+      return {code:"ready",message:"Đã tải bản "+original.version+". Mở lại game để áp dụng."};
+    }
+    const manifest=JSON.parse(new TextDecoder().decode(await updateBytes(UPSTREAM+"update.json",65536)));
+    if(manifest?.id!==MOD||manifest.channel!==COMMUNITY||!relVersion(manifest.version)||!relVersion(manifest.from))
+      throw Error("invalid update manifest");
+    if(compareRelease(manifest.version,original.version)<=0)
+      return {code:"current",message:"Bạn đang dùng bản mới nhất ("+original.version+")."};
+    if(!(compareRelease(original.version,manifest.from)>=0))
+      return {code:"zip",message:"Bản đang cài quá cũ để cập nhật qua nút này. Tải ZIP bản "+manifest.version+" để cài."};
+    if(!Array.isArray(manifest.files)||manifest.files.length<2||manifest.files.length>80)throw Error("invalid update list");
+    const paths=new Set();let total=0;
+    for(const row of manifest.files){
+      if(!row||!safeUpdatePath(row.path)||paths.has(row.path)||!Number.isSafeInteger(row.size)||
+        row.size<1||row.size>25*1024*1024||typeof row.sha256!=="string"||!/^([a-f0-9]{64})$/u.test(row.sha256))throw Error("invalid update file");
+      paths.add(row.path);total+=row.size;
+    }
+    if(!paths.has("main.js")||!paths.has("mod.yaml")||total>80*1024*1024)throw Error("incomplete update");
+    report("Đang tải bản "+manifest.version+"…");
+    const files=Object.create(null);let received=0;
+    for(let block=0;block<manifest.files.length;block+=3){
+      await Promise.all(manifest.files.slice(block,block+3).map(async({path,size,sha256})=>{
         const url=UPSTREAM+"update/"+manifest.version+"/"+path.split("/").map(encodeURIComponent).join("/");
         const bytes=await updateBytes(url,size);
         if(bytes.length!==size||await updateSHA(bytes)!==sha256)throw Error("update integrity check failed");
         files[path]=bytes.buffer;
-      }
-      const yaml=new TextDecoder().decode(files["mod.yaml"]);
-      if(yaml.match(/^id:\s*([\w]+)\s*$/m)?.[1]!==MOD||
-         yaml.match(/^version:\s*["']?([\d.]+)["']?\s*$/m)?.[1]!==manifest.version)return;
-      if(!await replaceCommunityFiles(original,files,manifest.version))return;
-      navigator.serviceWorker?.controller?.postMessage({type:"mod-changed",id:MOD});
-      const state=tt.state();
-      if(!performedInput&&performance.now()-start<12000&&!state.saveLock&&!tt.game.locked&&
-         !state.run?.active&&!state.run?.tran&&!state.run?.longAction&&
-         state.run===startRun&&state.meta===startMeta&&!document.querySelector("dialog[open]")){
-        tt.game.flushSave?.();location.reload();return;
-      }
-      vktToast(tt.ui,"Mod cộng đồng đã tải bản "+manifest.version+". Bản mới sẽ chạy khi bạn mở lại game.");
-    }catch(e){
-      console.info("[Cảnh Giới và Tam Giới] Giữ nguyên bản cộng đồng hiện tại:",e?.message);
-    }finally{
-      for(const event of ["pointerdown","keydown","touchstart"])window.removeEventListener(event,mark,true);
+        report("Đã kiểm tra "+(++received)+"/"+manifest.files.length+" tệp của bản "+manifest.version+"…");
+      }));
     }
+    const yaml=new TextDecoder().decode(files["mod.yaml"]);
+    if(yaml.match(/^id:\s*([\w]+)\s*$/m)?.[1]!==MOD||
+       yaml.match(/^version:\s*["']?([\d.]+)["']?\s*$/m)?.[1]!==manifest.version)throw Error("update version mismatch");
+    if(!await replaceCommunityFiles(original,files,manifest.version))
+      return {code:"retry",message:"Mod vừa đổi trong một cửa sổ khác. Bấm Cập nhật ngay để thử lại."};
+    navigator.serviceWorker?.controller?.postMessage({type:"mod-changed",id:MOD});
+    communityPending=manifest.version;
+    return {code:"ready",fresh:true,message:"Đã tải bản "+manifest.version+". Mở lại game để áp dụng."};
+  }
+  function updateCommunity(tt,{manual=false,report=()=>{}}={}){
+    if(!manual&&communityChecked)return Promise.resolve({code:"skip"});
+    if(!manual)communityChecked=true;
+    if(communityJob){if(manual){communityJob.manual=true;communityJob.listeners.add(report);report("Đang kiểm tra cập nhật…");}return communityJob.promise;}
+    const state=tt.state(),startRun=state.run,startMeta=state.meta,start=performance.now();
+    const job={manual,listeners:new Set(manual?[report]:[]),promise:null};
+    communityJob=job;
+    let interacted=false;
+    const events=["pointerdown","keydown","touchstart"],mark=()=>{interacted=true;};
+    for(const name of events)window.addEventListener(name,mark,{capture:true,once:true,passive:true});
+    const notify=text=>{if(communityJob!==job)return;for(const listener of job.listeners){try{listener(text);}catch(_){}}};
+    notify("Đang kiểm tra cập nhật…");
+    job.promise=checkCommunityRelease(notify).then(async result=>{
+      if(result.code==="ready"&&!job.manual){
+        const s=tt.state();
+        if(result.fresh&&!interacted&&performance.now()-start<12000&&communitySafeRestart(tt)&&
+          s.run===startRun&&s.meta===startMeta&&!document.querySelector("dialog[open]")){
+          await tt.game.flushSave?.();
+          if(!job.manual&&!interacted&&communitySafeRestart(tt)&&!document.querySelector("dialog[open]")){location.reload();return result;}
+        }
+        vktToast(tt.ui,result.message);
+      }
+      return result;
+    }).catch(e=>{
+      console.info("[Cảnh Giới và Tam Giới] Giữ nguyên bản cộng đồng hiện tại:",e?.message);
+      return {code:"retry",message:"Chưa tải được bản mới. Bản đang chơi vẫn nguyên. Thử lại hoặc tải ZIP."};
+    }).finally(()=>{
+      for(const name of events)window.removeEventListener(name,mark,true);
+      communityJob=null;
+    });
+    return job.promise;
+  }
+  function communitySafeRestart(tt){
+    const state=tt.state(),r=state.run;
+    return !state.saveLock&&!tt.game.locked&&!r?.active&&!r?.tran&&!r?.longAction;
+  }
+  function mountCommunityUpdateControls(tt,root,inline=false){
+      const doc=root.ownerDocument;
+      const status=doc.createElement("p");status.className="hud-phu";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+      const update=doc.createElement("button");update.type="button";update.className=inline?"nut-nho nut-chinh":"nut-chinh";update.textContent="Cập nhật ngay";
+      const apply=doc.createElement("button");apply.type="button";apply.className=inline?"nut-nho":"nut-phu";apply.textContent="Mở lại để áp dụng";apply.hidden=!communityPending;
+      const zip=doc.createElement("a");zip.href=COMMUNITY_RELEASES;zip.target="_blank";zip.rel="noopener noreferrer";zip.textContent="Tải ZIP từ GitHub";
+      const actions=doc.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+      const show=text=>{status.textContent=text;};
+      show(communityPending?"Đã tải bản "+communityPending+". Mở lại game để áp dụng.":"Bản đang chạy: "+COMMUNITY_BUILD+".");
+      update.onclick=async()=>{
+        update.disabled=true;
+        try{
+          const result=await updateCommunity(tt,{manual:true,report:show});show(result.message);
+          apply.hidden=!communityPending;
+        }finally{update.disabled=false;}
+      };
+      apply.onclick=async()=>{
+        if(!communitySafeRestart(tt)){show("Hãy kết thúc trận, sự kiện hoặc hành động đang chạy rồi mở lại.");return;}
+        apply.disabled=true;
+        try{
+          await tt.game.flushSave?.();
+          if(!communitySafeRestart(tt)){show("Đang có hành động mới. Hãy hoàn tất trước khi tải lại.");return;}
+          location.reload();
+        }catch(_){show("Chưa lưu được tiến trình. Không tải lại game.");}
+        finally{apply.disabled=false;}
+      };
+      actions.append(update,apply,zip);root.append(status,actions);
+  }
+  function registerCommunityUpdatePanel(tt,mod){
+    mod.ui.addPanel({id:"vkt_cap_nhat",title:"Cập nhật ngay",mount(root){mountCommunityUpdateControls(tt,root);}});
+  }
+  function installCommunityUpdateInModCard(tt){
+    const doc=document, title="Cảnh Giới Hậu Hóa Thần";
+    const style=doc.createElement("style");
+    style.textContent=`
+      .mod-ds .mod-ct [data-vkt-update-detail]{margin:.55em 0;padding:.5em .6em;border:1px solid var(--vien-hud,#bcae98);border-radius:5px}
+      .mod-ds .mod-ct [data-vkt-update-detail]>p{margin:0 0 .3em;overflow-wrap:anywhere}
+      .mod-ds .mod-hang-nut [data-vkt-update-replaced]{display:none!important}
+      .mod-ds [data-vkt-update-detail] button[hidden]{display:none!important}
+    `;
+    doc.head.append(style);
+    const scan=()=>{
+      for(const details of doc.querySelectorAll(".mod-ds .mod-ct")){
+        const row=details.previousElementSibling;
+        const head=row?.matches(".mod-dong")&&row.querySelector(".giua .ten");
+        if(head?.firstChild?.textContent.trim()!==title)continue;
+        const actions=details.querySelector(".mod-hang-nut");
+        if(!actions)continue;
+        for(const native of actions.querySelectorAll("button")){
+          if(/^(?:Mở|Open) Cập nhật ngay$/u.test(native.textContent.trim()))native.dataset.vktUpdateReplaced="";
+        }
+        if(details.querySelector("[data-vkt-update-detail]"))continue;
+        const box=doc.createElement("section");box.dataset.vktUpdateDetail="";box.setAttribute("aria-label","Cập nhật mod Tam Giới");
+        mountCommunityUpdateControls(tt,box,true);details.insertBefore(box,actions);
+      }
+    };
+    let queued=false;
+    const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;scan();});};
+    const relevant=e=>e?.nodeType===1&&(e.matches(".mod-ds,.mod-ct,.mod-hang-nut")||e.closest(".mod-ds")||e.querySelector(".mod-ds"));
+    new MutationObserver(records=>{
+      if(records.some(r=>relevant(r.target)||[...r.addedNodes].some(relevant)))schedule();
+    }).observe(doc.body,{subtree:true,childList:true});
+    schedule();
   }
   function showHeavenPronouncement(name,reason,kind){
     const doc=document,d=doc.createElement("dialog");
@@ -6504,7 +6578,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       root:choose(roots,"linh_can."+n.linhCan.pham,"can",content.linhCan.has("linh_can.song")?"linh_can.song":"linh_can."+n.linhCan.pham)
     };
   }
-  function installSecretPill(tt,mod){
+  function installSecretPill(tt,mod,{discover=true}={}){
     const PRIME=MOD+"_an_dan", PICK=MOD+"_nhat_dan_bi_an", USE=MOD+"_dung_dan_bi_an";
     const EV="ev."+PICK, KEY="hiddenPillV1", Grade={label:"???",color:"#655447"};
     const roots=coreWith(tt,"rollElements"),stats=coreWith(tt,"effectiveStat");
@@ -6599,6 +6673,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       h.setData({...h.data(),[KEY]:{...d,used:true}});
       fx?.applyEffects?.([{log:"Dược lực tan vào kinh mạch. Thể chất: "+c.theChat.get(body).ten+" · Linh căn: "+def.ten+"."}],ctx);
     });
+    if(!discover)return ()=>{};
     mod.modify("placeActivities",({slot,value})=>{
       if(tt.phase!=="ready"||!tt.game)return value;
       const r=tt.state().run,{world:w,content:c}=tt.game.env;
@@ -6626,8 +6701,8 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     };
   }
 
-  const VKT_HOSPICE_TRAVEL_CAP=1/12;
-  const VKT_HOSPICE_NO_TRAVEL="Đang trọng thương (hấp hối), không thể đi chuyến dài hơn 1 tháng. Hãy dưỡng thương hoặc chọn điểm gần hơn.";
+  const VKT_HOSPICE_TRAVEL_CAP=6/12;
+  const VKT_HOSPICE_NO_TRAVEL="Đang trọng thương (hấp hối), không thể đi chuyến dài hơn 6 tháng. Hãy dưỡng thương hoặc chọn điểm gần hơn.";
   function vktBeastInjuryTier(player,opponents){
     if(!Number.isFinite(player?.canhGioi)||!Array.isArray(opponents)||!opponents.length||
       opponents.some(row=>!row||row.loai!=="yeu_thu"||!Number.isFinite(row.canh_gioi)))return null;
@@ -6669,6 +6744,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     });
     patch("core/combat/combat","finishCombat",orig=>function(ctx,req,outcome,...args){
       const r=ctx?.run,n=r?.nhanVat;
+      if(vktGuaranteedSmallBattle(ctx,req))return orig.call(this,ctx,req,outcome,...args);
       if(!n||ctx.readOnly||!req?.enemyId||!outcome||req.coLuat||req.tower||r.tran?.pvp||r.tran?.devTest||
         Number(n.thuongThe)>0||outcome.boChay||outcome.enemyFled)return orig.call(this,ctx,req,outcome,...args);
       const opponent=id=>npc?.timDich?.(ctx,id)??ctx.content?.enemies?.get(id);
@@ -6693,7 +6769,12 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     });
     patch("core/world/travel","travelTo",orig=>function(ctx,to,...args){
       if(ctx?.run&&to!==ctx.run.viTri&&ctx.run.nhanVat?.thuongThe>=3&&ctx.world?.hasSlot?.(to)&&
-         vktLongTravelWhileWounded(ctx.run,travel?.travelYears?.(ctx,to)))throw Error(VKT_HOSPICE_NO_TRAVEL);
+         vktLongTravelWhileWounded(ctx.run,travel?.travelYears?.(ctx,to))){
+        const notify=tt.core["kernel/context"]?.baoNguoiChoi??coreWith(tt,"baoNguoiChoi")?.baoNguoiChoi;
+        if(typeof notify==="function")notify(ctx,VKT_HOSPICE_NO_TRAVEL);
+        else ctx.run.thongBao=VKT_HOSPICE_NO_TRAVEL;
+        return "khong_tick";
+      }
       return withTravel(ctx,()=>orig.call(this,ctx,to,...args));
     });
     // Native transmission lasts 0.05 year (less than one month); it still
@@ -7155,7 +7236,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     mod.modify("mapTooltip",({slot,value})=>{
       if(tt.phase!=="ready"||!Array.isArray(value))return value;
       const run=tt.state().run,reign=dataFor(run)[VKT_IMPERIAL_KEY];
-      return reign?.slot===slot&&playerImperialReign(run,reign.key)&&!isUpperMap(run.banDo)?
+      return !!slot&&reign?.slot===slot&&playerImperialReign(run,reign.key)&&!isUpperMap(run.banDo)?
         [...value,reign.dynastyName+" · "+courtTier(reign)[0]]:value;
     });
     mod.modify("statTooltip",({stat,value})=>{
@@ -7520,12 +7601,39 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     const eraIndex=Math.floor(skyHash([life.seed,key,dynasty.since,ruler].join("|")+"|nien-hieu-vua")*VKT_ERAS.length);
     const era=sovereign?.era??VKT_ERAS[eraIndex][0];
     const place=world.data?.quocGia?.find(row=>row.id===country)?.ten??dynasty.name??country;
-    return place+" · "+era+(year===1?" nguyên niên":" năm thứ "+year)+(named?" ("+named+")":"");
+    return {name:era,year,label:place+" · "+era+(year===1?" nguyên niên":" năm thứ "+year)+(named?" ("+named+")":"")};
+  }
+
+  function displayHudEra(local,born,year){
+    if(local)return {name:local.name,year:local.year};
+    if(!startingEraLabel(born)||!Number.isFinite(year))return null;
+    return {name:VKT_ERAS[born.index][0],year:born.year+(Number.isFinite(born.at)?Math.max(0,Math.floor(year)-born.at):0)};
   }
 
   function installStartingEra(tt,mod){
     const ACTION=MOD+"_chon_nien_hieu_khoi_dau";
-    let pending=null, queued=false, marker=null;
+    let pending=null, queued=false, marker=null, clockNode=null;
+    const style=document.createElement("style");
+    style.textContent=`
+      .hud-nam .so[data-vkt-regnal]{font-size:0;line-height:1;min-width:0}
+      .hud-nam .so[data-vkt-regnal]::before{content:attr(data-vkt-regnal);display:block;font-size:clamp(14px,3vw,23px);line-height:1}
+      .hud-nam .so[data-vkt-regnal]::after{content:attr(data-vkt-era);display:block;font-size:12px;line-height:1.2;white-space:normal;overflow-wrap:normal}
+    `;
+    const paintClock=(local,born,year)=>{
+      const next=document.querySelector(".hud-trang-thai .hud-nam .so");
+      const value=displayHudEra(local,born,year);
+      if(clockNode&&(!value||clockNode!==next)){
+        delete clockNode.dataset.vktRegnal;delete clockNode.dataset.vktEra;
+        clockNode.removeAttribute("aria-label");clockNode=null;
+      }
+      if(!value||!next)return;
+      clockNode=next;
+      const text=String(value.year);
+      if(next.dataset.vktRegnal!==text||next.dataset.vktEra!==value.name){
+        next.dataset.vktRegnal=text;next.dataset.vktEra=value.name;
+        next.setAttribute("aria-label","Năm "+text+" "+value.name);
+      }
+    };
     mod.addAction(ACTION,(ctx,_value,h)=>{
       const r=ctx.run,d=h.data()??{};
       if(!r?.ketThuc&&pending===ascIdentity(r)&&!startingEraLabel(d[VKT_ERA_KEY])){
@@ -7548,13 +7656,18 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           if(startingEraLabel(dataFor(tt.state().run)[VKT_ERA_KEY]))pending=null;
         }
         const life=tt.state().run;
-        const era=!life?.ketThuc&&life&&!isUpperMap(life.banDo)?
-          startingEraLabel(dataFor(life)[VKT_ERA_KEY]??(pending!==null&&pending===ascIdentity(life)?pickStartingEra(pending):null)):"";
-        const w=tt.game.env?.world, born=dataFor(life)[VKT_ERA_KEY];
+        const activeMortal=!!life&&!life.ketThuc&&!isUpperMap(life.banDo);
+        const stored=activeMortal?dataFor(life)[VKT_ERA_KEY]:null;
+        const born=stored??(activeMortal&&pending!==null&&pending===ascIdentity(life)?
+          {...pickStartingEra(pending),at:Math.floor(life.nam),born:life.xuatPhat??life.viTri}:null);
+        const era=startingEraLabel(born);
+        const w=tt.game.env?.world;
         const founder=born?.born??life?.xuatPhat;
         const owner=id=>!id||!w?.hasSlot?.(id)?null:w.vktRoyalTerritory?.forSlot(id)??w.info(id)?.quocGia??null;
         const local=life&&!life.ketThuc&&!isUpperMap(life.banDo)?currentRoyalCalendar(life,w):"";
-        const royal=era&&founder&&(life.viTri===founder||owner(founder)&&owner(founder)===owner(life.viTri))?"":local;
+        const hasCourt=!!local&&life.viTri!==founder&&(!owner(founder)||owner(founder)!==owner(life.viTri));
+        const royal=(!era||hasCourt)?local:null;
+        paintClock(royal,era?born:null,life?.nam);
         const anchor=(royal||era)&&document.querySelector(".hud-trang-thai .hud-danh");
         if(!anchor){marker?.remove();marker=null;return;}
         if(!marker||marker.parentElement!==anchor){
@@ -7564,11 +7677,12 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
           marker.style.cssText="display:block;flex:0 0 100%;line-height:1.3;grid-column:1/-1";
           anchor.append(marker);
         }
-        const label=royal||"Khởi đầu: "+era;
+        const label=royal?.label??("Khởi đầu: "+era);
         if(marker.textContent!==label)marker.textContent=label;
       });
     };
     return ()=>{
+      document.head.append(style);
       tt.on("runStart",()=>{
         const r=tt.state().run;
         pending=r&&!r.ketThuc&&!isUpperMap(r.banDo)&&typeof r.seed==="string"?ascIdentity(r):null;
@@ -7578,7 +7692,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       document.addEventListener("vkt-royal-territory-ready",queue);
       new MutationObserver(records=>{
         if(records.some(x=>[...x.addedNodes].some(el=>el.nodeType===1&&
-          (el.matches(".hud-danh")||el.querySelector(".hud-trang-thai .hud-danh")))))queue();
+          (el.matches(".hud-danh,.hud-nam,.hud-nam .so")||el.querySelector(".hud-trang-thai .hud-danh,.hud-nam .so")))))queue();
       }).observe(document.body,{childList:true,subtree:true});
       queue();
     };
@@ -8293,7 +8407,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     const engine=tt.core["encounter/encounter"]??coreWith(tt,"registerVarHook");
     const gate=MOD+"_dia_hinh_yeu_thu",weakId="ev."+MOD+"_quai_nho_binh_nguyen";
     const weak="enemy."+MOD+"_dong_thu";
-    const isWild=(ctx,slot)=>vktBeastTerrain(ctx,slot,danger)==="wild";
+    const isWild=(ctx,slot)=>vktBeastTerrain(ctx,slot,danger)==="wild"&&!vktMortalBeastRun(ctx);
     const patch={};
     for(const id of VKT_ROAMING_BEAST_ENCOUNTERS){
       const row=mod.original(id);if(!row)continue;
@@ -8305,7 +8419,8 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     mod.addCondition(gate,(mode,ctx)=>{
       const slot=ctx.noi||ctx.enc?.slot||ctx.run?.viTri;
       const land=vktBeastTerrain(ctx,slot,danger);
-      if(mode==="wild")return land==="wild";
+      if(mode==="wild")return land==="wild"&&!vktMortalBeastRun(ctx);
+      if(land==="wild"&&mode==="plain")return vktMortalBeastRun(ctx);
       if(mode==="outside")return land!=="wild";
       // No global RNG consumption when refreshing or inspecting the map.
       return land==="plain"&&skyHash(ctx.run.seed+"|plain-beast|"+ctx.world.id+"|"+slot+"|"+Math.floor(ctx.run.nam))<.05;
@@ -8341,12 +8456,53 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     [smallBeastEnemyId("da_ho"),"Tiểu Dã Hồ","Một bầy hồ ly nhỏ lẻn xuống phá chuồng gia cầm."]
   ];
   const SMALL_BEAST_IDS=new Set(SMALL_BEAST_DEFS.map(([id])=>id));
+  const SMALL_ROAMER="enemy."+MOD+"_dong_thu";
+  const isSmallBeast=id=>id===SMALL_ROAMER||SMALL_BEAST_IDS.has(id);
+  function vktMortalBeastRun(ctx){
+    const r=ctx?.run;
+    return !!r&&!r.ketThuc&&r.nhanVat?.canhGioi===0&&phamRelicRealm(ctx);
+  }
+  function vktGuaranteedSmallBattle(ctx,req){
+    return vktMortalBeastRun(ctx)&&!req?.coLuat&&!req?.tower&&!ctx.run.tran?.pvp&&!ctx.run.tran?.devTest&&
+      isSmallBeast(req?.enemyId)&&(req.kem??[]).every(x=>isSmallBeast(x.enemyId));
+  }
+  function installMortalBeastCombat(tt,mod){
+    const combat=tt.core["combat/combat"]??coreWith(tt,"setCombatHandler");
+    const enemies=coreWith(tt,"timDich"),text=coreWith(tt,"resolveRef");
+    const log=tt.core["kernel/context"]?.log??coreWith(tt,"baoNguoiChoi")?.log;
+    if(!Array.isArray(combat?.combatGuards)||typeof combat?.taoRequest!=="function"||typeof combat?.finishCombat!=="function"){
+      mod.log("Chưa nạp được luật Quái nhỏ cho Phàm Nhân.");return;
+    }
+    combat.combatGuards.push((ctx,target,effect)=>{
+      if(!vktMortalBeastRun(ctx)||ctx.readOnly||effect?.co_luat)return false;
+      const resolve=ref=>{const token=typeof ref==="string"?/^\{(\w+)\}$/.exec(ref.trim()):null;
+        return text?.resolveRef?.(ctx,ref)??(token?ctx.enc?.vars?.[token[1]]:ref);};
+      const blocked=[resolve(target),...(Array.isArray(effect?.kem)?effect.kem:[]).map(x=>resolve(x.id))]
+        .some(id=>id&&!isSmallBeast(id)&&(ctx.content?.enemies?.get(id)??enemies?.timDich?.(ctx,id))?.loai==="yeu_thu");
+      if(blocked){
+        if(ctx.enc?.nodeFlags)for(const id of ["won","lost","fled","enemy_fled"])delete ctx.enc.nodeFlags[id];
+        log?.(ctx,"Phàm Nhân chỉ có thể đối chiến với Quái nhỏ.");
+      }
+      if(blocked)return true;
+      if(!isSmallBeast(resolve(target))||vktNewbieProtected(ctx))return false;
+      const req=combat.taoRequest(ctx,target,effect??{},ctx.rngFor?.(MOD+":small-battle"));
+      if(!vktGuaranteedSmallBattle(ctx,req))return false;
+      if(ctx.enc?.nodeFlags)for(const id of ["won","lost","fled","enemy_fled"])delete ctx.enc.nodeFlags[id];
+      combat.finishCombat(ctx,req,{thang:true,tuTran:false,finalHpRatio:1,
+        fallenEnemies:[req.enemyId,...(req.kem??[]).map(x=>x.enemyId)]});
+      return true;
+    });
+  }
   const beastQuestRank=row=>SMALL_BEAST_IDS.has(row?.id)?SMALL_BEAST_RANK:row?.canh_gioi;
   function sectBoardRanks(rank,max){
     if(!Number.isInteger(rank)||rank<0)return [];
     const slots=rank<max?[rank+1,rank,rank]:[rank,rank];
     for(let d=1;d<=3;d++)slots.push(Math.max(SMALL_BEAST_RANK,rank-d));
     return slots;
+  }
+  function sectBoardRankChoices(preferred,cap){
+    if(preferred>=cap)return [preferred];
+    return [preferred,...Array.from({length:cap+1},(_,i)=>cap-1-i).filter(x=>x>=SMALL_BEAST_RANK&&x!==preferred)];
   }
   function installSectBoardRanks(tt,mod,ladder){
     const FX=MOD+"_dien_nhiem_vu_can_canh",board=coreWith(tt,"buildBounty");
@@ -8373,7 +8529,8 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       const r=ctx.run,slot=r.viTri,cap=r.nhanVat?.canhGioi;
       if(!ctx.enc||!Number.isInteger(cap)||!ctx.world.hasSlot?.(slot))return;
       const d=h.data()??{},here=(r.noiChon??={})[slot]??((r.noiChon)[slot]={}),old=d.sectBoardCycle;
-      const beat=Math.floor(r.nam/4),stamp=["quai-nho",r.banDo,slot,cap,beat].join("|");
+      const protectedNow=vktNewbieProtected(ctx);
+      const beat=Math.floor(r.nam/4),stamp=["3-2-1-v2",r.banDo,slot,cap,beat,protectedNow?1:0].join("|");
       if(old?.[slot]===stamp&&Array.isArray(here.treoThuong?.viec)){
         here.treoThuong.nam=r.nam;
         kernel.suspend(ctx,"treo_thuong",{loai:"tong_mon"});return;
@@ -8385,26 +8542,27 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
         return typeof check!=="function"||!e.requires||check(e.requires,{...ctx,enc:void 0,noi:slot});
       });
       const jobs=[],reserved=(r.viecNhan??[]).filter(x=>x?.slot);
-      const realms=sectBoardRanks(cap,ladder.length-1);
+      const realms=cap===0?(protectedNow?[]:Array(3).fill(SMALL_BEAST_RANK)):sectBoardRanks(cap,ladder.length-1);
       const small=ctx.content.encounters.get(SMALL_BEAST_QUEST);
-      for(const [i,rank] of realms.entries()){
-        const lower=rank===SMALL_BEAST_RANK;
-        const ordered=lower?(small?[{...small,treo_thuong:smallBounty}]:[]):
-          rows.slice().sort((a,b)=>skyHash(r.seed+"|sect-job|"+stamp+"|"+i+"|"+a.id)-skyHash(r.seed+"|sect-job|"+stamp+"|"+i+"|"+b.id));
+      for(const [i,preferred] of realms.entries()){
         const occupied=[...reserved,...jobs];
+        const ordered=rows.slice().sort((a,b)=>skyHash(r.seed+"|sect-job|"+stamp+"|"+i+"|"+a.id)-skyHash(r.seed+"|sect-job|"+stamp+"|"+i+"|"+b.id));
         let task;
-        for(const radius of [1,2,3,4]){
-          for(const row of ordered.slice(0,12)){
-            const engineRank=lower?0:rank,offer=board.buildBounty(ctx,row,slot,occupied,engineRank,radius);
-            if(!offer||occupied.some(x=>x.slot===offer.slot||x.id===offer.id))continue;
-            if(lower){
-              if(offer.enc!==SMALL_BEAST_QUEST||!SMALL_BEAST_IDS.has(offer.vars?.quai))continue;
-              const cut=offer.ten.lastIndexOf(" · ");
-              task={...offer,ten:(cut>=0?offer.ten.slice(0,cut):offer.ten)+" · "+SMALL_BEAST_LABEL};
-            }else if(board.bountyRealm(ctx,r,offer)===rank)task=offer;
-            if(task)break;
+        search:for(const rank of cap===0?[SMALL_BEAST_RANK]:sectBoardRankChoices(preferred,cap)){
+          const lower=rank===SMALL_BEAST_RANK;
+          const candidates=lower?(small?[{...small,treo_thuong:smallBounty}]:[]):ordered;
+          for(const radius of [1,2,3,4,6]){
+            for(const row of candidates){
+              const offer=board.buildBounty(ctx,row,slot,occupied,lower?0:rank,radius);
+              if(!offer||occupied.some(x=>x.slot===offer.slot||x.id===offer.id))continue;
+              if(lower){
+                if(offer.enc!==SMALL_BEAST_QUEST||!SMALL_BEAST_IDS.has(offer.vars?.quai))continue;
+                const cut=offer.ten.lastIndexOf(" · ");
+                task={...offer,ten:(cut>=0?offer.ten.slice(0,cut):offer.ten)+" · "+SMALL_BEAST_LABEL};
+              }else if(board.bountyRealm(ctx,r,offer)===rank)task=offer;
+              if(task)break search;
+            }
           }
-          if(task)break;
         }
         if(task)jobs.push(task);
       }
@@ -8424,8 +8582,31 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       });
       if(n)patch[id]={choices};
     }
-    if(Object.keys(patch).length)mod.patchContent(patch);
     return ()=>{
+      const map=tt.game?.env?.content?.encounters;
+      if(map instanceof Map){
+        const id="ev.nhiem_vu_tong_mon",source=map.get(id)??mod.original(id)??{"id":"ev.nhiem_vu_tong_mon","kind":"tong_mon","tien_ich":true,"nhom":"su_vu","dia_diem":true,"mo_thang":true,"ten":"Điện nhiệm vụ","tags":{"noi":["tong_mon"]},"weight":6,"requires":{"mon_phai":true,"not":{"any":[{"dung_dau":"tong"},{"dung_dau":"lao_to"}]}},"vars":{"ke_trom":{"from":"enemy","theo_nguoi_choi":true,"loai":"tu_si","canh_gioi":[0,0]},"chap_su":{"from":"the_luc_nguoi","hang":"elder","cua":"ta"},"quyen_la":{"from":"item","loai":"cong_phap","canh_gioi":[-1,0]}},"text":"Điện nhiệm vụ của sư môn. Trên vách treo đầy ngọc giản: trừ yêu, diệt tà tu, truy bắt phản đồ, áp tải… {chap_su.goi} {chap_su} ngồi sau án, ai nhận việc gì thì ghi sổ việc ấy.\n","choices":[{"text":"Xem ngọc giản nhiệm vụ","effects":[{"treo_thuong":"tong_mon"}]},{"text":"Trấn thủ linh điền (2 năm)","thuong_truc":true,"effects":[{"tu_luyen":{"nam":2,"he_so":1}},{"cong_hien":{"so":10,"theo_canh_gioi":true}},{"goto_scene":"xam_pham","if":{"ngau_nhien":0.5}}]},{"text":"Quét dọn Tàng Kinh Các — làm như mọi khi","requires":{"cap_bac":"<= 1"},"hidden":true,"thuong_truc":true,"effects":[{"tu_luyen":{"nam":0.5,"he_so":0.5}},{"cong_hien":5},{"log":"Nửa năm lau giá sách, phủi bụi ngọc giản. Lúc nghỉ tay, ngươi lật trộm vài trang tâm đắc."},{"phuc_phan":{"nhom":"viec_vat_ngo_tinh","ti_le":[0.25],"cua_so_nam":3,"tran":1}},{"stat":{"ngo_tinh":1},"if":{"node_flag":"phuc.viec_vat_ngo_tinh"}}]},{"text":"Gánh nước linh tuyền — làm như mọi khi","requires":{"cap_bac":"<= 1"},"hidden":true,"thuong_truc":true,"effects":[{"tu_luyen":{"nam":0.5,"he_so":0.5}},{"cong_hien":5},{"log":"Ngày ngày gánh nước suối linh lên đỉnh, vai sưng rồi chai. Hàn khí trong nước thấm dần vào gân cốt."},{"phuc_phan":{"nhom":"viec_vat_can_cot","ti_le":[0.25],"cua_so_nam":3,"tran":1}},{"stat":{"can_cot":1},"if":{"node_flag":"phuc.viec_vat_can_cot"}}]},{"text":"Phụ việc đan phòng — làm như mọi khi","requires":{"all":[{"cap_bac":"<= 1"},{"not":{"phai_son_mon":["khi","kiem","phu","tran"]}}]},"hidden":true,"thuong_truc":true,"effects":[{"tu_luyen":{"nam":0.5,"he_so":0.5}},{"cong_hien":4},{"kinh_nghiem_nghe":{"luyen_dan":2}},{"log":"Nửa năm canh lửa, nghiền dược, rửa lò cho các sư huynh luyện đan. Mùi thuốc ám cả vào áo."}]},{"text":"Phụ việc khí phòng — làm như mọi khi","requires":{"all":[{"cap_bac":"<= 1"},{"phai_son_mon":["khi","kiem"]}]},"hidden":true,"thuong_truc":true,"effects":[{"tu_luyen":{"nam":0.5,"he_so":0.5}},{"cong_hien":4},{"kinh_nghiem_nghe":{"luyen_bao":2}},{"log":"Nửa năm kéo bễ, quai búa, tôi phôi cho khí phòng. Tay ngươi đã quen hơi lửa."}]},{"text":"Phụ việc phù đường — làm như mọi khi","requires":{"all":[{"cap_bac":"<= 1"},{"phai_son_mon":["phu","tran"]}]},"hidden":true,"thuong_truc":true,"effects":[{"tu_luyen":{"nam":0.5,"he_so":0.5}},{"cong_hien":4},{"kinh_nghiem_nghe":{"che_phu":2}},{"log":"Nửa năm mài chu sa, xén giấy phù, chép lại phù văn hỏng. Nét bút ngươi đã vững hơn."}]},{"text":"Về động phủ nghỉ ngơi","effects":[]},{"text":"Quét dọn Tàng Kinh Các — tự tay làm","requires":{"cap_bac":"<= 1"},"hien_khi":{"tat_mini_game":false},"hidden":true,"thuong_truc":true,"effects":[{"loi_choi":{"kieu":"viec_vat","viec":"quet_kinh_cac","ket":{"tot":[{"log":"Bốn quyển lạc tầng đều về đúng kệ, gáy sách thẳng một hàng. {chap_su} kiểm sổ xong, ghi thêm công."},{"cong_hien":8},{"phuc_phan":{"nhom":"viec_vat_ngo_tinh","ti_le":[0.25],"cua_so_nam":3,"tran":1}},{"stat":{"ngo_tinh":1},"if":{"node_flag":"phuc.viec_vat_ngo_tinh"}}],"dat":[{"log":"Nửa năm phủi bụi, xếp sách. Kệ sạch, sổ ghi đủ công."},{"cong_hien":5},{"phuc_phan":{"nhom":"viec_vat_ngo_tinh","ti_le":[0.25],"cua_so_nam":3,"tran":1}},{"stat":{"ngo_tinh":1},"if":{"node_flag":"phuc.viec_vat_ngo_tinh"}}],"hong":[{"log":"Sách còn lộn tầng, người sau phải xếp lại cả kệ. Công ghi chưa được nửa."},{"cong_hien":3},{"npc_relation":{"npc":"{chap_su}","gia_tri":-1},"if":{"not":{"var":"lc_bo_qua"}}}]}}},{"tu_luyen":{"nam":0.5,"he_so":0.5}},{"phuc_phan":{"nhom":"viec_vat_quyen_la","ti_le":[1],"cua_so_nam":5,"tran":1},"if":{"var":{"lc_tim_thay":"quyen_la"}}},{"add_item":"{quyen_la}","if":{"node_flag":"phuc.viec_vat_quyen_la"}},{"log":"Quyển gáy trống ngươi nhặt ra không có trong mục lục. {chap_su} lật qua mấy trang, phẩy tay cho ngươi giữ.","if":{"node_flag":"phuc.viec_vat_quyen_la"}},{"log":"Quyển gáy trống ngươi nhặt ra bị {chap_su} thu vào kho chờ tra lại.","if":{"all":[{"var":{"lc_tim_thay":"quyen_la"}},{"not_node_flag":"phuc.viec_vat_quyen_la"}]}}]},{"text":"Gánh nước linh tuyền — tự tay làm","requires":{"cap_bac":"<= 1"},"hien_khi":{"tat_mini_game":false},"hidden":true,"thuong_truc":true,"effects":[{"loi_choi":{"kieu":"viec_vat","viec":"ganh_nuoc","ket":{"tot":[{"log":"Hai thùng lên tới đỉnh còn đầy tận miệng. {chap_su} nghe kể, ghi thêm công."},{"cong_hien":8},{"phuc_phan":{"nhom":"viec_vat_can_cot","ti_le":[0.25],"cua_so_nam":3,"tran":1}},{"stat":{"can_cot":1},"if":{"node_flag":"phuc.viec_vat_can_cot"}}],"dat":[{"log":"Nửa năm gánh nước lên đỉnh, dọc đường sánh mất ít nhiều. Vai đã chai."},{"cong_hien":5},{"phuc_phan":{"nhom":"viec_vat_can_cot","ti_le":[0.25],"cua_so_nam":3,"tran":1}},{"stat":{"can_cot":1},"if":{"node_flag":"phuc.viec_vat_can_cot"}}],"hong":[{"log":"Mỗi chuyến sánh gần nửa thùng, bể linh tuyền trên đỉnh chẳng mấy khi đầy."},{"cong_hien":3},{"npc_relation":{"npc":"{chap_su}","gia_tri":-1},"if":{"not":{"var":"lc_bo_qua"}}}]}}},{"tu_luyen":{"nam":0.5,"he_so":0.5}}]},{"text":"Phụ việc đan phòng — tự tay làm","requires":{"all":[{"cap_bac":"<= 1"},{"not":{"phai_son_mon":["khi","kiem","phu","tran"]}}]},"hien_khi":{"tat_mini_game":false},"hidden":true,"thuong_truc":true,"effects":[{"loi_choi":{"kieu":"viec_vat","viec":"canh_lua","ket":{"tot":[{"log":"Ba lần đổi hỏa hầu, lửa đều nằm gọn trong dải. Sư huynh đứng lò để ngươi trông trọn mẻ sau."},{"cong_hien":6},{"kinh_nghiem_nghe":{"luyen_dan":3}}],"dat":[{"log":"Nửa năm quạt lửa, nghiền dược cho các sư huynh. Mẻ đan ra lò đủ số."},{"cong_hien":4},{"kinh_nghiem_nghe":{"luyen_dan":2}}],"hong":[{"log":"Củi bùng mấy lần, một mẻ đan khét đáy lò phải đổ đi."},{"cong_hien":2},{"kinh_nghiem_nghe":{"luyen_dan":1}},{"npc_relation":{"npc":"{chap_su}","gia_tri":-1},"if":{"not":{"var":"lc_bo_qua"}}}]}}},{"tu_luyen":{"nam":0.5,"he_so":0.5}}]},{"text":"Phụ việc khí phòng — tự tay làm","requires":{"all":[{"cap_bac":"<= 1"},{"phai_son_mon":["khi","kiem"]}]},"hien_khi":{"tat_mini_game":false},"hidden":true,"thuong_truc":true,"effects":[{"loi_choi":{"kieu":"viec_vat","viec":"canh_lua","ket":{"tot":[{"log":"Lửa lò rèn giữ đều suốt ba lượt nung, phôi ra lò không một vết rạn. Thợ cả gõ thử, tiếng thép trong veo."},{"cong_hien":6},{"kinh_nghiem_nghe":{"luyen_bao":3}}],"dat":[{"log":"Nửa năm canh lửa lò rèn, phôi ra lò đủ dùng."},{"cong_hien":4},{"kinh_nghiem_nghe":{"luyen_bao":2}}],"hong":[{"log":"Lửa lúc bùng lúc lụi, hai phôi nứt dọc sống bị gạt vào đống sắt vụn."},{"cong_hien":2},{"kinh_nghiem_nghe":{"luyen_bao":1}},{"npc_relation":{"npc":"{chap_su}","gia_tri":-1},"if":{"not":{"var":"lc_bo_qua"}}}]}}},{"tu_luyen":{"nam":0.5,"he_so":0.5}}]},{"text":"Phụ việc phù đường — tự tay làm","requires":{"all":[{"cap_bac":"<= 1"},{"phai_son_mon":["phu","tran"]}]},"hien_khi":{"tat_mini_game":false},"hidden":true,"thuong_truc":true,"effects":[{"loi_choi":{"kieu":"viec_vat","viec":"ve_phu","ket":{"tot":[{"log":"Mười đạo phù vẽ một lèo không đứt nét, đạo nào cũng tụ linh quang. Sư huynh coi phù đường đem ra làm mẫu."},{"cong_hien":6},{"kinh_nghiem_nghe":{"che_phu":3}}],"dat":[{"log":"Nửa năm mài chu sa, vẽ lại phù hỏng. Phù vẽ ra dùng được."},{"cong_hien":4},{"kinh_nghiem_nghe":{"che_phu":2}}],"hong":[{"log":"Nét lạc vương chu sa khắp giấy, phù vừa khô đã tắt linh quang. Cả xấp giấy phù bỏ đi."},{"cong_hien":2},{"kinh_nghiem_nghe":{"che_phu":1}},{"npc_relation":{"npc":"{chap_su}","gia_tri":-1},"if":{"not":{"var":"lc_bo_qua"}}}]}}},{"tu_luyen":{"nam":0.5,"he_so":0.5}}]}],"scenes":{"xam_pham":{"text":"Đêm cuối phiên trấn thủ, trận kỳ quanh linh điền rung lên. {ke_trom} đã lách qua khe trận, đang nhổ linh thảo bỏ vào túi.\n","choices":[{"text":"Ra tay bắt kẻ trộm","effects":[{"combat":"{ke_trom}"},{"cong_hien":{"so":15,"theo_canh_gioi":true},"if":"won"},{"danh_vong_lap":{"nuoc":1},"if":"won"},{"log":"Kẻ trộm ôm linh thảo vượt trận mà đi. {chap_su} ghi một chữ \"thất\" vào sổ.","if":"lost"}]},{"text":"Đánh động cho nó chạy","effects":[{"log":"Kẻ trộm giật mình bỏ chạy, rơi lại nửa túi linh thảo. Phiên trấn thủ xong, không công không tội."}]}]}}};
+        const hall={...source,vars:{...source.vars},choices:(source.choices??[]).map((c,i)=>{
+          if(!c.effects)return c;
+          const effects=c.effects.map(e=>{
+            if(e.treo_thuong==="tong_mon")return {[FX]:true};
+            if(e.goto_scene==="xam_pham")return {...e,if:{all:[{var:"ke_trom"},...(e.if?[e.if]:[])]}};
+            if(e.add_item==="{quyen_la}"||e.if?.node_flag==="phuc.viec_vat_quyen_la"&&e.log||
+                e.if?.all?.some(x=>x.not_node_flag==="phuc.viec_vat_quyen_la")&&e.log)
+              return {...e,if:{all:[{var:"quyen_la"},...(e.if?[e.if]:[])]}};
+            return e;
+          });
+          return {...c,effects};
+        })};
+        for(const key of ["ke_trom","chap_su","quyen_la"])if(hall.vars[key])hall.vars[key]={...hall.vars[key],tuy_chon:true};
+        hall.text="Điện nhiệm vụ của sư môn. Trên vách treo đầy ngọc giản; môn nhân nhận việc rồi ghi tên vào sổ.";
+        const raid=hall.scenes?.xam_pham;
+        if(raid)hall.scenes={...hall.scenes,xam_pham:{...raid,choices:raid.choices.map(c=>({...c,effects:c.effects?.map(e=>
+          typeof e.log==="string"?{...e,log:e.log.replaceAll("{chap_su}","Chấp sự")}:e)}))}};
+        map.set(id,hall);
+        const guest="ev.dien_nhiem_vu_khach",g=map.get(guest);
+        if(g&&patch[guest])map.set(guest,{...g,...patch[guest]});
+      }
       // The original task UI also prints the engine's safe rank 0 underneath.
       // Show only the real task grade on the specific Quái nhỏ rows.
       const root=document.body;
@@ -9011,6 +9192,157 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       e.preventDefault();e.stopImmediatePropagation();carry.click();
     },true);
   }
+  const VKT_TIGER_FILM="Cảnh tiến cấp/Gap-Ho-Vuong.mp4";
+  function showTigerFilm(onDone){
+    const doc=document,screen=doc.createElement("dialog"),frame=doc.createElement("div"),
+      wash=doc.createElement("div"),movie=doc.createElement("video"),prompt=doc.createElement("button");
+    screen.dataset.vktTigerFilm="true";
+    screen.setAttribute("aria-label","Gặp Hổ Vương");
+    screen.style.cssText="position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#080506;overflow:hidden;color:#fff;z-index:2147483646";
+    frame.setAttribute("aria-hidden","true");
+    frame.style.cssText="display:none";
+    wash.style.cssText="position:absolute;inset:0;display:none;background:#080506";
+    movie.playsInline=true;movie.setAttribute("webkit-playsinline","");
+    movie.preload="auto";movie.disablePictureInPicture=true;movie.disableRemotePlayback=true;
+    movie.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none";
+    prompt.type="button";prompt.textContent="Phát video";
+    prompt.style.cssText="display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:10px 18px;font:inherit;border:1px solid #dd9b99;border-radius:6px;background:#481c22;color:#fff;z-index:2";
+    wash.append(movie,prompt);screen.append(wash,frame);doc.body.append(screen);
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)frame.animate?.([{opacity:.25},{opacity:1}],{duration:320,easing:"ease-out"});
+    try{screen.showModal();}catch(_){screen.setAttribute("open","");}
+    const stopFade=attachCutsceneFade(movie);
+    let closed=false,complete=false,url="",watch=0,stalled=0,fetchTimeout=0,lastProgress=-1;
+    const suppress=e=>{e.stopImmediatePropagation();if(e.key==="Escape")e.preventDefault()};
+    const close=()=>{
+      if(closed)return;closed=true;clearTimeout(watch);clearTimeout(stalled);clearTimeout(fetchTimeout);stopFade();
+      window.removeEventListener("keydown",suppress,true);
+      movie.pause();movie.removeAttribute("src");movie.load();
+      if(screen.open&&screen.close)screen.close();screen.remove();
+      if(url)URL.revokeObjectURL(url);
+    };
+    const finish=()=>{if(closed||complete)return;complete=true;close();onDone();};
+    screen.addEventListener("cancel",e=>e.preventDefault());
+    // Let Enter/Space operate the manual play button, not underlying game shortcuts.
+    window.addEventListener("keydown",suppress,true);
+    const arm=()=>{
+      if(movie.currentTime!==lastProgress){lastProgress=movie.currentTime;clearTimeout(stalled);stalled=0;}
+      if(!stalled)stalled=setTimeout(()=>{
+        stalled=0;
+        if(doc.hidden){arm();return;}
+        if(!closed&&movie.currentTime<=lastProgress+.01)finish();else if(!closed)arm();
+      },6500);
+    };
+    movie.addEventListener("playing",()=>{prompt.style.display="none";clearTimeout(watch);arm();});
+    movie.addEventListener("timeupdate",arm);
+    movie.addEventListener("ended",finish,{once:true});
+    movie.addEventListener("error",finish,{once:true});
+    prompt.addEventListener("click",()=>{movie.muted=false;movie.play().catch(()=>{movie.muted=true;return movie.play()}).catch(finish);});
+    const load=Promise.race([readCutFromPack(VKT_TIGER_FILM).catch(()=>null),
+      new Promise(resolve=>{fetchTimeout=setTimeout(()=>resolve(null),12000);})]);
+    Promise.all([load,new Promise(resolve=>setTimeout(resolve,250))])
+      .then(([clip])=>{
+        clearTimeout(fetchTimeout);
+        if(closed)return;
+        if(!clip?.size){finish();return;}
+        url=URL.createObjectURL(clip);movie.src=url;wash.style.display="block";
+        watch=setTimeout(()=>{if(movie.paused&&!closed){prompt.style.display="block";prompt.focus();}},7500);
+        const muted=()=>{movie.muted=true;return movie.play()};
+        movie.play().catch(muted).catch(()=>{
+          if(!closed){clearTimeout(watch);prompt.style.display="block";prompt.focus();}
+        });
+      }).catch(finish);
+    return {close};
+  }
+  const VKT_TIGER_TERRAIN=new Set(["rung_ram","rung","rung_cay","son_lam","rung_thua","son_mach","nui","doi_nui","dinh_nui"]);
+  function vktTigerTerrain(w,to){
+    if(!to||!w?.hasSlot?.(to))return false;
+    const p=w.slot(to),i=w.info(to),d=i?.diaDanh;
+    if(p?.an||p?.ngoaiHai||p?.haven||w.haven?.(to))return false;
+    if(["tong_mon","thanh_tri","kinh_do","thanh","tran","thon","lang","phuong_thi","quan_ai","sao_huyet"].includes(d?.loai))return false;
+    const values=[i?.diaHinh,p?.dia_hinh,d?.dia_hinh,d?.loai].flat();
+    return values.some(t=>VKT_TIGER_TERRAIN.has(t));
+  }
+  function installFirstForestTiger(tt,mod){
+    const action=MOD+"_ho_vuong_rung_dau";
+    const get=r=>r?.modData?.[MOD]?.firstForestTiger;
+    const seen=m=>m?.modData?.[MOD]?.forestTigerSeen===true;
+    const held=s=>s?.stage==="film"||s?.stage==="flee"||s?.stage==="aftermath";
+    const logFx=tt.core["kernel/effects"];
+    mod.addAction(action,(ctx,arg,h)=>{
+      const before=get(ctx.run);
+      let next;
+      if(arg?.op==="open"&&!seen(ctx.meta)&&(!before||before.stage==="armed")&&!ctx.run.active&&!ctx.run.tran&&
+        !ctx.run.ketThuc&&!ctx.run.realmTrip&&vktTigerTerrain(ctx.world,arg.to))
+        next={stage:"film",from:ctx.run.viTri};
+      if(arg?.op==="played"&&before?.stage==="film")next={...before,stage:"flee"};
+      if(arg?.op==="flee"&&before?.stage==="flee"){
+        next={...before,stage:"aftermath"};
+        logFx?.applyEffects?.([{log:"Ngươi chạy ra bìa rừng. Hổ Vương dừng lại ở gốc đa, không đuổi theo."}],ctx);
+      }
+      if(arg?.op==="done"&&before?.stage==="aftermath")next={stage:"done"};
+      if(next)h.setData({...h.data(),firstForestTiger:next});
+      return "khong_tick";
+    });
+    return ()=>{
+      const g=tt.game,nativeBirth=g.newRun,nativeEnter=g.enterNode,nativeAct=g.act;
+      let internal=0,present=null,timer=0;
+      const remember=()=>{
+        if(!seen(g.state.meta))g.ben(meta=>{
+          meta.modData={...meta.modData,[MOD]:{...meta.modData?.[MOD],forestTigerSeen:true}};
+        });
+      };
+      const step=(op,to)=>{
+        internal++;try{
+          const before=get(g.state.run)?.stage,result=g.modAction(MOD,action,{op,to});
+          if(op==="played"&&before==="film"&&get(g.state.run)?.stage==="flee")remember();
+          return result;
+        }finally{internal--;queue();}
+      };
+      g.act=function(...args){if(!internal&&held(get(g.state.run)))return;return nativeAct.apply(this,args);};
+      g.newRun=function(opts,...args){
+        if(held(get(g.state.run)))return;
+        if(get(g.state.run)?.stage==="done")remember();
+        return nativeBirth.call(this,opts,...args);
+      };
+      g.enterNode=function(to,...args){
+        const r=g.state.run,state=get(r),w=g.env.world;
+        if(held(state))return;
+        if(!seen(g.state.meta)&&(!state||state.stage==="armed")&&r?.nhanVat&&!r.active&&!r.ketThuc&&!r.tran&&!r.realmTrip&&!g.locked&&
+          !g.state.saveLock&&vktTigerTerrain(w,to)&&!g.travelBlockReason?.(to)){
+          step("open",to);
+          if(held(get(g.state.run)))return;
+        }
+        return nativeEnter.call(this,to,...args);
+      };
+      function queue(delay=0){if(!timer)timer=setTimeout(()=>{timer=0;sync();},delay);}
+      function sync(){
+        const r=g.state.run,s=get(r),key=r&&!r.ketThuc&&held(s)?ascIdentity(r)+"|"+s.stage:null;
+        if(["flee","aftermath","done"].includes(s?.stage))remember();
+        if(present?.key===key)return;
+        if(present){present.close();present=null;}
+        if(!key)return;
+        if(document.hidden||document.querySelector("dialog[open]")){queue(200);return;}
+        if(s.stage==="film"){present={key,...showTigerFilm(()=>step("played"))};return;}
+        const d=document.createElement("dialog");d.dataset.vktTigerStory=s.stage;
+        const {note}=heavenPaper(d,"Qua nhầm đất Sơn Vương","vkt-hermit-paper");
+        d.setAttribute("aria-label","Qua nhầm đất Sơn Vương");
+        const lines=s.stage==="flee"?[
+          "Vừa qua gốc đa, ngươi thấy một con nai nằm nguyên bên lối mòn. Không có dấu nó giãy, cũng chẳng có con gì dám tới ăn. Bấy giờ ngươi mới nhận ra: từ lúc bước vào rừng, chưa nghe một tiếng chim.",
+          "Trên mỏm đá, Hổ Vương mở mắt. Nó không nhìn con nai. Nó nhìn ngươi."
+        ]:["Ngươi lùi được hai bước thì nghe móng nó cào xuống đá. Khi chạy ra tới bìa rừng, ngoảnh lại, nó đã đứng ngay bên gốc đa mà không đuổi thêm. Nó chỉ muốn đuổi ngươi khỏi đất của nó."];
+        for(const t of lines){const p=document.createElement("p");p.textContent=t;p.style.marginBottom="12px";note.append(p);}
+        const buttons=document.createElement("div");buttons.className="vkt-ascension-actions";
+        const b=document.createElement("button");b.type="button";b.className="vkt-ascension-confirm";
+        b.textContent=s.stage==="flee"?"Chạy ngược ra bìa rừng":"Rời bìa rừng";
+        b.onclick=()=>step(s.stage==="flee"?"flee":"done");
+        d.addEventListener("cancel",e=>e.preventDefault());
+        buttons.append(b);note.append(buttons);document.body.append(d);d.showModal();
+        if(s.stage==="flee")dissolveFromCutscene(note);
+        present={key,close(){if(d.open)d.close();d.remove();}};
+      }
+      tt.subscribe(queue);document.addEventListener("visibilitychange",()=>queue());queue();
+    };
+  }
   function installBones(tt,mod){
     // Both bones use the ordinary meridian template. The separate birth roll
     // is independent of origin bonuses and never replaces a paid body choice.
@@ -9253,7 +9585,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
                 tt.game.flushSave?.();
                 const current=tt.state().run;
                 const note="Đột phá test thành công: "+ladder[rank+1].ten+".";
-                if(rank!==gate&&ascIdentity(current)===unlockedFor&&!doc.querySelector("[data-kim-dan-cutscene]"))vktToast(tt.ui,note);
+                if(rank!==gate&&ascIdentity(current)===unlockedFor&&!doc.querySelector("[data-vkt-breakthrough-film]"))vktToast(tt.ui,note);
               }
             }finally{clicking=false;refresh();}
           };
@@ -9302,3553 +9634,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
   }
 
 
-  // Artwork/visual UI from Họa Đồ Giám v1.0.2, credited to Thái Bình Dương.
-  const escapeHoaText=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  function installHoaDoGiam(tt,mod){
-    if(mod.options?.hoa_do_giam===false)return ()=>{};
-    if(tt.mods?.some(x=>x.id==="van_kiep_hoa_do_giam"&&!x.crashed&&!x.disabled))return ()=>{};
-    const loaded=new Map(), active=new Map();
-    const gfx=Object.create(mod);
-    Object.defineProperties(gfx,{
-      options:{value:{...mod.options,tu_mo_dau_game:false,dong_bo_dao_lu:false}},
-      assetUrl:{value:path=>{
-        if(active.has(path))return active.get(path);
-        const row=loaded.get(path);
-        if(!row)return undefined;
-        const url=URL.createObjectURL(row);
-        active.set(path,url);return url;
-      }}
-    });
-    HOA_DO_GIAM.boot(tt,gfx);
-    return async ()=>{
-      const manifest="ui/hoa-do-giam.json";
-      const packAsset=async name=>{
-        const url=mod.assetUrl?.(name);
-        if(url)try{const r=await fetch(url);if(r.ok)return await r.blob();}catch(_){}
-        return readCutFromPack(name);
-      };
-      const json=await packAsset(manifest);
-      if(!json)return;
-      const {rows,sizes}=JSON.parse(await json.text());
-      if(!rows||!Array.isArray(sizes)||!sizes.length||sizes.length>8)return;
-      const bins=await Promise.all(sizes.map((_,i)=>packAsset("ui/hoa-do-giam-"+i+".bin")));
-      if(bins.some((blob,i)=>!blob||blob.size!==sizes[i]))return;
-      for(const [path,[i,offset,size]] of Object.entries(rows)){
-        const b=bins[i];
-        if(b&&offset>=0&&size>0&&offset+size<=b.size)loaded.set(path,b.slice(offset,offset+size,"image/webp"));
-      }
-      if(loaded.size!==Object.keys(rows).length)return;
-      HOA_DO_GIAM.ready(tt,gfx);
-    };
-  }
-
-/**
- * Vạn Kiếp Họa Đồ Giám (All-in-One v1.0.2)
- * Mod by Thái Bình Dương
- * Gộp 3 mod độc lập có công tắc bật/tắt riêng từng phần:
- *   1. Chân Dung NPC & Yêu Tộc (528 mặt + 3 tầng hiệu ứng cảnh giới)
- *   2. Tạo Nhân Vật & Đạo Lữ (36 cặp tạo hình 1-1 + sửa xưng hô đạo lữ)
- *   3. Quái Toàn Thân, Linh Thú Tiến Hóa & Hóa Hình (73 Cinemagraph + 73 avatar + Hóa Hình Đan)
- */
-const HOA_DO_GIAM = (function () {
-  'use strict';
-
-  const _subMods = [null, null, null];
-  function _registerSubMod(slot, def) {
-    _subMods[slot] = def;
-  }
-
-  // ==================== PHẦN 1: CHÂN DUNG NPC & YÊU TỘC ====================
-  (function () {
-// Mod by Thái Bình Dương — Chân Dung NPC & Yêu Tộc v12.0.0 (apiVersion 1)
-// 465 chân dung công bút gốc (393 Nhân tộc + 72 Yêu tộc) × 6 biến thể = 2.790 diện mạo.
-// Vá triệt để lỗi trẻ con hiện mặt người lớn, rà chuẩn giới tính / độ tuổi / tu vi / chủng tộc / phàm nhân.
-// Tương thích PC & iPhone Safari qua mod.assetUrl(). Không đổi luật, không khóa Tỉ thí.
-
-const MOD_ID = 'canh_gioi_hau_hoa_than';
-const AUTHOR_CREDIT = 'Mod by Thái Bình Dương';
-const FACE_BASE = `/mods/${MOD_ID}/ui/faces/`;
-const NGUOI_RE = /(?:^|\/)img\/nguoi\/([^?#]+)/i;
-
-// Ảnh bóng mờ thủy mặc (SVG nội tuyến) khi NPC/chủ tiệm chưa đủ dữ liệu -> nhấp vào xem chi tiết sẽ ấn định vĩnh viễn!
-function makeMistAvatarUrl(genderHint) {
-  const hair = genderHint === 'nu'
-    ? '<path d="M92 78c6-26 24-38 36-38s30 12 36 38c4 16 3 38-5 54h-62c-8-16-9-38-5-54z" fill="#2c241b" opacity="0.62"/><circle cx="128" cy="34" r="13" fill="#2c241b" opacity="0.66"/>'
-    : genderHint === 'nam'
-    ? '<path d="M96 78c5-24 20-34 32-34s27 10 32 34c3 12 2 28-4 42h-56c-6-14-7-30-4-42z" fill="#2c241b" opacity="0.64"/><rect x="118" y="30" width="20" height="15" rx="6" fill="#2c241b" opacity="0.68"/>'
-    : '<path d="M92 80c6-28 22-40 36-40s30 12 36 40c4 15 3 32-5 48h-62c-8-16-9-33-5-48z" fill="#2c241b" opacity="0.58"/>';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><radialGradient id="bg" cx="50%" cy="42%" r="68%"><stop offset="0%" stop-color="#f2e7d2"/><stop offset="65%" stop-color="#dcd0b8"/><stop offset="100%" stop-color="#bfb094"/></radialGradient><linearGradient id="veil" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a2219" stop-opacity="0.06"/><stop offset="60%" stop-color="#e8dcc4" stop-opacity="0.34"/><stop offset="100%" stop-color="#d8c8aa" stop-opacity="0.72"/></linearGradient></defs><rect width="256" height="256" fill="url(#bg)"/>${hair}<ellipse cx="128" cy="102" rx="28" ry="34" fill="#3b3125" opacity="0.55"/><path d="M52 256c10-60 38-88 76-88s66 28 76 88z" fill="#2e261d" opacity="0.62"/><ellipse cx="86" cy="158" rx="74" ry="20" fill="#f3ead7" opacity="0.45"/><ellipse cx="176" cy="174" rx="70" ry="18" fill="#f3ead7" opacity="0.40"/><rect width="256" height="256" fill="url(#veil)"/><circle cx="128" cy="126" r="28" fill="#2b2218" fill-opacity="0.42" stroke="#d4b475" stroke-width="2" stroke-opacity="0.78"/><text x="128" y="138" text-anchor="middle" font-family="Georgia,serif" font-size="36" font-weight="bold" fill="#f5e6c4" opacity="0.92">?</text></svg>`;
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-}
-const MIST_URLS = {
-  nu: makeMistAvatarUrl('nu'),
-  nam: makeMistAvatarUrl('nam'),
-  unk: makeMistAvatarUrl('unk'),
-};
-
-
-const CATALOG = [
-  // 1. Yêu tộc hóa hình (18 mẫu)
-  { id: 'yt_ho_nu_1', cat: 'Yêu tộc', label: 'Hồ tộc nữ' },
-  { id: 'yt_ho_nu_2', cat: 'Yêu tộc', label: 'Hồ tộc yêu hậu' },
-  { id: 'yt_lang_nu_1', cat: 'Yêu tộc', label: 'Lang tộc nữ' },
-  { id: 'yt_xa_nu_1', cat: 'Yêu tộc', label: 'Xà tộc nữ' },
-  { id: 'yt_dieu_nu_1', cat: 'Yêu tộc', label: 'Hạc / Điểu tộc nữ' },
-  { id: 'yt_giao_nu_1', cat: 'Yêu tộc', label: 'Giao / Ngư nhân nữ' },
-  { id: 'yt_mieu_nu_1', cat: 'Yêu tộc', label: 'Miêu / Báo tộc nữ' },
-  { id: 'yt_loc_nu_1', cat: 'Yêu tộc', label: 'Lộc tộc nữ' },
-  { id: 'yt_yeu_vuong_nu_1', cat: 'Yêu tộc', label: 'Nữ Yêu Vương' },
-  { id: 'yt_lang_nam_1', cat: 'Yêu tộc', label: 'Lang tộc nam' },
-  { id: 'yt_lang_vuong_1', cat: 'Yêu tộc', label: 'Lang Vương' },
-  { id: 'yt_ho_nam_1', cat: 'Yêu tộc', label: 'Hồ tộc nam' },
-  { id: 'yt_xa_nam_1', cat: 'Yêu tộc', label: 'Xà tộc nam' },
-  { id: 'yt_giao_nam_1', cat: 'Yêu tộc', label: 'Giao / Long tộc nam' },
-  { id: 'yt_ho_tuong_1', cat: 'Yêu tộc', label: 'Hổ / Hùng tộc nam' },
-  { id: 'yt_dieu_nam_1', cat: 'Yêu tộc', label: 'Ưng / Bằng tộc nam' },
-  { id: 'yt_quy_lao_1', cat: 'Yêu tộc', label: 'Quy / Lão Yêu' },
-  { id: 'yt_yeu_vuong_nam_1', cat: 'Yêu tộc', label: 'Nam Yêu Vương' },
-
-  // 2. Hợp Hoan Tông & Ma nữ quyến rũ (22 mẫu)
-  { id: 'hh2_nu_1', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan đỏ vàng' },
-  { id: 'hh2_nu_2', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan trễ vai hồng' },
-  { id: 'hh2_nu_3', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan hắc hồng' },
-  { id: 'hh2_nu_4', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan tử lụa' },
-  { id: 'hh2_nu_5', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan vũ cơ vàng' },
-  { id: 'hh2_nu_6', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan phỉ thúy' },
-  { id: 'hh2_nu_7', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan nhung đỏ' },
-  { id: 'hh2_nu_8', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan san hô đào' },
-  { id: 'hh2_nu_9', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan phượng tím' },
-  { id: 'hop_hoan_nu_1', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan 1' },
-  { id: 'hop_hoan_nu_2', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan trưởng lão' },
-  { id: 'hh_nu_g1', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan lụa hồng' },
-  { id: 'hh_nu_g2', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan đỏ rượu' },
-  { id: 'hh_ma_g3', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan bỉ ngạn' },
-  { id: 'hh_nu_g4', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan nguyệt tử' },
-  { id: 'hh_nu_g5', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan đào hoa' },
-  { id: 'hh_nu_g6', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan lục ngọc' },
-  { id: 'hh_quy_g7', cat: 'Hợp Hoan & Ma nữ', label: 'Quý phi phượng trâm' },
-  { id: 'hh_nu_g8', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan mị trưởng lão' },
-  { id: 'hh_nu_g9', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan cung trang' },
-  { id: 'ma_nu_1', cat: 'Hợp Hoan & Ma nữ', label: 'Nữ ma tu' },
-  { id: 'doc_nu_g6', cat: 'Hợp Hoan & Ma nữ', label: 'Nữ độc tu' },
-
-  // 3. Nữ trung niên quý phái đầy đặn (19 mẫu)
-  { id: 'nt2_1', cat: 'Nữ trung niên', label: 'Quý phụ tử y' },
-  { id: 'nt2_2', cat: 'Nữ trung niên', label: 'Chưởng quỹ hổ phách' },
-  { id: 'nt2_3', cat: 'Nữ trung niên', label: 'Phu nhân đỏ vàng' },
-  { id: 'nt2_4', cat: 'Nữ trung niên', label: 'Tộc mẫu khổng tước' },
-  { id: 'nt2_5', cat: 'Nữ trung niên', label: 'Thành chủ lam bạc' },
-  { id: 'nt2_6', cat: 'Nữ trung niên', label: 'Thương phụ cam vàng' },
-  { id: 'nt2_7', cat: 'Nữ trung niên', label: 'Đường chủ hồng ngà' },
-  { id: 'nt2_8', cat: 'Nữ trung niên', label: 'Trưởng lão huyền y' },
-  { id: 'nt2_9', cat: 'Nữ trung niên', label: 'Phu nhân phỉ thúy' },
-  { id: 'nu_trung_1', cat: 'Nữ trung niên', label: 'Thành chủ quý phái' },
-  { id: 'nu_trung_2', cat: 'Nữ trung niên', label: 'Chưởng quỹ mặn mà' },
-  { id: 'nu_trung_g1', cat: 'Nữ trung niên', label: 'Nữ quý tộc tím' },
-  { id: 'nu_trung_g2', cat: 'Nữ trung niên', label: 'Bà chủ quán trà' },
-  { id: 'nu_trung_g3', cat: 'Nữ trung niên', label: 'Tộc mẫu áo lam' },
-  { id: 'nu_trung_g4', cat: 'Nữ trung niên', label: 'Quý phu nhân đỏ' },
-  { id: 'nu_trung_g6', cat: 'Nữ trung niên', label: 'Nữ học sĩ' },
-  { id: 'nu_trung_g7', cat: 'Nữ trung niên', label: 'Nữ thương nhân' },
-  { id: 'nu_trung_g8', cat: 'Nữ trung niên', label: 'Nữ y sư trung niên' },
-  { id: 'nu_trung_g9', cat: 'Nữ trung niên', label: 'Nữ đường chủ' },
-
-  // 4. Nữ trẻ theo hệ (27 mẫu)
-  { id: 'nu_tre_1', cat: 'Nữ trẻ', label: 'Nữ kiếm tu 1' },
-  { id: 'nu_kiem_g1', cat: 'Nữ trẻ', label: 'Nữ kiếm tu 2' },
-  { id: 'nu_kiem_g2', cat: 'Nữ trẻ', label: 'Nữ kiếm tu 3' },
-  { id: 'nu2_8', cat: 'Nữ trẻ', label: 'Nữ kiếm khách nón lá' },
-  { id: 'nu_tre_2', cat: 'Nữ trẻ', label: 'Nữ hỏa tu 1' },
-  { id: 'nu_hoa_g1', cat: 'Nữ trẻ', label: 'Nữ hỏa tu 2' },
-  { id: 'nu2_1', cat: 'Nữ trẻ', label: 'Nữ võ tu tóc tết' },
-  { id: 'nu2_2', cat: 'Nữ trẻ', label: 'Nữ thể tu tóc ngắn' },
-  { id: 'nu_tre_3', cat: 'Nữ trẻ', label: 'Nữ thủy/pháp 1' },
-  { id: 'nu2_3', cat: 'Nữ trẻ', label: 'Nữ thủy tu chuông bạc' },
-  { id: 'nu_bang_g1', cat: 'Nữ trẻ', label: 'Nữ băng tu' },
-  { id: 'nu2_5', cat: 'Nữ trẻ', label: 'Nữ kiếm tu tóc sọc bạc' },
-  { id: 'nu_loi_g1', cat: 'Nữ trẻ', label: 'Nữ lôi tu' },
-  { id: 'nu_dao_g1', cat: 'Nữ trẻ', label: 'Nữ đạo cô' },
-  { id: 'dan_nu_1', cat: 'Nữ trẻ', label: 'Nữ đan tu 1' },
-  { id: 'nu_dan_g1', cat: 'Nữ trẻ', label: 'Nữ đan tu 2' },
-  { id: 'nu2_6', cat: 'Nữ trẻ', label: 'Nữ dược tu áo ngọc' },
-  { id: 'nu2_4', cat: 'Trẻ con', label: 'Thiếu nữ bím tóc đôi áo vàng' },
-  { id: 'nu2_7', cat: 'Nữ trẻ', label: 'Tiểu thư mẫu đơn' },
-  { id: 'nu2_9', cat: 'Nữ trẻ', label: 'Nữ học sĩ áo lam đậm' },
-  { id: 'nu_cam_g1', cat: 'Nữ trẻ', label: 'Nữ cầm tu' },
-  { id: 'nu_tran_g1', cat: 'Nữ trẻ', label: 'Nữ trận sư' },
-  { id: 'ngu_thu_nu_1', cat: 'Nữ trẻ', label: 'Nữ ngự linh 1' },
-  { id: 'ngulinh_nu_g4', cat: 'Nữ trẻ', label: 'Nữ ngự linh 2' },
-  { id: 'amsat_nu_g8', cat: 'Nữ trẻ', label: 'Nữ thích khách' },
-  { id: 'dao_lu_nu_1', cat: 'Nữ trẻ', label: 'Nữ đạo lữ 1' },
-  { id: 'tien_nu_g9', cat: 'Nữ trẻ', label: 'Tiên nữ bạch kim' },
-
-  // 5. Nam trẻ theo hệ (22 mẫu)
-  { id: 'nam_tre_1', cat: 'Nam trẻ', label: 'Nam kiếm tu 1' },
-  { id: 'nam_kiem_g1', cat: 'Nam trẻ', label: 'Nam kiếm tu 2' },
-  { id: 'nm2_1', cat: 'Nam trẻ', label: 'Kiếm tu tóc bạc' },
-  { id: 'nm2_6', cat: 'Nam trẻ', label: 'Kiếm khách bịt mắt' },
-  { id: 'nm2_8', cat: 'Nam trẻ', label: 'Thương tu áo đỏ đen' },
-  { id: 'nam_tre_2', cat: 'Nam trẻ', label: 'Nam công tử 1' },
-  { id: 'nam_phap_g1', cat: 'Nam trẻ', label: 'Nam pháp tu 2' },
-  { id: 'nm2_4', cat: 'Nam trẻ', label: 'Công tử cầm quạt' },
-  { id: 'nm2_3', cat: 'Nam trẻ', label: 'Trận sư lập dị' },
-  { id: 'nam_tre_3', cat: 'Nam trẻ', label: 'Nam thể tu 1' },
-  { id: 'nam_the_g1', cat: 'Nam trẻ', label: 'Nam thể tu 2' },
-  { id: 'nm2_2', cat: 'Nam trẻ', label: 'Nam thương nhân trẻ' },
-  { id: 'ma_nam_1', cat: 'Nam trẻ', label: 'Nam ma tu 1' },
-  { id: 'nam_ma_g1', cat: 'Nam trẻ', label: 'Nam ma tu 2' },
-  { id: 'quy_nam_g7', cat: 'Nam trẻ', label: 'Nam quỷ tu' },
-  { id: 'am_sat_nam_1', cat: 'Nam trẻ', label: 'Thích khách 1' },
-  { id: 'nam_amsat_g1', cat: 'Nam trẻ', label: 'Thích khách 2' },
-  { id: 'nam_hoa_g1', cat: 'Nam trẻ', label: 'Nam hỏa tu' },
-  { id: 'nam_dan_g1', cat: 'Nam trẻ', label: 'Nam đan sư' },
-  { id: 'nam_quy_g1', cat: 'Nam trẻ', label: 'Hoàng tử / Công tử' },
-  { id: 'nam_ngulinh_g1', cat: 'Nam trẻ', label: 'Nam ngự linh 1' },
-  { id: 'ngulinh_nam_g5', cat: 'Nam trẻ', label: 'Nam ngự linh 2' },
-
-  // 6. Nam trung niên (14 mẫu)
-  { id: 'nam_trung_1', cat: 'Nam trung niên', label: 'Tông chủ trung niên' },
-  { id: 'nam_trung_2', cat: 'Nam trung niên', label: 'Chủ quán 1' },
-  { id: 'nam_trung_g1', cat: 'Nam trung niên', label: 'Thành chủ áo xanh' },
-  { id: 'nam_trung_g2', cat: 'Nam trung niên', label: 'Thương nhân 2' },
-  { id: 'nam_vo_g3', cat: 'Nam trung niên', label: 'Võ tướng sẹo mặt' },
-  { id: 'nm2_5', cat: 'Nam trung niên', label: 'Thể tu cơ bắp' },
-  { id: 'nm2_7', cat: 'Nam trung niên', label: 'Giám định sư đeo kính' },
-  { id: 'nm2_9', cat: 'Nam trung niên', label: 'Đạo sĩ nón lá' },
-  { id: 'nam_kiem_trung_g4', cat: 'Nam trung niên', label: 'Kiếm tôn trung niên' },
-  { id: 'nam_quy_trung_g5', cat: 'Nam trung niên', label: 'Gia chủ quý tộc' },
-  { id: 'nam_quan_g6', cat: 'Nam trung niên', label: 'Quan lại triều đình' },
-  { id: 'nam_tho_g7', cat: 'Nam trung niên', label: 'Thợ rèn râu rậm' },
-  { id: 'nam_ma_trung_g8', cat: 'Nam trung niên', label: 'Ma trưởng lão' },
-  { id: 'nam_dao_trung_g9', cat: 'Nam trung niên', label: 'Đạo trưởng' },
-
-  // 7. Tăng / Ni (5 mẫu)
-  { id: 'tang_nam_1', cat: 'Tăng & Ni', label: 'Võ tăng 1' },
-  { id: 'tang_nam_g1', cat: 'Tăng & Ni', label: 'Võ tăng 2' },
-  { id: 'tang_lao_g2', cat: 'Tăng & Ni', label: 'Phương trượng' },
-  { id: 'ni_nu_g3', cat: 'Tăng & Ni', label: 'Ni cô' },
-  { id: 'nu_ni_lao_g9', cat: 'Tăng & Ni', label: 'Lão ni cô' },
-
-  // 8. Lão giả & Lão bà (12 mẫu)
-  { id: 'nam_lao_1', cat: 'Lão giả & Lão bà', label: 'Trưởng lão hạc bào' },
-  { id: 'nam_lao_2', cat: 'Lão giả & Lão bà', label: 'Lão đạo sĩ' },
-  { id: 'nam_lao_g1', cat: 'Lão giả & Lão bà', label: 'Thái thượng trưởng lão' },
-  { id: 'nam_lao_g2', cat: 'Lão giả & Lão bà', label: 'Lão dược sư' },
-  { id: 'nam_kiem_lao_g3', cat: 'Lão giả & Lão bà', label: 'Kiếm tổ tóc bạc' },
-  { id: 'nam_thuong_lao_g4', cat: 'Lão giả & Lão bà', label: 'Lão chưởng quỹ' },
-  { id: 'nam_ma_lao_g5', cat: 'Lão giả & Lão bà', label: 'Lão ma đầu' },
-  { id: 'nu_lao_1', cat: 'Lão giả & Lão bà', label: 'Lão bà trưởng lão 1' },
-  { id: 'nu_lao_g5', cat: 'Lão giả & Lão bà', label: 'Lão bà áo lục' },
-  { id: 'nu_lao_g6', cat: 'Lão giả & Lão bà', label: 'Thái thượng lão bà' },
-  { id: 'nu_pham_lao_g7', cat: 'Lão giả & Lão bà', label: 'Bà lão thôn quê' },
-  { id: 'nu_quy_lao_g8', cat: 'Lão giả & Lão bà', label: 'Lão phu nhân quý phái' },
-
-  // 9. Trẻ con & Thiếu niên (11 mẫu)
-  { id: 'tre_con_nam_1', cat: 'Trẻ con', label: 'Tiểu đồng 1' },
-  { id: 'tre_nam_g1', cat: 'Trẻ con', label: 'Tiểu đồng 2' },
-  { id: 'tre_nam_g2', cat: 'Trẻ con', label: 'Bé trai thôn quê' },
-  { id: 'tre_nam_g3', cat: 'Trẻ con', label: 'Tiểu công tử' },
-  { id: 'tre_nam_g4', cat: 'Trẻ con', label: 'Tiểu học đồ' },
-  { id: 'tre_nam_g5', cat: 'Trẻ con', label: 'Thiếu niên kiếm khách' },
-  { id: 'tre_con_nu_1', cat: 'Trẻ con', label: 'Tiểu cô nương 1' },
-  { id: 'tre_nu_g6', cat: 'Trẻ con', label: 'Tiểu cô nương 2' },
-  { id: 'tre_nu_g7', cat: 'Trẻ con', label: 'Bé gái áo lam' },
-  { id: 'tre_nu_g8', cat: 'Trẻ con', label: 'Tiểu thư áo hồng' },
-  { id: 'tre_nu_g9', cat: 'Trẻ con', label: 'Thiếu nữ đệ tử' },
-  // 10. Bộ mặt đa dạng cấu trúc (36 mẫu mới v6.0.0)
-  { id: 'df_nu_1', cat: 'Trẻ con', label: 'Bé gái buộc tóc chỏm má lúm' },
-  { id: 'df_nu_2', cat: 'Nữ trẻ', label: 'Mỹ nữ mắt phượng' },
-  { id: 'df_nu_3', cat: 'Nữ trẻ', label: 'Nữ võ tu da ngăm' },
-  { id: 'df_nu_4', cat: 'Nữ trẻ', label: 'Tiểu thư mắt buồn' },
-  { id: 'df_nu_5', cat: 'Nữ trẻ', label: 'Mỹ nữ Tây Vực' },
-  { id: 'df_nu_6', cat: 'Nữ trẻ', label: 'Nữ tướng vết sẹo' },
-  { id: 'df_nu_7', cat: 'Trẻ con', label: 'Bé gái tròn trĩnh buộc tóc chỏm' },
-  { id: 'df_nu_8', cat: 'Hợp Hoan & Ma nữ', label: 'Quỷ nữ u ám' },
-  { id: 'df_nu_9', cat: 'Trẻ con', label: 'Bé gái tàn nhang tóc rối' },
-  { id: 'df_hh_1', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan Tây Vực' },
-  { id: 'df_hh_2', cat: 'Hợp Hoan & Ma nữ', label: 'Mị nữ mắt mèo' },
-  { id: 'df_hh_3', cat: 'Nữ trung niên', label: 'Bà chủ quán vui tính' },
-  { id: 'df_hh_4', cat: 'Nữ trung niên', label: 'Nữ hoàng kiêu kỳ' },
-  { id: 'df_hh_5', cat: 'Hợp Hoan & Ma nữ', label: 'Mỹ nhân mắt mơ màng' },
-  { id: 'df_hh_6', cat: 'Hợp Hoan & Ma nữ', label: 'Mỹ nữ Nam Cương' },
-  { id: 'df_hh_7', cat: 'Nữ trung niên', label: 'Quý phụ hiền hậu' },
-  { id: 'df_hh_8', cat: 'Hợp Hoan & Ma nữ', label: 'Góa phụ lạnh lùng' },
-  { id: 'df_hh_9', cat: 'Hợp Hoan & Ma nữ', label: 'Tiểu yêu nữ tinh nghịch' },
-  { id: 'df_nam_1', cat: 'Nam trẻ', label: 'Thương nhân mập vui' },
-  { id: 'df_nam_2', cat: 'Nam trung niên', label: 'Mưu sĩ mắt cáo' },
-  { id: 'df_nam_3', cat: 'Nam trung niên', label: 'Võ phu mũi gãy' },
-  { id: 'df_nam_4', cat: 'Nam trẻ', label: 'Kiếm khách Tây Vực' },
-  { id: 'df_nam_5', cat: 'Nam trẻ', label: 'Túy tiên phóng khoáng' },
-  { id: 'df_nam_6', cat: 'Nam trung niên', label: 'Khổ tu hốc hác' },
-  { id: 'df_nam_7', cat: 'Nam trẻ', label: 'Công tử thư sinh' },
-  { id: 'df_nam_8', cat: 'Nam trung niên', label: 'Ma đạo sẹo mặt' },
-  { id: 'df_nam_9', cat: 'Nam trẻ', label: 'Thanh niên thôn quê' },
-  { id: 'df_lao_1', cat: 'Lão giả & Lão bà', label: 'Lão chưởng quỹ hói' },
-  { id: 'df_lao_2', cat: 'Nam trung niên', label: 'Quan lại mũi diều hâu' },
-  { id: 'df_lao_3', cat: 'Lão giả & Lão bà', label: 'Lão ngư phu nón lá' },
-  { id: 'df_lao_4', cat: 'Lão giả & Lão bà', label: 'Nữ trưởng lão vết sẹo' },
-  { id: 'df_lao_5', cat: 'Lão giả & Lão bà', label: 'Bà lão phúc hậu' },
-  { id: 'df_lao_6', cat: 'Lão giả & Lão bà', label: 'Lão tổ mày trắng' },
-  { id: 'df_lao_7', cat: 'Nam trung niên', label: 'Thợ rèn mặt đỏ' },
-  { id: 'df_lao_8', cat: 'Lão giả & Lão bà', label: 'Lão phu nhân sắc sảo' },
-  { id: 'df_lao_9', cat: 'Lão giả & Lão bà', label: 'Lão đan sư lập dị' },
-  // 11. Bộ mở rộng v9.3.0 — Yêu tộc, Cao thủ Hệ tu & Đa dạng khuôn mặt (27 mẫu)
-  { id: 'yt_bach_ho_nu', cat: 'Yêu tộc', label: 'Bạch Hổ nữ chiến thần' },
-  { id: 'yt_kim_bang_nam', cat: 'Yêu tộc', label: 'Kim Bằng công tử' },
-  { id: 'yt_huyen_xa_lao', cat: 'Yêu tộc', label: 'Huyền Xà trưởng lão' },
-  { id: 'yt_cuu_vi_nu', cat: 'Yêu tộc', label: 'Cửu Vĩ Bạch Hồ' },
-  { id: 'yt_hac_bao_nam', cat: 'Yêu tộc', label: 'Hắc Báo thích khách' },
-  { id: 'yt_linh_loc_nu', cat: 'Yêu tộc', label: 'Linh Lộc thiếu nữ' },
-  { id: 'yt_giao_long_nu', cat: 'Yêu tộc', label: 'Giao Long nữ tướng' },
-  { id: 'yt_thanh_khau_lao', cat: 'Yêu tộc', label: 'Thanh Khâu lão tổ' },
-  { id: 'yt_kim_o_tre', cat: 'Yêu tộc', label: 'Kim Ô thiếu niên' },
-  { id: 'ct_huyet_ma_nu', cat: 'Hợp Hoan & Ma nữ', label: 'Huyết Ma nữ tôn' },
-  { id: 'ct_kiem_tien_nu', cat: 'Nữ trẻ', label: 'Bạch Phát kiếm tiên nữ' },
-  { id: 'ct_the_tu_nam', cat: 'Nam trung niên', label: 'Kim Thân thể tu' },
-  { id: 'ct_loi_de_nam', cat: 'Nam trung niên', label: 'Lôi Đế trung niên' },
-  { id: 'ct_bang_hoang_nu', cat: 'Nữ trung niên', label: 'Băng Hoàng tiên tử' },
-  { id: 'ct_dan_ton_lao', cat: 'Lão giả & Lão bà', label: 'Đan Tôn cổ quái' },
-  { id: 'ct_tran_de_nam', cat: 'Nam trẻ', label: 'Trận Đế thư sinh' },
-  { id: 'ct_cam_ma_nam', cat: 'Nam trẻ', label: 'Cầm Ma u sầu' },
-  { id: 'ct_doc_phi_nu', cat: 'Hợp Hoan & Ma nữ', label: 'Độc Phi quyến rũ' },
-  { id: 'v8_hh_tayvuc_nu', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan Tây Vực lục nhãn' },
-  { id: 'v8_hh_truonglao_nu', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan trưởng lão đỏ đen' },
-  { id: 'v8_thuong_nu_trung', cat: 'Nữ trung niên', label: 'Nữ thương nhân Tây Vực' },
-  { id: 'v8_quy_phu_nu', cat: 'Nữ trung niên', label: 'Quý phu nhân mắt phượng' },
-  { id: 'v8_tong_chu_nam', cat: 'Nam trung niên', label: 'Tông chủ râu quai nón' },
-  { id: 'v8_an_may_lao', cat: 'Lão giả & Lão bà', label: 'Ẩn sĩ lão ăn mày' },
-  { id: 'v8_duoc_dong_nu', cat: 'Trẻ con', label: 'Dược đồng nữ má hồng' },
-  { id: 'v8_kiem_mu_nam', cat: 'Nam trung niên', label: 'Độc nhãn kiếm khách' },
-  { id: 'v8_dao_co_ngan_nu', cat: 'Nữ trẻ', label: 'Nữ đạo sĩ tóc ngắn' },
-
-  // 12. Bộ mở rộng v12.0.0 — Trẻ con, Phàm nhân, Tán tu, Cao thủ, Lão tổ, Tăng/Ni & Yêu tộc (252 mẫu)
-  { id: 'v10_tre_pham_nu_1', cat: 'Trẻ con', label: 'Bé gái thôn quê áo lục' },
-  { id: 'v10_tre_pham_nu_2', cat: 'Trẻ con', label: 'Bé gái áo nâu rụt rè' },
-  { id: 'v10_tre_pham_nu_3', cat: 'Trẻ con', label: 'Bé gái buộc nơ đỏ cầm chong chóng' },
-  { id: 'v10_tre_pham_nu_4', cat: 'Trẻ con', label: 'Bé gái phụ quán trà' },
-  { id: 'v10_tre_pham_nu_5', cat: 'Trẻ con', label: 'Bé gái má hồng bầu bĩnh' },
-  { id: 'v10_tre_pham_nu_6', cat: 'Trẻ con', label: 'Bé gái nhà buôn áo đào' },
-  { id: 'v10_tre_pham_nu_7', cat: 'Trẻ con', label: 'Tiểu nha hoàn tết tóc' },
-  { id: 'v10_tre_pham_nu_8', cat: 'Trẻ con', label: 'Bé gái đồng quê đội nón' },
-  { id: 'v10_tre_pham_nu_9', cat: 'Trẻ con', label: 'Bé gái cài hoa nhỏ' },
-  { id: 'v10_tre_pham_nam_1', cat: 'Trẻ con', label: 'Bé trai thôn quê nghịch ngợm' },
-  { id: 'v10_tre_pham_nam_2', cat: 'Trẻ con', label: 'Bé chăn trâu nón lá' },
-  { id: 'v10_tre_pham_nam_3', cat: 'Trẻ con', label: 'Bé học trò trường làng' },
-  { id: 'v10_tre_pham_nam_4', cat: 'Trẻ con', label: 'Tiểu nhị quán trọ nhỏ' },
-  { id: 'v10_tre_pham_nam_5', cat: 'Trẻ con', label: 'Bé trai mũm mĩm vui vẻ' },
-  { id: 'v10_tre_pham_nam_6', cat: 'Trẻ con', label: 'Thiếu gia nhỏ áo gấm xanh' },
-  { id: 'v10_tre_pham_nam_7', cat: 'Trẻ con', label: 'Bé trai làng chài da ngăm' },
-  { id: 'v10_tre_pham_nam_8', cat: 'Trẻ con', label: 'Tiểu học đồ áo xám' },
-  { id: 'v10_tre_pham_nam_9', cat: 'Trẻ con', label: 'Bé trai lang thang áo vá' },
-  { id: 'v10_tre_tu_nu_1', cat: 'Trẻ con', label: 'Tiểu đạo đồng nữ áo thanh' },
-  { id: 'v10_tre_tu_nu_2', cat: 'Trẻ con', label: 'Tiểu dược đồng đeo hồ lô' },
-  { id: 'v10_tre_tu_nu_3', cat: 'Trẻ con', label: 'Thiếu nữ kiếm đồng' },
-  { id: 'v10_tre_tu_nu_4', cat: 'Trẻ con', label: 'Tiểu đệ tử ngoại môn áo hồng' },
-  { id: 'v10_tre_tu_nu_5', cat: 'Trẻ con', label: 'Tiểu phù đồng áo tím nhạt' },
-  { id: 'v10_tre_tu_nu_6', cat: 'Trẻ con', label: 'Tiểu ngự linh nữ tinh nghịch' },
-  { id: 'v10_tre_tu_nu_7', cat: 'Trẻ con', label: 'Tiểu thư tu tiên gia tộc' },
-  { id: 'v10_tre_tu_nu_8', cat: 'Trẻ con', label: 'Tiểu hái dược nữ' },
-  { id: 'v10_tre_tu_nu_9', cat: 'Trẻ con', label: 'Tiểu băng tu đệ tử' },
-  { id: 'v10_tre_tu_nam_1', cat: 'Trẻ con', label: 'Tiểu đạo đồng nam áo thanh' },
-  { id: 'v10_tre_tu_nam_2', cat: 'Trẻ con', label: 'Tiểu dược đồng đeo túi thuốc' },
-  { id: 'v10_tre_tu_nam_3', cat: 'Trẻ con', label: 'Thiếu niên kiếm đồng' },
-  { id: 'v10_tre_tu_nam_4', cat: 'Trẻ con', label: 'Tiểu đệ tử ngoại môn áo lục' },
-  { id: 'v10_tre_tu_nam_5', cat: 'Trẻ con', label: 'Tiểu trận đồng áo lam' },
-  { id: 'v10_tre_tu_nam_6', cat: 'Trẻ con', label: 'Tiểu công tử tu tiên' },
-  { id: 'v10_tre_tu_nam_7', cat: 'Trẻ con', label: 'Tiểu hòa thượng' },
-  { id: 'v10_tre_tu_nam_8', cat: 'Trẻ con', label: 'Thiếu niên thể tu' },
-  { id: 'v10_tre_tu_nam_9', cat: 'Trẻ con', label: 'Thiếu niên tán tu áo choàng' },
-  { id: 'v10_pham_nu_tre_1', cat: 'Phàm nhân', label: 'Phụ nữ thôn quê áo chàm' },
-  { id: 'v10_pham_nu_tre_2', cat: 'Phàm nhân', label: 'Cô gái quán trà' },
-  { id: 'v10_pham_nu_tre_3', cat: 'Phàm nhân', label: 'Cô thợ thêu áo xanh' },
-  { id: 'v10_pham_nu_tre_4', cat: 'Phàm nhân', label: 'Nha hoàn áo xám lam' },
-  { id: 'v10_pham_nu_tre_5', cat: 'Phàm nhân', label: 'Phụ nữ làng chài khăn hoa' },
-  { id: 'v10_pham_nu_tre_6', cat: 'Phàm nhân', label: 'Cô bán hàng chợ phiên' },
-  { id: 'v10_pham_nu_tre_7', cat: 'Phàm nhân', label: 'Con gái thương gia giản dị' },
-  { id: 'v10_pham_nu_tre_8', cat: 'Phàm nhân', label: 'Nữ đầu bếp quán trọ' },
-  { id: 'v10_pham_nu_tre_9', cat: 'Phàm nhân', label: 'Cô gái hái thuốc sơn cước' },
-  { id: 'v10_pham_nam_tre_1', cat: 'Phàm nhân', label: 'Nông dân áo vải nâu' },
-  { id: 'v10_pham_nam_tre_2', cat: 'Phàm nhân', label: 'Ngư phu buộc khăn trán' },
-  { id: 'v10_pham_nam_tre_3', cat: 'Phàm nhân', label: 'Tiều phu tráng kiện' },
-  { id: 'v10_pham_nam_tre_4', cat: 'Phàm nhân', label: 'Thư sinh áo vải xanh' },
-  { id: 'v10_pham_nam_tre_5', cat: 'Phàm nhân', label: 'Tiểu nhị vắt khăn vai' },
-  { id: 'v10_pham_nam_tre_6', cat: 'Phàm nhân', label: 'Thợ mộc trẻ áo xám' },
-  { id: 'v10_pham_nam_tre_7', cat: 'Phàm nhân', label: 'Bộ khoái trẻ nha môn' },
-  { id: 'v10_pham_nam_tre_8', cat: 'Phàm nhân', label: 'Tiêu sư phong sương' },
-  { id: 'v10_pham_nam_tre_9', cat: 'Phàm nhân', label: 'Anh bán hàng rong' },
-  { id: 'v10_pham_nu_trung_1', cat: 'Phàm nhân', label: 'Phụ nữ thôn quê hiền hậu' },
-  { id: 'v10_pham_nu_trung_2', cat: 'Phàm nhân', label: 'Bà chủ quán trọ mộc mạc' },
-  { id: 'v10_pham_nu_trung_3', cat: 'Phàm nhân', label: 'Bà bán vải áo lam' },
-  { id: 'v10_pham_nu_trung_4', cat: 'Phàm nhân', label: 'Y bà dân gian' },
-  { id: 'v10_pham_nu_trung_5', cat: 'Phàm nhân', label: 'Nữ ngư dân trung niên' },
-  { id: 'v10_pham_nu_trung_6', cat: 'Phàm nhân', label: 'Bà bán bánh vui tính' },
-  { id: 'v10_pham_nu_trung_7', cat: 'Phàm nhân', label: 'Bà chủ tiệm thuốc nhỏ' },
-  { id: 'v10_pham_nu_trung_8', cat: 'Phàm nhân', label: 'Bà mai cài hoa đỏ' },
-  { id: 'v10_pham_nu_trung_9', cat: 'Phàm nhân', label: 'Vợ nông dân áo nâu' },
-  { id: 'v10_pham_nam_trung_1', cat: 'Phàm nhân', label: 'Ông chủ quán rượu' },
-  { id: 'v10_pham_nam_trung_2', cat: 'Phàm nhân', label: 'Thợ rèn làng quê' },
-  { id: 'v10_pham_nam_trung_3', cat: 'Phàm nhân', label: 'Nông dân trung niên nón lá' },
-  { id: 'v10_pham_nam_trung_4', cat: 'Phàm nhân', label: 'Lý trưởng thôn trấn' },
-  { id: 'v10_pham_nam_trung_5', cat: 'Phàm nhân', label: 'Chủ tiệm cầm đồ' },
-  { id: 'v10_pham_nam_trung_6', cat: 'Phàm nhân', label: 'Thợ săn áo da thú' },
-  { id: 'v10_pham_nam_trung_7', cat: 'Phàm nhân', label: 'Thầy đồ trường làng' },
-  { id: 'v10_pham_nam_trung_8', cat: 'Phàm nhân', label: 'Bộ đầu nha môn' },
-  { id: 'v10_pham_nam_trung_9', cat: 'Phàm nhân', label: 'Người lái đò trung niên' },
-  { id: 'v10_pham_nu_lao_1', cat: 'Phàm nhân', label: 'Bà lão thôn quê tóc bạc' },
-  { id: 'v10_pham_nu_lao_2', cat: 'Phàm nhân', label: 'Bà lão bán rau khăn đen' },
-  { id: 'v10_pham_nu_lao_3', cat: 'Phàm nhân', label: 'Bà lão dệt vải áo bông' },
-  { id: 'v10_pham_nu_lao_4', cat: 'Phàm nhân', label: 'Bà lão sơn cước áo gai' },
-  { id: 'v10_pham_nu_lao_5', cat: 'Phàm nhân', label: 'Bà lão quán trà áo tím nhạt' },
-  { id: 'v10_pham_nu_lao_6', cat: 'Phàm nhân', label: 'Bà lão cười hiền má hồng' },
-  { id: 'v10_pham_nu_lao_7', cat: 'Phàm nhân', label: 'Bà lão thầy lang dân gian' },
-  { id: 'v10_pham_nu_lao_8', cat: 'Phàm nhân', label: 'Bà lão ăn mày áo vá' },
-  { id: 'v10_pham_nu_lao_9', cat: 'Phàm nhân', label: 'Lão bà gia đình thường dân' },
-  { id: 'v10_pham_nam_lao_1', cat: 'Phàm nhân', label: 'Ông lão nông dân râu bạc' },
-  { id: 'v10_pham_nam_lao_2', cat: 'Phàm nhân', label: 'Lão ngư ông đội nón' },
-  { id: 'v10_pham_nam_lao_3', cat: 'Phàm nhân', label: 'Lão tiều phu râu xám' },
-  { id: 'v10_pham_nam_lao_4', cat: 'Phàm nhân', label: 'Lão thầy đồ áo xanh' },
-  { id: 'v10_pham_nam_lao_5', cat: 'Phàm nhân', label: 'Ông lão ăn mày vui vẻ' },
-  { id: 'v10_pham_nam_lao_6', cat: 'Phàm nhân', label: 'Lão chưởng quỹ tiệm trà' },
-  { id: 'v10_pham_nam_lao_7', cat: 'Phàm nhân', label: 'Lão thợ mộc áo xám' },
-  { id: 'v10_pham_nam_lao_8', cat: 'Phàm nhân', label: 'Lão thợ rèn râu trắng' },
-  { id: 'v10_pham_nam_lao_9', cat: 'Phàm nhân', label: 'Lão thầy bói dân gian' },
-  { id: 'v10_tantu_nu_1', cat: 'Nữ trẻ', label: 'Nữ đệ tử ngoại môn áo thanh' },
-  { id: 'v10_tantu_nu_2', cat: 'Nữ trẻ', label: 'Nữ tán tu áo choàng bụi' },
-  { id: 'v10_tantu_nu_3', cat: 'Nữ trẻ', label: 'Nữ kiếm tu tập sự' },
-  { id: 'v10_tantu_nu_4', cat: 'Nữ trẻ', label: 'Nữ đệ tử Dược Đường' },
-  { id: 'v10_tantu_nu_5', cat: 'Nữ trẻ', label: 'Nữ phù tu cấp thấp' },
-  { id: 'v10_tantu_nu_6', cat: 'Nữ trẻ', label: 'Nữ thể tu tập sự' },
-  { id: 'v10_tantu_nu_7', cat: 'Nữ trẻ', label: 'Nữ tán tu đội nón lá' },
-  { id: 'v10_tantu_nu_8', cat: 'Nữ trẻ', label: 'Nữ thủy tu ngoại môn' },
-  { id: 'v10_tantu_nu_9', cat: 'Nữ trẻ', label: 'Nữ hỏa tu ngoại môn' },
-  { id: 'v10_tantu_nam_1', cat: 'Nam trẻ', label: 'Nam đệ tử ngoại môn áo thanh' },
-  { id: 'v10_tantu_nam_2', cat: 'Nam trẻ', label: 'Nam tán tu phong trần' },
-  { id: 'v10_tantu_nam_3', cat: 'Nam trẻ', label: 'Nam kiếm tu tập sự' },
-  { id: 'v10_tantu_nam_4', cat: 'Nam trẻ', label: 'Nam đệ tử Đan Đường' },
-  { id: 'v10_tantu_nam_5', cat: 'Nam trẻ', label: 'Nam phù tu cấp thấp' },
-  { id: 'v10_tantu_nam_6', cat: 'Nam trẻ', label: 'Nam thể tu tập sự' },
-  { id: 'v10_tantu_nam_7', cat: 'Nam trẻ', label: 'Nam tán tu nón lá' },
-  { id: 'v10_tantu_nam_8', cat: 'Nam trẻ', label: 'Nam hỏa tu ngoại môn' },
-  { id: 'v10_tantu_nam_9', cat: 'Nam trẻ', label: 'Nam đạo sĩ tập sự' },
-  { id: 'v10_he_nu_1', cat: 'Nữ trẻ', label: 'Nữ băng tu trâm băng' },
-  { id: 'v10_he_nu_2', cat: 'Nữ trẻ', label: 'Nữ lôi tu áo tím' },
-  { id: 'v10_he_nu_3', cat: 'Nữ trẻ', label: 'Nữ hỏa tu áo đỏ lửa' },
-  { id: 'v10_he_nu_4', cat: 'Nữ trẻ', label: 'Nữ trận sư cầm la bàn' },
-  { id: 'v10_he_nu_5', cat: 'Nữ trẻ', label: 'Nữ cầm tu áo tím trắng' },
-  { id: 'v10_he_nu_6', cat: 'Nữ trẻ', label: 'Nữ độc tu trâm ngài bạc' },
-  { id: 'v10_he_nu_7', cat: 'Nữ trẻ', label: 'Nữ ngự thú áo lông' },
-  { id: 'v10_he_nu_8', cat: 'Nữ trẻ', label: 'Nữ thích khách bịt mặt' },
-  { id: 'v10_he_nu_9', cat: 'Nữ trẻ', label: 'Nữ đạo cô thanh tịnh' },
-  { id: 'v10_he_nam_1', cat: 'Nam trẻ', label: 'Nam băng tu áo lam bạc' },
-  { id: 'v10_he_nam_2', cat: 'Nam trẻ', label: 'Nam lôi tu áo tím đậm' },
-  { id: 'v10_he_nam_3', cat: 'Nam trẻ', label: 'Nam hỏa tu áo đỏ vàng' },
-  { id: 'v10_he_nam_4', cat: 'Nam trẻ', label: 'Nam trận sư áo thanh' },
-  { id: 'v10_he_nam_5', cat: 'Nam trẻ', label: 'Nam âm luật thổi sáo' },
-  { id: 'v10_he_nam_6', cat: 'Nam trẻ', label: 'Nam độc tu áo lục đen' },
-  { id: 'v10_he_nam_7', cat: 'Nam trẻ', label: 'Nam quỷ tu sắc mặt tái' },
-  { id: 'v10_he_nam_8', cat: 'Nam trẻ', label: 'Nam ngự linh mang linh thú' },
-  { id: 'v10_he_nam_9', cat: 'Nam trẻ', label: 'Nam thích khách áo xám đen' },
-  { id: 'v10_ct_nu_tre_1', cat: 'Cao thủ & Đại năng', label: 'Kiếm Tiên nữ áo trắng vàng' },
-  { id: 'v10_ct_nu_tre_2', cat: 'Cao thủ & Đại năng', label: 'Băng Đế tiên tử' },
-  { id: 'v10_ct_nu_tre_3', cat: 'Cao thủ & Đại năng', label: 'Lôi Tiên tử áo tím bạc' },
-  { id: 'v10_ct_nu_tre_4', cat: 'Cao thủ & Đại năng', label: 'Hỏa Phượng thánh nữ' },
-  { id: 'v10_ct_nu_tre_5', cat: 'Cao thủ & Đại năng', label: 'Đan Hoàng nữ tôn' },
-  { id: 'v10_ct_nu_tre_6', cat: 'Cao thủ & Đại năng', label: 'Tinh Trận tiên nữ' },
-  { id: 'v10_ct_nu_tre_7', cat: 'Cao thủ & Đại năng', label: 'Thiên Cầm tiên tử' },
-  { id: 'v10_ct_nu_tre_8', cat: 'Cao thủ & Đại năng', label: 'Ngự Linh thánh nữ' },
-  { id: 'v10_ct_nu_tre_9', cat: 'Cao thủ & Đại năng', label: 'Thanh Liên đạo tôn nữ' },
-  { id: 'v10_ct_nam_tre_1', cat: 'Cao thủ & Đại năng', label: 'Kiếm Tôn áo trắng xanh' },
-  { id: 'v10_ct_nam_tre_2', cat: 'Cao thủ & Đại năng', label: 'Lôi Quân áo tím vàng' },
-  { id: 'v10_ct_nam_tre_3', cat: 'Cao thủ & Đại năng', label: 'Hỏa Đế áo đỏ vàng' },
-  { id: 'v10_ct_nam_tre_4', cat: 'Cao thủ & Đại năng', label: 'Băng Tôn tóc bạc' },
-  { id: 'v10_ct_nam_tre_5', cat: 'Cao thủ & Đại năng', label: 'Pháp Tôn đạo bào vàng xanh' },
-  { id: 'v10_ct_nam_tre_6', cat: 'Cao thủ & Đại năng', label: 'Đan Hoàng công tử' },
-  { id: 'v10_ct_nam_tre_7', cat: 'Cao thủ & Đại năng', label: 'Tinh Trận đế quân' },
-  { id: 'v10_ct_nam_tre_8', cat: 'Cao thủ & Đại năng', label: 'Ma Quân áo đen đỏ' },
-  { id: 'v10_ct_nam_tre_9', cat: 'Cao thủ & Đại năng', label: 'Kim Thân võ tôn' },
-  { id: 'v10_ct_nu_trung_1', cat: 'Cao thủ & Đại năng', label: 'Chính đạo nữ tông chủ' },
-  { id: 'v10_ct_nu_trung_2', cat: 'Cao thủ & Đại năng', label: 'Kiếm Đường nữ chủ' },
-  { id: 'v10_ct_nu_trung_3', cat: 'Cao thủ & Đại năng', label: 'Băng Cung nữ chủ' },
-  { id: 'v10_ct_nu_trung_4', cat: 'Cao thủ & Đại năng', label: 'Đan Các nữ trưởng lão' },
-  { id: 'v10_ct_nu_trung_5', cat: 'Cao thủ & Đại năng', label: 'Ma Cung nữ chủ' },
-  { id: 'v10_ct_nu_trung_6', cat: 'Cao thủ & Đại năng', label: 'Hợp Hoan thái thượng nữ' },
-  { id: 'v10_ct_nu_trung_7', cat: 'Cao thủ & Đại năng', label: 'Độc Cốc nữ cốc chủ' },
-  { id: 'v10_ct_nu_trung_8', cat: 'Cao thủ & Đại năng', label: 'Trận Tông nữ trưởng lão' },
-  { id: 'v10_ct_nu_trung_9', cat: 'Cao thủ & Đại năng', label: 'Tiên Thành nữ thành chủ' },
-  { id: 'v10_ct_nam_trung_1', cat: 'Cao thủ & Đại năng', label: 'Chính phái chưởng môn' },
-  { id: 'v10_ct_nam_trung_2', cat: 'Cao thủ & Đại năng', label: 'Kiếm Thánh trung niên' },
-  { id: 'v10_ct_nam_trung_3', cat: 'Cao thủ & Đại năng', label: 'Hỏa Đường đường chủ' },
-  { id: 'v10_ct_nam_trung_4', cat: 'Cao thủ & Đại năng', label: 'Lôi Tông tông chủ' },
-  { id: 'v10_ct_nam_trung_5', cat: 'Cao thủ & Đại năng', label: 'Ma Tông bá chủ' },
-  { id: 'v10_ct_nam_trung_6', cat: 'Cao thủ & Đại năng', label: 'Quỷ Vương trưởng lão' },
-  { id: 'v10_ct_nam_trung_7', cat: 'Cao thủ & Đại năng', label: 'Đan Tông tông chủ' },
-  { id: 'v10_ct_nam_trung_8', cat: 'Cao thủ & Đại năng', label: 'Kim Thân thể tôn' },
-  { id: 'v10_ct_nam_trung_9', cat: 'Cao thủ & Đại năng', label: 'Phật Tông cao tăng' },
-  { id: 'v10_laoto_nam_1', cat: 'Lão giả & Lão bà', label: 'Kiếm Tổ tóc bạc' },
-  { id: 'v10_laoto_nam_2', cat: 'Lão giả & Lão bà', label: 'Đạo Tổ tiên phong' },
-  { id: 'v10_laoto_nam_3', cat: 'Lão giả & Lão bà', label: 'Đan Tổ cổ quái' },
-  { id: 'v10_laoto_nam_4', cat: 'Lão giả & Lão bà', label: 'Trận Tổ tinh bào' },
-  { id: 'v10_laoto_nam_5', cat: 'Lão giả & Lão bà', label: 'Ma Tổ mắt đỏ' },
-  { id: 'v10_laoto_nam_6', cat: 'Lão giả & Lão bà', label: 'Quỷ Tổ âm u' },
-  { id: 'v10_laoto_nam_7', cat: 'Lão giả & Lão bà', label: 'Lôi Tổ mày trắng' },
-  { id: 'v10_laoto_nam_8', cat: 'Lão giả & Lão bà', label: 'Hỏa Tổ râu bạc' },
-  { id: 'v10_laoto_nam_9', cat: 'Lão giả & Lão bà', label: 'Thể Tổ cơ bắp' },
-  { id: 'v10_laoto_nu_1', cat: 'Lão giả & Lão bà', label: 'Tiên Bà hiền từ' },
-  { id: 'v10_laoto_nu_2', cat: 'Lão giả & Lão bà', label: 'Kiếm Bà sắc bén' },
-  { id: 'v10_laoto_nu_3', cat: 'Lão giả & Lão bà', label: 'Đan Bà trưởng lão' },
-  { id: 'v10_laoto_nu_4', cat: 'Lão giả & Lão bà', label: 'Băng Cung lão tổ' },
-  { id: 'v10_laoto_nu_5', cat: 'Lão giả & Lão bà', label: 'Ma Bà uy nghiêm' },
-  { id: 'v10_laoto_nu_6', cat: 'Lão giả & Lão bà', label: 'Độc Bà trâm rắn' },
-  { id: 'v10_laoto_nu_7', cat: 'Lão giả & Lão bà', label: 'Hợp Hoan lão tổ' },
-  { id: 'v10_laoto_nu_8', cat: 'Lão giả & Lão bà', label: 'Trận Bà tinh bào' },
-  { id: 'v10_laoto_nu_9', cat: 'Lão giả & Lão bà', label: 'Lão thái quân tu tiên' },
-  { id: 'v10_tang_ni_1', cat: 'Tăng & Ni', label: 'Tiểu tăng trẻ' },
-  { id: 'v10_tang_ni_2', cat: 'Tăng & Ni', label: 'Võ tăng tràng hạt' },
-  { id: 'v10_tang_ni_3', cat: 'Tăng & Ni', label: 'Cao tăng cà sa vàng' },
-  { id: 'v10_tang_ni_4', cat: 'Tăng & Ni', label: 'Khổ hạnh tăng' },
-  { id: 'v10_tang_ni_5', cat: 'Tăng & Ni', label: 'Mật Tông tăng nhân' },
-  { id: 'v10_tang_ni_6', cat: 'Tăng & Ni', label: 'Ni cô trẻ áo xám' },
-  { id: 'v10_tang_ni_7', cat: 'Tăng & Ni', label: 'Ni cô trung niên' },
-  { id: 'v10_tang_ni_8', cat: 'Tăng & Ni', label: 'Lão sư thái' },
-  { id: 'v10_tang_ni_9', cat: 'Tăng & Ni', label: 'Phương trượng đắc đạo' },
-  { id: 'v10_yt_nu_a_1', cat: 'Yêu tộc', label: 'Cửu Vĩ Bạch Hồ nữ' },
-  { id: 'v10_yt_nu_a_2', cat: 'Yêu tộc', label: 'Thanh Hồ yêu nữ' },
-  { id: 'v10_yt_nu_a_3', cat: 'Yêu tộc', label: 'Hỏa Hồ quý nữ' },
-  { id: 'v10_yt_nu_a_4', cat: 'Yêu tộc', label: 'Linh Miêu thiếu nữ' },
-  { id: 'v10_yt_nu_a_5', cat: 'Yêu tộc', label: 'Tuyết Báo nữ chiến sĩ' },
-  { id: 'v10_yt_nu_a_6', cat: 'Yêu tộc', label: 'Ngọc Thỏ yêu nữ' },
-  { id: 'v10_yt_nu_a_7', cat: 'Yêu tộc', label: 'Linh Lộc tiên nữ' },
-  { id: 'v10_yt_nu_a_8', cat: 'Yêu tộc', label: 'Bạch Hổ nữ tướng' },
-  { id: 'v10_yt_nu_a_9', cat: 'Yêu tộc', label: 'Ngân Lang nữ chiến sĩ' },
-  { id: 'v10_yt_nu_b_1', cat: 'Yêu tộc', label: 'Thanh Xà yêu nữ' },
-  { id: 'v10_yt_nu_b_2', cat: 'Yêu tộc', label: 'Bạch Xà tiên tử' },
-  { id: 'v10_yt_nu_b_3', cat: 'Yêu tộc', label: 'Giao Nhân hải tộc nữ' },
-  { id: 'v10_yt_nu_b_4', cat: 'Yêu tộc', label: 'Long Tộc công chúa' },
-  { id: 'v10_yt_nu_b_5', cat: 'Yêu tộc', label: 'Khổng Tước yêu nữ' },
-  { id: 'v10_yt_nu_b_6', cat: 'Yêu tộc', label: 'Bạch Hạc tiên nữ' },
-  { id: 'v10_yt_nu_b_7', cat: 'Yêu tộc', label: 'Phượng Hoàng yêu hậu' },
-  { id: 'v10_yt_nu_b_8', cat: 'Yêu tộc', label: 'Linh Điệp thiếu nữ' },
-  { id: 'v10_yt_nu_b_9', cat: 'Yêu tộc', label: 'Chu Tước nữ tướng' },
-  { id: 'v10_yt_nam_a_1', cat: 'Yêu tộc', label: 'Ngân Lang thanh niên' },
-  { id: 'v10_yt_nam_a_2', cat: 'Yêu tộc', label: 'Hắc Lang thủ lĩnh' },
-  { id: 'v10_yt_nam_a_3', cat: 'Yêu tộc', label: 'Bạch Hổ nam tướng' },
-  { id: 'v10_yt_nam_a_4', cat: 'Yêu tộc', label: 'Hắc Hùng yêu tướng' },
-  { id: 'v10_yt_nam_a_5', cat: 'Yêu tộc', label: 'Thông Tý Viên hầu' },
-  { id: 'v10_yt_nam_a_6', cat: 'Yêu tộc', label: 'Ngưu Ma chiến sĩ' },
-  { id: 'v10_yt_nam_a_7', cat: 'Yêu tộc', label: 'Hắc Báo thích khách' },
-  { id: 'v10_yt_nam_a_8', cat: 'Yêu tộc', label: 'Kim Sư Yêu Vương' },
-  { id: 'v10_yt_nam_a_9', cat: 'Yêu tộc', label: 'Xích Hồ công tử' },
-  { id: 'v10_yt_nam_b_1', cat: 'Yêu tộc', label: 'Thanh Long công tử' },
-  { id: 'v10_yt_nam_b_2', cat: 'Yêu tộc', label: 'Giao Vương hải tộc' },
-  { id: 'v10_yt_nam_b_3', cat: 'Yêu tộc', label: 'Xích Xà yêu nam' },
-  { id: 'v10_yt_nam_b_4', cat: 'Yêu tộc', label: 'Thanh Xà công tử' },
-  { id: 'v10_yt_nam_b_5', cat: 'Yêu tộc', label: 'Kim Bằng chiến tướng' },
-  { id: 'v10_yt_nam_b_6', cat: 'Yêu tộc', label: 'Bạch Hạc công tử' },
-  { id: 'v10_yt_nam_b_7', cat: 'Yêu tộc', label: 'Hắc Ưng yêu tướng' },
-  { id: 'v10_yt_nam_b_8', cat: 'Yêu tộc', label: 'Thiên Hồ công tử' },
-  { id: 'v10_yt_nam_b_9', cat: 'Yêu tộc', label: 'Kim Ô hỏa tướng' },
-  { id: 'v10_yt_tl_1', cat: 'Yêu tộc', label: 'Tiểu Bạch Hồ nữ' },
-  { id: 'v10_yt_tl_2', cat: 'Yêu tộc', label: 'Tiểu Miêu yêu nữ' },
-  { id: 'v10_yt_tl_3', cat: 'Yêu tộc', label: 'Tiểu Linh Lộc nữ' },
-  { id: 'v10_yt_tl_4', cat: 'Yêu tộc', label: 'Tiểu Lang yêu nam' },
-  { id: 'v10_yt_tl_5', cat: 'Yêu tộc', label: 'Tiểu Hổ yêu nam' },
-  { id: 'v10_yt_tl_6', cat: 'Yêu tộc', label: 'Tiểu Long đồng tử' },
-  { id: 'v10_yt_tl_7', cat: 'Yêu tộc', label: 'Quy Tộc lão tổ' },
-  { id: 'v10_yt_tl_8', cat: 'Yêu tộc', label: 'Bạch Hồ lão tổ' },
-  { id: 'v10_yt_tl_9', cat: 'Yêu tộc', label: 'Long Vương lão tổ' },
-  { id: 'v10_ma_quy_1', cat: 'Hợp Hoan & Ma nữ', label: 'Huyết Ma công tử' },
-  { id: 'v10_ma_quy_2', cat: 'Nam trung niên', label: 'Bạch Cốt ma tu' },
-  { id: 'v10_ma_quy_3', cat: 'Hợp Hoan & Ma nữ', label: 'U Minh quỷ nữ' },
-  { id: 'v10_ma_quy_4', cat: 'Nam trung niên', label: 'Thi Quỷ đạo nhân' },
-  { id: 'v10_ma_quy_5', cat: 'Hợp Hoan & Ma nữ', label: 'Độc Chu ma nữ' },
-  { id: 'v10_ma_quy_6', cat: 'Nam trẻ', label: 'Ma Tông thiếu chủ' },
-  { id: 'v10_ma_quy_7', cat: 'Hợp Hoan & Ma nữ', label: 'Huyết Sát nữ tu' },
-  { id: 'v10_ma_quy_8', cat: 'Nam trung niên', label: 'Quỷ Miện trưởng lão' },
-  { id: 'v10_ma_quy_9', cat: 'Hợp Hoan & Ma nữ', label: 'Hắc Bào ma nữ trưởng lão' },
-  { id: 'v10_hh_dl_1', cat: 'Hợp Hoan & Ma nữ', label: 'Đạo lữ hoa đào' },
-  { id: 'v10_hh_dl_2', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan liên hoa ấn' },
-  { id: 'v10_hh_dl_3', cat: 'Nữ trẻ', label: 'Thanh y đạo lữ' },
-  { id: 'v10_hh_dl_4', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan vũ cơ san hô' },
-  { id: 'v10_hh_dl_5', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan tử y trưởng lão' },
-  { id: 'v10_hh_dl_6', cat: 'Nữ trẻ', label: 'Tử lụa đạo lữ' },
-  { id: 'v10_hh_dl_7', cat: 'Nam trẻ', label: 'Hợp Hoan công tử áo hồng' },
-  { id: 'v10_hh_dl_8', cat: 'Nam trẻ', label: 'Thanh y đạo lữ nam' },
-  { id: 'v10_hh_dl_9', cat: 'Nam trẻ', label: 'Hợp Hoan công tử áo tím' },
-  // 13. Bộ mở rộng v12.0.0 — 36 Mỹ nhân Yêu tộc, Hợp Hoan & Đạo lữ quyến rũ cổ phong
-  { id: 'v10_yt_sexy_a_1', cat: 'Yêu tộc', label: 'Cửu Vĩ Hồ yêu hậu cung trang' },
-  { id: 'v10_yt_sexy_a_2', cat: 'Yêu tộc', label: 'Hỏa Hồ mị nữ trễ vai' },
-  { id: 'v10_yt_sexy_a_3', cat: 'Yêu tộc', label: 'Tuyết Báo nữ tướng cổ lông' },
-  { id: 'v10_yt_sexy_a_4', cat: 'Yêu tộc', label: 'Linh Miêu mị nữ lục y' },
-  { id: 'v10_yt_sexy_a_5', cat: 'Yêu tộc', label: 'Ngân Lang nữ vương tử y' },
-  { id: 'v10_yt_sexy_a_6', cat: 'Yêu tộc', label: 'Ngọc Thỏ tiên tử lụa hồng' },
-  { id: 'v10_yt_sexy_a_7', cat: 'Yêu tộc', label: 'Bạch Hổ yêu hậu kim bào' },
-  { id: 'v10_yt_sexy_a_8', cat: 'Yêu tộc', label: 'Linh Lộc mỹ nhân trễ vai' },
-  { id: 'v10_yt_sexy_a_9', cat: 'Yêu tộc', label: 'Hồ Ly Tây Vực trâm vàng' },
-  { id: 'v10_yt_sexy_b_1', cat: 'Yêu tộc', label: 'Thanh Xà mị nữ ngọc lục' },
-  { id: 'v10_yt_sexy_b_2', cat: 'Yêu tộc', label: 'Bạch Xà tiên tử trễ vai' },
-  { id: 'v10_yt_sexy_b_3', cat: 'Yêu tộc', label: 'Giao Nhân hải hậu trân châu' },
-  { id: 'v10_yt_sexy_b_4', cat: 'Yêu tộc', label: 'Long Nữ công chúa lam kim' },
-  { id: 'v10_yt_sexy_b_5', cat: 'Yêu tộc', label: 'Khổng Tước yêu cơ lục kim' },
-  { id: 'v10_yt_sexy_b_6', cat: 'Yêu tộc', label: 'Phượng Hoàng nữ đế hồng bào' },
-  { id: 'v10_yt_sexy_b_7', cat: 'Yêu tộc', label: 'Chu Tước mỹ nhân đỏ rực' },
-  { id: 'v10_yt_sexy_b_8', cat: 'Yêu tộc', label: 'Linh Điệp tiên tử tử hồng' },
-  { id: 'v10_yt_sexy_b_9', cat: 'Yêu tộc', label: 'Bạch Hạc tiên tử cung trang' },
-  { id: 'v10_hh_sexy_1', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan thánh nữ đỏ vàng' },
-  { id: 'v10_hh_sexy_2', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan tử lụa trâm bạc' },
-  { id: 'v10_hh_sexy_3', cat: 'Hợp Hoan & Ma nữ', label: 'Huyết Ma nữ tôn hắc hồng' },
-  { id: 'v10_hh_sexy_4', cat: 'Hợp Hoan & Ma nữ', label: 'Độc Phi phỉ thúy' },
-  { id: 'v10_hh_sexy_5', cat: 'Hợp Hoan & Ma nữ', label: 'Mỹ nhân Tây Vực hồng y' },
-  { id: 'v10_hh_sexy_6', cat: 'Hợp Hoan & Ma nữ', label: 'Đào Hoa thánh nữ sa hồng' },
-  { id: 'v10_hh_sexy_7', cat: 'Hợp Hoan & Ma nữ', label: 'Hợp Hoan trưởng lão phượng quan' },
-  { id: 'v10_hh_sexy_8', cat: 'Hợp Hoan & Ma nữ', label: 'U Minh quỷ mị tử y' },
-  { id: 'v10_hh_sexy_9', cat: 'Hợp Hoan & Ma nữ', label: 'Vũ cơ san hô kim tuyến' },
-  { id: 'v10_dl_sexy_1', cat: 'Nữ trẻ', label: 'Đạo lữ cung trang đào hồng' },
-  { id: 'v10_dl_sexy_2', cat: 'Cao thủ & Đại năng', label: 'Băng Cung tiên tử cổ lông' },
-  { id: 'v10_dl_sexy_3', cat: 'Cao thủ & Đại năng', label: 'Kiếm Tiên mỹ nhân bạch lam' },
-  { id: 'v10_dl_sexy_4', cat: 'Nữ trung niên', label: 'Đan Các quý phụ lục kim' },
-  { id: 'v10_dl_sexy_5', cat: 'Nữ trẻ', label: 'Thiên Cầm mỹ nhân tử y' },
-  { id: 'v10_dl_sexy_6', cat: 'Nữ trung niên', label: 'Tiên Thành nữ chủ phượng bào' },
-  { id: 'v10_dl_sexy_7', cat: 'Nữ trung niên', label: 'Phú thương phu nhân kim y' },
-  { id: 'v10_dl_sexy_8', cat: 'Cao thủ & Đại năng', label: 'Nguyệt Bạch tiên tử' },
-  { id: 'v10_dl_sexy_9', cat: 'Nữ trung niên', label: 'Thanh Y nữ tông chủ' },
-];
-
-// === PHÂN NHÓM POOL CHUẨN THEO GIỚI TÍNH, ĐỘ TUỔI, TU VI, HỆ TU, PHÀM NHÂN & CHỦNG TỘC ===
-
-const NU_TRUNG_ALL = [
-  'v10_dl_sexy_4', 'v10_dl_sexy_6', 'v10_dl_sexy_7', 'v10_dl_sexy_9', 'v10_ct_nu_trung_1', 'v10_ct_nu_trung_2', 'v10_ct_nu_trung_3', 'v10_ct_nu_trung_5', 'v10_ct_nu_trung_6', 'v10_ct_nu_trung_7', 'v10_ct_nu_trung_8', 'v10_ct_nu_trung_9',
-  'ct_bang_hoang_nu', 'v8_thuong_nu_trung', 'v8_quy_phu_nu', 'df_hh_3', 'df_hh_4', 'df_hh_7', 'df_hh_8', 'df_lao_4', 'df_lao_8',
-  'nt2_1', 'nt2_2', 'nt2_3', 'nt2_4', 'nt2_5', 'nt2_6', 'nt2_7', 'nt2_8', 'nt2_9',
-  'nu_trung_1', 'nu_trung_2', 'nu_trung_g1', 'nu_trung_g2', 'nu_trung_g3',
-  'nu_trung_g4', 'nu_trung_g6', 'nu_trung_g7', 'nu_trung_g8', 'nu_trung_g9',
-];
-
-const HH_NU_YOUNG = [
-  'v10_hh_sexy_1', 'v10_hh_sexy_2', 'v10_hh_sexy_4', 'v10_hh_sexy_5', 'v10_hh_sexy_6', 'v10_hh_sexy_8', 'v10_hh_sexy_9', 'v10_hh_dl_1', 'v10_hh_dl_2', 'v10_hh_dl_4', 'v10_hh_dl_6',
-  'v8_hh_tayvuc_nu', 'ct_doc_phi_nu', 'df_hh_1', 'df_hh_2', 'df_hh_5', 'df_hh_6', 'df_hh_9', 'df_nu_5',
-  'hh2_nu_1', 'hh2_nu_2', 'hh2_nu_3', 'hh2_nu_4', 'hh2_nu_5', 'hh2_nu_6', 'hh2_nu_7', 'hh2_nu_8', 'hh2_nu_9',
-  'hop_hoan_nu_1', 'hh_nu_g1', 'hh_nu_g4', 'hh_nu_g5', 'hh_nu_g6', 'hh_nu_g9', 'hh_ma_g3',
-];
-
-const HH_NU_MATURE = [
-  'v10_hh_sexy_7', 'v10_hh_sexy_3', 'v10_hh_sexy_4', 'v10_ct_nu_trung_6', 'v10_hh_dl_5',
-  'v8_hh_truonglao_nu', 'ct_huyet_ma_nu', 'df_hh_1', 'df_hh_2', 'df_hh_4', 'df_hh_6', 'df_hh_8',
-  'hh2_nu_1', 'hh2_nu_3', 'hh2_nu_7', 'hh2_nu_9', 'hop_hoan_nu_2', 'hh_nu_g2', 'hh_nu_g8', 'hh_quy_g7', 'nt2_3', 'nt2_1',
-];
-
-// Tu sĩ nữ cấp thấp (Luyện Khí / Trúc Cơ / Tán tu — giản dị, không trộn cao thủ đại năng)
-const NU_TRE_LOW = [
-  'v10_tantu_nu_1', 'v10_tantu_nu_2', 'v10_tantu_nu_3', 'v10_tantu_nu_4', 'v10_tantu_nu_5', 'v10_tantu_nu_6', 'v10_tantu_nu_7', 'v10_tantu_nu_8', 'v10_tantu_nu_9',
-  'v10_he_nu_1', 'v10_he_nu_2', 'v10_he_nu_3', 'v10_he_nu_4', 'v10_he_nu_5', 'v10_he_nu_6', 'v10_he_nu_7', 'v10_he_nu_8', 'v10_he_nu_9',
-  'v8_dao_co_ngan_nu', 'df_nu_2', 'df_nu_3', 'df_nu_4', 'df_nu_6',
-  'nu_tre_1', 'nu_kiem_g1', 'nu_kiem_g2', 'nu2_8', 'nu_tre_2', 'nu_hoa_g1', 'nu2_1', 'nu2_2',
-  'nu_tre_3', 'nu2_3', 'nu_bang_g1', 'nu_loi_g1', 'nu_dao_g1', 'dan_nu_1', 'nu_dan_g1',
-  'nu2_6', 'nu2_9', 'nu_cam_g1', 'nu_tran_g1', 'ngu_thu_nu_1', 'ngulinh_nu_g4', 'amsat_nu_g8',
-];
-
-// Nữ cao thủ trú nhan (Kết Đan / Nguyên Anh / Hóa Thần / Luyện Hư+)
-const NU_TRE_HIGH = [
-  'v10_dl_sexy_1', 'v10_dl_sexy_2', 'v10_dl_sexy_3', 'v10_dl_sexy_5', 'v10_dl_sexy_8', 'v10_ct_nu_tre_1', 'v10_ct_nu_tre_2', 'v10_ct_nu_tre_3', 'v10_ct_nu_tre_4', 'v10_ct_nu_tre_5', 'v10_ct_nu_tre_6', 'v10_ct_nu_tre_7', 'v10_ct_nu_tre_8', 'v10_ct_nu_tre_9',
-  'ct_kiem_tien_nu', 'ct_bang_hoang_nu', 'tien_nu_g9', 'v10_hh_dl_3', 'v10_hh_dl_6', 'dao_lu_nu_1', 'nu2_5', 'nu2_7', 'df_nu_2', 'df_nu_5',
-];
-
-const NU_TRE_ALL = [...NU_TRE_LOW, ...NU_TRE_HIGH];
-
-// Tu sĩ nam cấp thấp (Luyện Khí / Trúc Cơ / Tán tu)
-const NAM_TRE_LOW = [
-  'v10_tantu_nam_1', 'v10_tantu_nam_2', 'v10_tantu_nam_3', 'v10_tantu_nam_4', 'v10_tantu_nam_5', 'v10_tantu_nam_6', 'v10_tantu_nam_7', 'v10_tantu_nam_8', 'v10_tantu_nam_9',
-  'v10_he_nam_1', 'v10_he_nam_2', 'v10_he_nam_3', 'v10_he_nam_4', 'v10_he_nam_5', 'v10_he_nam_6', 'v10_he_nam_7', 'v10_he_nam_8', 'v10_he_nam_9',
-  'df_nam_4', 'df_nam_5', 'df_nam_7', 'df_nam_9',
-  'nam_tre_1', 'nam_kiem_g1', 'nm2_6', 'nm2_8', 'nam_tre_2', 'nam_phap_g1', 'nm2_4',
-  'nm2_3', 'nam_tre_3', 'nam_the_g1', 'nm2_2', 'nam_hoa_g1', 'nam_dan_g1',
-  'nam_ngulinh_g1', 'ngulinh_nam_g5', 'am_sat_nam_1', 'nam_amsat_g1',
-];
-
-// Nam cao thủ trú nhan (Kết Đan / Nguyên Anh / Hóa Thần / Luyện Hư+)
-const NAM_TRE_HIGH = [
-  'v10_ct_nam_tre_1', 'v10_ct_nam_tre_2', 'v10_ct_nam_tre_3', 'v10_ct_nam_tre_4', 'v10_ct_nam_tre_6', 'v10_ct_nam_tre_7', 'v10_ct_nam_tre_8', 'v10_ct_nam_tre_9',
-  'ct_tran_de_nam', 'ct_cam_ma_nam', 'v10_hh_dl_7', 'v10_hh_dl_8', 'v10_hh_dl_9', 'nm2_1', 'nam_quy_g1', 'v10_ma_quy_1', 'v10_ma_quy_6',
-];
-
-const NAM_TRE_ALL = [...NAM_TRE_LOW, ...NAM_TRE_HIGH];
-
-const NAM_TRUNG_LOW = [
-  'df_nam_2', 'df_nam_3', 'df_nam_6', 'df_nam_8', 'df_lao_2', 'df_lao_7',
-  'nam_trung_2', 'nam_trung_g2', 'nam_vo_g3', 'nm2_5', 'nm2_7', 'nm2_9',
-  'nam_tho_g7', 'nam_dao_trung_g9', 'v8_kiem_mu_nam', 'v10_ma_quy_2', 'v10_ma_quy_4', 'v10_ma_quy_8',
-];
-
-const NAM_TRUNG_HIGH = [
-  'v10_ct_nam_trung_1', 'v10_ct_nam_trung_2', 'v10_ct_nam_trung_3', 'v10_ct_nam_trung_4', 'v10_ct_nam_trung_5', 'v10_ct_nam_trung_6', 'v10_ct_nam_trung_7', 'v10_ct_nam_trung_8', 'v10_ct_nam_trung_9',
-  'ct_the_tu_nam', 'ct_loi_de_nam', 'v8_tong_chu_nam', 'nam_trung_1', 'nam_trung_g1', 'nam_kiem_trung_g4', 'nam_quy_trung_g5', 'nam_quan_g6', 'nam_ma_trung_g8',
-];
-
-const NAM_TRUNG_ALL = [...NAM_TRUNG_HIGH, ...NAM_TRUNG_LOW];
-
-const NU_LAO_HIGH = [
-  'v10_laoto_nu_1', 'v10_laoto_nu_2', 'v10_laoto_nu_3', 'v10_laoto_nu_4', 'v10_laoto_nu_5', 'v10_laoto_nu_6', 'v10_laoto_nu_7', 'v10_laoto_nu_8', 'v10_laoto_nu_9',
-  'v10_ct_nu_trung_4', 'nu_lao_1', 'nu_lao_g5', 'nu_lao_g6', 'nu_quy_lao_g8', 'df_lao_4', 'df_lao_8',
-];
-
-const NAM_LAO_HIGH = [
-  'v10_laoto_nam_1', 'v10_laoto_nam_2', 'v10_laoto_nam_3', 'v10_laoto_nam_4', 'v10_laoto_nam_5', 'v10_laoto_nam_6', 'v10_laoto_nam_7', 'v10_laoto_nam_8', 'v10_laoto_nam_9',
-  'v10_ct_nam_tre_5', 'ct_dan_ton_lao', 'nam_lao_1', 'nam_lao_2', 'nam_lao_g1', 'nam_lao_g2', 'nam_kiem_lao_g3', 'df_lao_6', 'df_lao_9',
-];
-
-const POOLS = {
-  yeu_toc: {
-    tre: {
-      nu: ['v10_yt_tl_1', 'v10_yt_tl_2', 'v10_yt_tl_3'],
-      nam: ['v10_yt_tl_4', 'v10_yt_tl_5', 'v10_yt_tl_6', 'yt_kim_o_tre'],
-    },
-    lao: {
-      nu: ['yt_yeu_vuong_nu_1', 'yt_ho_nu_2', 'v10_yt_nu_b_7'],
-      nam: ['v10_yt_tl_7', 'v10_yt_tl_8', 'v10_yt_tl_9', 'yt_quy_lao_1', 'yt_huyen_xa_lao', 'yt_thanh_khau_lao'],
-    },
-    nu_all: [
-      'v10_yt_sexy_a_1', 'v10_yt_sexy_a_2', 'v10_yt_sexy_a_3', 'v10_yt_sexy_a_4', 'v10_yt_sexy_a_5', 'v10_yt_sexy_a_6', 'v10_yt_sexy_a_7', 'v10_yt_sexy_a_8', 'v10_yt_sexy_a_9', 'v10_yt_sexy_b_1', 'v10_yt_sexy_b_2', 'v10_yt_sexy_b_3', 'v10_yt_sexy_b_4', 'v10_yt_sexy_b_5', 'v10_yt_sexy_b_6', 'v10_yt_sexy_b_7', 'v10_yt_sexy_b_8', 'v10_yt_sexy_b_9',
-      'yt_ho_nu_1', 'yt_ho_nu_2', 'yt_lang_nu_1', 'yt_xa_nu_1', 'yt_dieu_nu_1', 'yt_giao_nu_1', 'yt_mieu_nu_1', 'yt_loc_nu_1', 'yt_yeu_vuong_nu_1',
-      'yt_bach_ho_nu', 'yt_cuu_vi_nu', 'yt_linh_loc_nu', 'yt_giao_long_nu',
-      'v10_yt_nu_a_1', 'v10_yt_nu_a_2', 'v10_yt_nu_a_3', 'v10_yt_nu_a_4', 'v10_yt_nu_a_5', 'v10_yt_nu_a_6', 'v10_yt_nu_a_7', 'v10_yt_nu_a_8', 'v10_yt_nu_a_9',
-      'v10_yt_nu_b_1', 'v10_yt_nu_b_2', 'v10_yt_nu_b_3', 'v10_yt_nu_b_4', 'v10_yt_nu_b_5', 'v10_yt_nu_b_6', 'v10_yt_nu_b_7', 'v10_yt_nu_b_8', 'v10_yt_nu_b_9',
-    ],
-    nam_all: [
-      'yt_lang_nam_1', 'yt_lang_vuong_1', 'yt_ho_nam_1', 'yt_xa_nam_1', 'yt_giao_nam_1', 'yt_ho_tuong_1', 'yt_dieu_nam_1', 'yt_quy_lao_1', 'yt_yeu_vuong_nam_1',
-      'yt_kim_bang_nam', 'yt_huyen_xa_lao', 'yt_hac_bao_nam', 'yt_thanh_khau_lao', 'yt_kim_o_tre',
-      'v10_yt_nam_a_1', 'v10_yt_nam_a_2', 'v10_yt_nam_a_3', 'v10_yt_nam_a_4', 'v10_yt_nam_a_5', 'v10_yt_nam_a_6', 'v10_yt_nam_a_7', 'v10_yt_nam_a_8', 'v10_yt_nam_a_9',
-      'v10_yt_nam_b_1', 'v10_yt_nam_b_2', 'v10_yt_nam_b_3', 'v10_yt_nam_b_4', 'v10_yt_nam_b_5', 'v10_yt_nam_b_6', 'v10_yt_nam_b_7', 'v10_yt_nam_b_8', 'v10_yt_nam_b_9',
-    ],
-  },
-  tre_con: {
-    pham: {
-      nu: [
-        'v10_tre_pham_nu_1', 'v10_tre_pham_nu_2', 'v10_tre_pham_nu_3', 'v10_tre_pham_nu_4', 'v10_tre_pham_nu_5',
-        'v10_tre_pham_nu_6', 'v10_tre_pham_nu_7', 'v10_tre_pham_nu_8', 'v10_tre_pham_nu_9',
-        'tre_con_nu_1', 'tre_nu_g7', 'df_nu_1', 'df_nu_7', 'df_nu_9', 'nu2_4',
-      ],
-      nam: [
-        'v10_tre_pham_nam_1', 'v10_tre_pham_nam_2', 'v10_tre_pham_nam_3', 'v10_tre_pham_nam_4', 'v10_tre_pham_nam_5',
-        'v10_tre_pham_nam_6', 'v10_tre_pham_nam_7', 'v10_tre_pham_nam_8', 'v10_tre_pham_nam_9',
-        'tre_con_nam_1', 'tre_nam_g2',
-      ],
-    },
-    tu: {
-      nu: [
-        'v10_tre_tu_nu_1', 'v10_tre_tu_nu_2', 'v10_tre_tu_nu_3', 'v10_tre_tu_nu_4', 'v10_tre_tu_nu_5',
-        'v10_tre_tu_nu_6', 'v10_tre_tu_nu_7', 'v10_tre_tu_nu_8', 'v10_tre_tu_nu_9',
-        'v8_duoc_dong_nu', 'tre_nu_g6', 'tre_nu_g8', 'tre_nu_g9',
-      ],
-      nam: [
-        'v10_tre_tu_nam_1', 'v10_tre_tu_nam_2', 'v10_tre_tu_nam_3', 'v10_tre_tu_nam_4', 'v10_tre_tu_nam_5',
-        'v10_tre_tu_nam_6', 'v10_tre_tu_nam_7', 'v10_tre_tu_nam_8', 'v10_tre_tu_nam_9',
-        'tre_nam_g1', 'tre_nam_g3', 'tre_nam_g4', 'tre_nam_g5',
-      ],
-    },
-    nu: [
-      'v10_tre_pham_nu_1', 'v10_tre_pham_nu_2', 'v10_tre_pham_nu_3', 'v10_tre_pham_nu_4', 'v10_tre_pham_nu_5',
-      'v10_tre_pham_nu_6', 'v10_tre_pham_nu_7', 'v10_tre_pham_nu_8', 'v10_tre_pham_nu_9',
-      'v10_tre_tu_nu_1', 'v10_tre_tu_nu_2', 'v10_tre_tu_nu_3', 'v10_tre_tu_nu_4', 'v10_tre_tu_nu_5',
-      'v10_tre_tu_nu_6', 'v10_tre_tu_nu_7', 'v10_tre_tu_nu_8', 'v10_tre_tu_nu_9',
-      'v8_duoc_dong_nu', 'tre_con_nu_1', 'tre_nu_g6', 'tre_nu_g7', 'tre_nu_g8', 'tre_nu_g9',
-    ],
-    nam: [
-      'v10_tre_pham_nam_1', 'v10_tre_pham_nam_2', 'v10_tre_pham_nam_3', 'v10_tre_pham_nam_4', 'v10_tre_pham_nam_5',
-      'v10_tre_pham_nam_6', 'v10_tre_pham_nam_7', 'v10_tre_pham_nam_8', 'v10_tre_pham_nam_9',
-      'v10_tre_tu_nam_1', 'v10_tre_tu_nam_2', 'v10_tre_tu_nam_3', 'v10_tre_tu_nam_4', 'v10_tre_tu_nam_5',
-      'v10_tre_tu_nam_6', 'v10_tre_tu_nam_7', 'v10_tre_tu_nam_8', 'v10_tre_tu_nam_9',
-      'tre_con_nam_1', 'tre_nam_g1', 'tre_nam_g2', 'tre_nam_g3', 'tre_nam_g4', 'tre_nam_g5',
-    ],
-  },
-  dao_lu: {
-    nu: [
-      'v10_dl_sexy_1', 'v10_dl_sexy_2', 'v10_dl_sexy_5', 'v10_dl_sexy_8', 'v10_hh_sexy_1', 'v10_hh_sexy_6', 'v10_hh_dl_1', 'v10_hh_dl_2', 'v10_hh_dl_3', 'v10_hh_dl_4', 'v10_hh_dl_6',
-      'dao_lu_nu_1', 'tien_nu_g9', 'hh2_nu_2', 'hh2_nu_5', 'hh2_nu_8', 'hh_nu_g1', 'hh_nu_g5', 'nu2_7', 'nu_bang_g1', 'nu_cam_g1',
-    ],
-    nam: [
-      'v10_hh_dl_7', 'v10_hh_dl_8', 'v10_hh_dl_9',
-      'nam_tre_1', 'nm2_1', 'nam_tre_2', 'nm2_4', 'nam_phap_g1', 'nam_quy_g1', 'nam_kiem_g1',
-    ],
-  },
-  su_phu: {
-    nu: {
-      tre: ['v10_ct_nu_tre_1', 'v10_ct_nu_tre_5', 'v10_ct_nu_tre_9', 'nt2_1', 'nt2_5', 'nu_trung_1', 'tien_nu_g9', 'nu2_5', 'nu2_9'],
-      trung: NU_TRUNG_ALL,
-      lao: NU_LAO_HIGH,
-    },
-    nam: {
-      tre: ['v10_ct_nam_tre_1', 'v10_ct_nam_tre_6', 'nam_trung_1', 'nam_kiem_trung_g4', 'nm2_9', 'nam_dao_trung_g9'],
-      trung: NAM_TRUNG_HIGH,
-      lao: NAM_LAO_HIGH,
-    },
-  },
-  pham: {
-    nu: {
-      tre: [
-        'v10_pham_nu_tre_2', 'v10_pham_nu_tre_3', 'v10_pham_nu_tre_4', 'v10_pham_nu_tre_6', 'v10_pham_nu_tre_7', 'v10_pham_nu_tre_8', 'v10_pham_nu_tre_9',
-      ],
-      trung: [
-        'v10_pham_nu_trung_1', 'v10_pham_nu_trung_2', 'v10_pham_nu_trung_3', 'v10_pham_nu_trung_4', 'v10_pham_nu_trung_5',
-        'v10_pham_nu_trung_6', 'v10_pham_nu_trung_7', 'v10_pham_nu_trung_8', 'v10_pham_nu_trung_9',
-        'v10_pham_nu_tre_1', 'v10_pham_nu_tre_5', 'df_hh_3', 'df_hh_7', 'nu_trung_g2', 'nu_trung_g7',
-      ],
-      lao: [
-        'v10_pham_nu_lao_1', 'v10_pham_nu_lao_2', 'v10_pham_nu_lao_3', 'v10_pham_nu_lao_4', 'v10_pham_nu_lao_5',
-        'v10_pham_nu_lao_6', 'v10_pham_nu_lao_7', 'v10_pham_nu_lao_8', 'v10_pham_nu_lao_9',
-        'nu_pham_lao_g7', 'df_lao_5',
-      ],
-    },
-    nam: {
-      tre: [
-        'v10_pham_nam_tre_3', 'v10_pham_nam_tre_4', 'v10_pham_nam_tre_5', 'v10_pham_nam_tre_6', 'v10_pham_nam_tre_7', 'v10_pham_nam_tre_9',
-        'df_nam_9', 'df_nam_1', 'nm2_2',
-      ],
-      trung: [
-        'v10_pham_nam_trung_1', 'v10_pham_nam_trung_2', 'v10_pham_nam_trung_3', 'v10_pham_nam_trung_4', 'v10_pham_nam_trung_5',
-        'v10_pham_nam_trung_6', 'v10_pham_nam_trung_7', 'v10_pham_nam_trung_8', 'v10_pham_nam_trung_9',
-        'v10_pham_nam_tre_1', 'v10_pham_nam_tre_2', 'v10_pham_nam_tre_8', 'nam_trung_2', 'nam_trung_g2', 'nam_tho_g7', 'df_lao_7',
-      ],
-      lao: [
-        'v10_pham_nam_lao_1', 'v10_pham_nam_lao_2', 'v10_pham_nam_lao_3', 'v10_pham_nam_lao_4', 'v10_pham_nam_lao_5',
-        'v10_pham_nam_lao_6', 'v10_pham_nam_lao_7', 'v10_pham_nam_lao_8', 'v10_pham_nam_lao_9',
-        'df_lao_1', 'df_lao_3', 'nam_thuong_lao_g4', 'v8_an_may_lao',
-      ],
-    },
-  },
-  chung: {
-    nu: {
-      tre_low: NU_TRE_LOW,
-      tre_high: NU_TRE_HIGH,
-      tre: NU_TRE_ALL,
-      trung: NU_TRUNG_ALL,
-      lao: NU_LAO_HIGH,
-    },
-    nam: {
-      tre_low: NAM_TRE_LOW,
-      tre_high: NAM_TRE_HIGH,
-      tre: NAM_TRE_ALL,
-      trung_low: NAM_TRUNG_LOW,
-      trung_high: NAM_TRUNG_HIGH,
-      trung: NAM_TRUNG_ALL,
-      lao: NAM_LAO_HIGH,
-    },
-  },
-};
-
-function stripVi(s) {
-  return String(s || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase();
-}
-
-function hashStr(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function collectSegments(node, out) {
-  if (!node) return;
-  if (node.nodeType === 3) {
-    const t = String(node.nodeValue || '').replace(/\s+/g, ' ').trim();
-    if (t) out.push(t);
-    return;
-  }
-  if (node.nodeType === 1) {
-    if (node.tagName === 'IMG' || node.tagName === 'SCRIPT' || node.tagName === 'STYLE') return;
-    const kids = node.childNodes || node.children || [];
-    if (kids.length > 0) {
-      for (let i = 0; i < kids.length; i++) collectSegments(kids[i], out);
-    } else {
-      const t = String(node.textContent || '').replace(/\s+/g, ' ').trim();
-      if (t) out.push(t);
-    }
-  }
-}
-
-function readCardContext(img) {
-  let el = img?.parentElement;
-  let best = '';
-  for (let depth = 0; depth < 6 && el; depth++) {
-    if (typeof el.querySelectorAll === 'function') {
-      const imgCount = el.querySelectorAll('img').length;
-      if (imgCount > 1) break;
-    }
-    const segs = [];
-    collectSegments(el, segs);
-    const joined = segs.join('\n').trim();
-    if (joined.length >= 2 && joined.length <= 1600) {
-      best = joined;
-      const tag = String(el.tagName || '').toUpperCase();
-      const role = typeof el.getAttribute === 'function' ? String(el.getAttribute('role') || '').toLowerCase() : '';
-      // Dừng ngay tại nút bấm / thẻ clickable (vd: nút "[img] An Huệ Chủ tiệm tạp hóa" hoặc "[img] Tiệm tạp hóa")
-      // để không leo ra khung tiêu đề cửa tiệm bên ngoài làm đọc nhầm tên tiệm/tên thành!
-      if (tag === 'BUTTON' || tag === 'A' || tag === 'LI' || role === 'button') break;
-      if ((joined.includes('·') || joined.includes(':')) && segs.length >= 3 && /tuoi\s*:|canh gioi/i.test(stripVi(joined)) && /tuoi\s*:/i.test(stripVi(joined))) break;
-    } else if (joined.length > 1600) {
-      break;
-    }
-    el = el.parentElement;
-  }
-  return best;
-}
-
-function extractNpcName(contextText, npcMap) {
-  if (!contextText) return '';
-  const lines = String(contextText)
-    .split(/\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (lines.length === 0) return '';
-
-  const full = lines.join(' ');
-  const titleMatch = full.match(/(?:Hoàng đế|Quốc chủ|Thành chủ|Trấn trưởng|Thôn trưởng|Lý trưởng|Tông chủ|Trưởng lão|Chưởng môn|Cung chủ|Đảo chủ|Động chủ|Các chủ|Đường chủ|Gia chủ|Yêu vương|Yêu hậu|Hộ tộc|Tộc trưởng|Phương trượng|Sư phụ|Đạo lữ|Chưởng quỹ|Chủ tiệm|Chủ quán|Lão tổ)\s*:\s*([^·|\n]{2,28})/i);
-  if (titleMatch) return stripVi(titleMatch[1].trim());
-
-  // Nếu dòng đầu có dạng "Chức danh: Tên" (không phải nhãn hệ thống như Cảnh giới / Tuổi / Chỗ ở)
-  const firstLine = lines[0];
-  const colonIdx = firstLine.indexOf(':');
-  if (colonIdx > 0 && colonIdx < 24) {
-    const left = stripVi(firstLine.slice(0, colonIdx).trim());
-    const right = firstLine.slice(colonIdx + 1).split(/[·|]/)[0].replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').trim();
-    if (right.length >= 2 && right.length <= 28 && !/^(canh gioi|tuoi|gioi tinh|cho o|su mon|hao cam|mang theo|tin gan nhat)$/.test(left)) {
-      return stripVi(right);
-    }
-  }
-
-  const ROLE_SUFFIX_RE = /\s+(?:chu tiem tap hoa|chu khach diem|chu tra lau|chu tuu lau|chu tiem thuoc|chu tiem ren|chu cam do|chu sap|chu quan|chu tiem|chuong quy|thuong nhan|lu khach|tre con|thieu nien|nong dan|ngu dan|tho ren|lang trung|dai phu|dao lu|su phu|su huynh|su ty|su de|su muoi|de tu|truong lao|tong chu|thanh chu|ly truong|quan binh|ho ve|thi ve|khach qua lai)\b.*$/i;
-  const HEADER_NOISE_RE = /^(?:tiem tap hoa|khach diem|tra lau|tuu lau|tiem thuoc|tiem ren|cam do|sap cang thi|dau gia hanh|thuong hoi|phan hoi|kho quang|khach la|nguoi la|mua|ban|dat hang|do hoi|xem|dong|giao tiep|doi dau)$|\b(?:thanh|thon|tran|tap|cang|coc|son|dao|dong|cac|tong|gia trang)$/;
-
-  let fallbackHeader = '';
-  for (const line of lines) {
-    const rawChunk = line.split(/[·|]/)[0].replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').trim();
-    if (rawChunk.length < 2) continue;
-    const keyFull = stripVi(rawChunk);
-    if (npcMap && npcMap.has(keyFull)) return keyFull;
-    // Cắt hậu tố vai trò dính cùng dòng không có dấu ngăn cách (vd: "Bá Lam Chủ tiệm tạp hóa" -> "ba lam")
-    const stripped = keyFull.replace(ROLE_SUFFIX_RE, '').trim();
-    if (stripped.length >= 2 && npcMap && npcMap.has(stripped)) return stripped;
-    if (npcMap && stripped.includes(' ')) {
-      const words = stripped.split(/\s+/);
-      for (let len = Math.min(4, words.length - 1); len >= 2; len--) {
-        const cand = words.slice(0, len).join(' ');
-        if (npcMap.has(cand)) return cand;
-      }
-    }
-    if (HEADER_NOISE_RE.test(stripped)) {
-      if (!fallbackHeader && stripped.length <= 28) fallbackHeader = stripped;
-      continue;
-    }
-    if (stripped.length >= 2 && stripped.length <= 28) return stripped;
-    if (rawChunk.length <= 28) return keyFull;
-  }
-  return fallbackHeader;
-  return '';
-}
-
-function sanitizeNpcContext(ctxText) {
-  if (!ctxText) return '';
-  const lines = String(ctxText).split(/\n+/).map((s) => s.trim()).filter(Boolean);
-  const kept = [];
-  let skipNextValue = false;
-  const kvNoisyLabels = /^(hao cam|moc ke|gap|gap lan dau|tin gan nhat|cho o|chi duong|bien nien|so thich|can cot|su mon|mang theo|tat|luc gap nam|theo tin nam)\b/;
-  const standaloneNoisy = /^(do can cot|thu lam do de|giao tiep|tro chuyen|tang qua|chi diem|doi dau|ti thi|uy hiep|ra tay|dong|chon mot viec|viec|nho va|co viec|nhan mach|ket giao|do de|0 nam|\d+[.,]?\d*\s*nam)\b/;
-  const protectedLine = /^(tuoi|canh gioi|gioi tinh)\s*:/;
-  for (const line of lines) {
-    // Bỏ qua các dòng thoại có dấu ngoặc kép (vd: Hề Lan: "Tiên nhân có biết bay không?...")
-    if (/[“"”«»]/.test(line)) continue;
-    const low = stripVi(line);
-    if (protectedLine.test(low)) {
-      skipNextValue = false;
-      kept.push(line);
-      continue;
-    }
-    if (standaloneNoisy.test(low)) {
-      skipNextValue = false;
-      continue;
-    }
-    if (kvNoisyLabels.test(low)) {
-      skipNextValue = !line.includes(':') && low.split(/\s+/).length <= 3;
-      continue;
-    }
-    if (skipNextValue) {
-      skipNextValue = false;
-      continue;
-    }
-    kept.push(line);
-  }
-  return kept.join('\n');
-}
-
-function isHumanRace(race) {
-  const r = stripVi(race || '').trim();
-  if (!r) return true;
-  return /^(nhan|nhan toc|nguoi|human|pham|pham nhan)$/.test(r);
-}
-
-function detectTribe(parts, contextText) {
-  const cleanCtx = sanitizeNpcContext(contextText || '');
-  const rawLow = cleanCtx.toLowerCase();
-  const t = stripVi(cleanCtx);
-  const isTocFile = parts[0] === 'toc' || parts.includes('thu_linh');
-  const isElite = parts.includes('thu_linh') || /\b(yeu vuong|toc truong|yeu hau|yeu de|yeu ton)\b/.test(t);
-  const hasExplicitTribeTag = /(?:viên tộc|hầu tộc|hùng tộc|ngưu tộc|sư tộc|hổ tộc|hồ tộc|báo tộc|miêu tộc|lang tộc|xà tộc|mãng tộc|long tộc|giao nhân|hải tộc|điểu tộc|ưng tộc|hạc tộc|thỏ tộc|điệp tộc|lộc tộc|quy tộc)/i.test(rawLow);
-  const hasBeastHint = isTocFile || hasExplicitTribeTag || /\b(yeu toc|yeu hoa hinh|hoa hinh|ban yeu|yeu vuong|yeu hau|yeu thu|tieu yeu|lao yeu|bo lac)\b/.test(t);
-
-  // TUYỆT ĐỐI KHÔNG nhận diện Yêu Tộc cho người thường (vd: họ Trâu, họ Hồ, họ Phượng, tên Long/Hùng...)
-  // Chỉ khi file ảnh gốc là toc.* HOẶC thông số/UI ghi rõ Yêu hóa hình / Yêu tộc / <Loài> tộc!
-  if (!hasBeastHint) return null;
-
-  const joined = `${parts.join(' ')} ${t}`;
-
-  // Đã chắc chắn là Yêu Tộc -> phân đúng loài theo Hán Việt có dấu (Hổ vs Hồ, Thỏ vs Thọ, Quy vs Quỷ, Hầu vs Hậu)
-  if (/(?:viên tộc|hầu tộc|thông tý viên|linh viên|ma viên|kim hầu|hầu vương|viên yêu|hầu yêu|vượn|khỉ)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])(?:viên|hầu)(?=$|[\s·•,)])/i.test(rawLow) ||
-      (isTocFile && (parts.includes('vien') || parts.includes('hau')))) {
-    return { tribe: 'vien', elite: isElite };
-  }
-  if (/(?:hùng tộc|hắc hùng|bạch hùng|thiết hùng|cuồng hùng|hùng yêu|hùng vương|gấu)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])hùng(?=$|[\s·•,)])/i.test(rawLow) ||
-      (isTocFile && parts.includes('hung'))) {
-    return { tribe: 'hung', elite: isElite };
-  }
-  if (/(?:ngưu tộc|ngưu ma|thanh ngưu|thiết ngưu|man ngưu|tê ngưu|ngưu yêu|ngưu vương|trâu)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])ngưu(?=$|[\s·•,)])/i.test(rawLow) ||
-      (isTocFile && parts.includes('nguu'))) {
-    return { tribe: 'nguu', elite: isElite };
-  }
-  if (/(?:sư tộc|kim sư|thanh sư|sư tử|sư vương|sư yêu)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])sư tử(?=$|[\s·•,)])/i.test(rawLow) ||
-      (isTocFile && parts.includes('su'))) {
-    return { tribe: 'su', elite: isElite };
-  }
-  if (/(?:bạch hổ|mãnh hổ|hắc hổ|cuồng hổ|hổ tộc|hổ yêu|hổ tướng|hổ vương|tiểu hổ|cọp)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])hổ(?=$|[\s·•,)])/i.test(rawLow)) {
-    return { tribe: 'ho_cop', elite: isElite };
-  }
-  if (/(?:hồ tộc|hồ ly|cửu vĩ|thiên hồ|thanh khâu|bạch hồ|thanh hồ|hỏa hồ|xích hồ|tuyết hồ|huyền hồ|tiểu hồ|cáo)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])hồ(?=$|[\s·•,)])/i.test(rawLow) ||
-      (isTocFile && parts.includes('ho'))) {
-    return { tribe: 'ho', elite: isElite };
-  }
-  if (/(?:báo tộc|tuyết báo|hắc báo|kim báo|ảnh báo|linh báo|báo yêu|báo vương)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])báo(?=$|[\s·•,)])/i.test(rawLow) ||
-      (isTocFile && parts.includes('bao'))) {
-    return { tribe: 'bao', elite: isElite };
-  }
-  if (/(?:miêu tộc|linh miêu|huyền miêu|cửu mệnh miêu|miêu yêu|mèo)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])miêu(?=$|[\s·•,)])/i.test(rawLow) ||
-      (isTocFile && parts.includes('mieu'))) {
-    return { tribe: 'mieu', elite: isElite };
-  }
-  if (/\b(lang toc|soi yeu|ngan lang|hac lang|thien lang|lang vuong|lang|soi|khuyen)\b/.test(joined)) {
-    return { tribe: 'lang', elite: isElite };
-  }
-  if (/\b(xa toc|mang toc|mang xa|thanh xa|bach xa|xich xa|huyen xa|doc xa|xa|mang|ran)\b/.test(joined)) {
-    return { tribe: 'xa', elite: isElite };
-  }
-  if (/\b(giao nhan|long toc|ngu nhan|hai toc|thanh long|giao long|long vuong|giao|long|ngu|kinh)\b/.test(joined)) {
-    return { tribe: 'giao', elite: isElite };
-  }
-  if (/(?:hạc tộc|bạch hạc|tiên hạc|đan đỉnh hạc|hạc yêu|hạc vương)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])hạc(?=$|[\s·•,)])/i.test(rawLow) ||
-      (isTocFile && parts.includes('hac'))) {
-    return { tribe: 'hac', elite: isElite };
-  }
-  if (/\b(phuong hoang|chu tuoc|kim o|kim bang|khong tuoc|dieu toc|ung toc|o nha|ung|dieu|phuong|bang|loan|chim)\b/.test(joined)) {
-    return { tribe: 'dieu', elite: isElite };
-  }
-  if (/(?:thỏ tộc|ngọc thỏ|nguyệt thỏ|thỏ tinh|thỏ yêu)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])thỏ(?=$|[\s·•,)])/i.test(rawLow)) {
-    return { tribe: 'tho', elite: isElite };
-  }
-  if (/(?:điệp tộc|linh điệp|điệp yêu|bướm)/i.test(rawLow) || /\b(diep|buom)\b/.test(joined)) {
-    return { tribe: 'diep', elite: isElite };
-  }
-  if (/(?:lộc tộc|linh lộc|bạch lộc|lộc yêu|hươu)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])(?:lộc|hươu)(?=$|[\s·•,)])/i.test(rawLow)) {
-    return { tribe: 'loc', elite: isElite };
-  }
-  if (/(?:quy tộc|huyền quy|kim quy|linh quy|huyền vũ|quy lão|rùa|thiềm)/i.test(rawLow) ||
-      /(?:^|[\s·•,(])quy(?=$|[\s·•,)])/i.test(rawLow) ||
-      (isTocFile && parts.includes('quy'))) {
-    return { tribe: 'quy', elite: isElite };
-  }
-
-  return { tribe: 'chung', elite: isElite };
-}
-
-function pickTribePool(info, gender, age, isChild, realmTier) {
-  const { tribe, elite } = info;
-  const highRank = elite || realmTier >= 3;
-
-  // Trẻ con Yêu tộc
-  if (isChild) {
-    if (gender === 'nu') {
-      if (tribe === 'ho') return ['v10_yt_tl_1', 'v10_yt_tl_2'];
-      if (tribe === 'ho_cop' || tribe === 'bao' || tribe === 'mieu') return ['v10_yt_tl_2', 'v10_yt_tl_1'];
-      if (tribe === 'loc') return ['v10_yt_tl_3', 'v10_yt_tl_1'];
-      return POOLS.yeu_toc.tre.nu;
-    }
-    if (tribe === 'lang') return ['v10_yt_tl_4', 'v10_yt_tl_5'];
-    if (tribe === 'ho_cop' || tribe === 'bao' || tribe === 'su') return ['v10_yt_tl_5', 'v10_yt_tl_4'];
-    if (tribe === 'giao') return ['v10_yt_tl_6', 'v10_yt_tl_4'];
-    if (tribe === 'dieu') return ['yt_kim_o_tre', 'v10_yt_tl_6'];
-    return POOLS.yeu_toc.tre.nam;
-  }
-
-  // Lão Yêu
-  if (age === 'lao') {
-    if (gender === 'nam') {
-      if (tribe === 'vien') return ['v10_yt_nam_a_5'];
-      if (tribe === 'hung') return ['v10_yt_nam_a_4'];
-      if (tribe === 'nguu') return ['v10_yt_nam_a_6'];
-      if (tribe === 'su') return ['v10_yt_nam_a_8'];
-      if (tribe === 'ho') return ['v10_yt_tl_8', 'yt_thanh_khau_lao'];
-      if (tribe === 'giao') return ['v10_yt_tl_9', 'yt_quy_lao_1'];
-      if (tribe === 'xa') return ['yt_huyen_xa_lao', 'v10_yt_tl_7'];
-      if (tribe === 'quy') return ['v10_yt_tl_7', 'yt_quy_lao_1'];
-      return POOLS.yeu_toc.lao.nam;
-    }
-    return POOLS.yeu_toc.lao.nu;
-  }
-
-  if (gender === 'nu') {
-    if (tribe === 'ho') return highRank ? ['v10_yt_sexy_a_1', 'v10_yt_sexy_a_2', 'v10_yt_sexy_a_9', 'yt_cuu_vi_nu', 'v10_yt_nu_a_1', 'v10_yt_nu_a_3', 'yt_ho_nu_2'] : ['v10_yt_sexy_a_2', 'v10_yt_sexy_a_9', 'v10_yt_sexy_a_1', 'yt_ho_nu_1', 'v10_yt_nu_a_2', 'v10_yt_nu_a_1', 'v10_yt_nu_a_3'];
-    if (tribe === 'lang') return ['v10_yt_sexy_a_5', 'yt_lang_nu_1', 'v10_yt_nu_a_9'];
-    if (tribe === 'xa') return ['v10_yt_sexy_b_1', 'v10_yt_sexy_b_2', 'yt_xa_nu_1', 'v10_yt_nu_b_1', 'v10_yt_nu_b_2'];
-    if (tribe === 'giao') return ['v10_yt_sexy_b_3', 'v10_yt_sexy_b_4', 'yt_giao_nu_1', 'yt_giao_long_nu', 'v10_yt_nu_b_3', 'v10_yt_nu_b_4'];
-    if (tribe === 'hac') return ['v10_yt_nu_b_6', 'v10_yt_sexy_b_9'];
-    if (tribe === 'dieu') return highRank ? ['v10_yt_sexy_b_6', 'v10_yt_sexy_b_7', 'v10_yt_sexy_b_5', 'v10_yt_sexy_b_9', 'v10_yt_nu_b_7', 'v10_yt_nu_b_9'] : ['v10_yt_sexy_b_5', 'v10_yt_sexy_b_9', 'v10_yt_sexy_b_7', 'yt_dieu_nu_1', 'v10_yt_nu_b_5', 'v10_yt_nu_b_6'];
-    if (tribe === 'ho_cop') return ['v10_yt_sexy_a_7', 'v10_yt_nu_a_8', 'yt_bach_ho_nu'];
-    if (tribe === 'bao') return ['v10_yt_sexy_a_3', 'v10_yt_nu_a_5'];
-    if (tribe === 'mieu') return ['v10_yt_sexy_a_4', 'v10_yt_nu_a_4', 'yt_mieu_nu_1'];
-    if (tribe === 'su') return ['v10_yt_sexy_a_7', 'yt_bach_ho_nu', 'v10_yt_nu_a_8'];
-    if (tribe === 'vien' || tribe === 'hung' || tribe === 'nguu') return ['v10_yt_nu_a_4', 'v10_yt_sexy_a_4', 'v10_yt_nu_a_5'];
-    if (tribe === 'loc') return ['v10_yt_sexy_a_8', 'yt_loc_nu_1', 'yt_linh_loc_nu', 'v10_yt_nu_a_7'];
-    if (tribe === 'tho') return ['v10_yt_sexy_a_6', 'v10_yt_nu_a_6'];
-    if (tribe === 'diep') return ['v10_yt_sexy_b_8', 'v10_yt_nu_b_8'];
-    if (tribe === 'quy') return ['yt_giao_nu_1', 'v10_yt_nu_b_3', 'yt_loc_nu_1'];
-    if (highRank) return ['yt_yeu_vuong_nu_1', 'v10_yt_nu_b_7', 'yt_cuu_vi_nu', 'yt_bach_ho_nu', 'yt_giao_long_nu', 'v10_yt_nu_b_4', 'yt_ho_nu_2'];
-    return POOLS.yeu_toc.nu_all;
-  }
-
-  // Nam Yêu tộc (chuẩn từng loài Hán Việt!)
-  if (tribe === 'vien') return ['v10_yt_nam_a_5'];
-  if (tribe === 'hung') return ['v10_yt_nam_a_4'];
-  if (tribe === 'nguu') return ['v10_yt_nam_a_6'];
-  if (tribe === 'su') return ['v10_yt_nam_a_8'];
-  if (tribe === 'ho_cop') return ['v10_yt_nam_a_3', 'yt_ho_tuong_1'];
-  if (tribe === 'bao' || tribe === 'mieu') return ['v10_yt_nam_a_7', 'yt_hac_bao_nam'];
-  if (tribe === 'lang') return highRank ? ['yt_lang_vuong_1', 'v10_yt_nam_a_2', 'yt_lang_nam_1'] : ['yt_lang_nam_1', 'v10_yt_nam_a_1', 'v10_yt_nam_a_2', 'yt_lang_vuong_1'];
-  if (tribe === 'ho') return ['yt_ho_nam_1', 'v10_yt_nam_b_8', 'v10_yt_nam_a_9', 'yt_thanh_khau_lao'];
-  if (tribe === 'xa') return ['yt_xa_nam_1', 'v10_yt_nam_b_3', 'v10_yt_nam_b_4', 'yt_huyen_xa_lao'];
-  if (tribe === 'giao') return ['yt_giao_nam_1', 'v10_yt_nam_b_1', 'v10_yt_nam_b_2', 'v10_yt_tl_9'];
-  if (tribe === 'hac') return ['v10_yt_nam_b_6'];
-  if (tribe === 'dieu') return ['yt_dieu_nam_1', 'yt_kim_bang_nam', 'v10_yt_nam_b_5', 'v10_yt_nam_b_6', 'v10_yt_nam_b_7', 'v10_yt_nam_b_9', 'yt_kim_o_tre'];
-  if (tribe === 'quy') return ['yt_quy_lao_1', 'v10_yt_tl_7'];
-  if (highRank) return ['yt_yeu_vuong_nam_1', 'v10_yt_nam_a_8', 'yt_lang_vuong_1', 'yt_ho_tuong_1', 'v10_yt_nam_a_3', 'v10_yt_nam_b_2', 'v10_yt_nam_b_5', 'yt_kim_bang_nam'];
-  return POOLS.yeu_toc.nam_all;
-}
-
-function detectClass(contextText) {
-  if (!contextText) return null;
-  const t = stripVi(sanitizeNpcContext(contextText));
-  if (!t) return null;
-
-  if (/\bhop hoan\b/.test(t)) return 'hop_hoan';
-  if (/\b(doc tu|doc mon|co doc|doc coc)\b/.test(t)) return 'doc';
-  // Ưu tiên Phật môn / Tăng lữ / Ni cô TRƯỚC Ma/Quỷ (tránh "Võ tăng trừ tà" bị nhầm thành Ma tu!)
-  if (/\b(ni co|su co|su thai|phat nu|ni am|ni vien)\b/.test(t)) return 'ni';
-  if (/\b(vo tang|tieu tang|tang nhan|tang lu|hoa thuong|thien su|phat tu|phat dao|phat mon|phuong truong|cao tang|kho hanh tang|la han|la han duong|kim cuong tu|thien vien|dai su)\b/.test(t)) return 'tang';
-  if (/\b(thi quy|quy tu|quy dao|am hon|thi tu|u minh|quy tong|cuu cot|bach cot|thi vuong|quy vuong)\b/.test(t)) return 'quy';
-  if (/\b(ma tu|huyet tu|huyet ma|ta tu|ma dao|huyet sat|ma mon|ma dau|ma cung|ma tong)\b/.test(t)) return 'ma';
-  if (/\b(am sat|thich khach|sat thu)\b/.test(t)) return 'am_sat';
-  if (/\b(ngu linh|ngu thu|thu tu)\b/.test(t)) return 'ngu_thu';
-  if (/\b(dan tu|luyen dan|duoc su|y su|thay thuoc|dan su)\b/.test(t)) return 'dan';
-  if (/\b(bang tu|bang phap|bang cung)\b/.test(t)) return 'bang';
-  if (/\b(loi tu|loi phap|loi tong)\b/.test(t)) return 'loi';
-  if (/\b(hoa tu|hoa phap|hoa duong)\b/.test(t)) return 'hoa';
-  if (/\b(cam tu|am luat|cam tong)\b/.test(t)) return 'cam';
-  if (/\b(tran tu|phu tu|tran phap|tran su|tran tong)\b/.test(t)) return 'tran';
-  if (/\b(kiem tu|kiem khach|kiem phap|kiem tong|kiem duong)\b/.test(t)) return 'kiem';
-  if (/\b(thuy tu|moc tu|phap tu)\b/.test(t)) return 'phap';
-  if (/\b(the tu|luyen the|vo phu|vo si|vo tuong|kim than)\b/.test(t)) return 'the_tu';
-  if (/\b(thuong nhan|chu quan|chuong quy|lu khach|tieu nhi|tiem cam do)\b/.test(t)) return 'thuong';
-  if (/\b(quan lai|quan phu|ly truong|bo khoai|bo dau|thanh chu|hoang toc)\b/.test(t)) return 'quan';
-  if (/\b(tho ren|tho mo|tho moc|luyen khi su)\b/.test(t)) return 'tho';
-  return null;
-}
-
-function mapSchoolToClass(school) {
-  const s = stripVi(school || '').replace(/[-\s.]+/g, '_');
-  if (!s) return null;
-  const toks = new Set(s.split('_').filter(Boolean));
-  const has = (...words) => words.some((w) => toks.has(w));
-  const hasPhrase = (...phrases) => phrases.some((p) => s.includes(p));
-
-  if (hasPhrase('hop_hoan', 'mieu_hoan', 'song_tu')) return 'hop_hoan';
-  if (has('doc', 'co_doc')) return 'doc';
-  // Ưu tiên Phật/Tăng/Ni TRƯỚC Ma/Tà để "vo_tang_tru_ta" (Võ Tăng Trừ Tà) KHÔNG BAO GIỜ bị nhầm thành Ma tu!
-  if (has('ni', 'ni_co') || hasPhrase('ni_co', 'su_co', 'su_thai')) return 'ni';
-  if (has('phat', 'tang', 'thien', 'la_han') || hasPhrase('vo_tang', 'tieu_tang', 'hoa_thuong', 'kim_cuong_tu', 'la_han')) return 'tang';
-  if (has('quy', 'thi') || hasPhrase('am_hon', 'u_minh', 'cuu_cot', 'bach_cot')) return 'quy';
-  if (has('ma', 'huyet') || (has('ta') && !hasPhrase('tru_ta'))) return 'ma';
-  if (hasPhrase('am_sat', 'thich_khach') || has('thich', 'sat')) return 'am_sat';
-  if (hasPhrase('ngu_linh', 'ngu_thu', 'thu_tu')) return 'ngu_thu';
-  if (has('dan', 'duoc')) return 'dan';
-  if (has('bang')) return 'bang';
-  if (has('loi')) return 'loi';
-  if (has('hoa')) return 'hoa';
-  if (has('cam', 'am_luat')) return 'cam';
-  if (has('tran') || s === 'phu' || hasPhrase('phu_tu', 'phu_su', 'tran_phap')) return 'tran';
-  if (has('kiem')) return 'kiem';
-  if (has('thuy', 'moc', 'phap')) return 'phap';
-  if (has('the', 'vo')) return 'the_tu';
-  return null;
-}
-
-
-// === ĐỌC TRỰC TIẾP OBJECT NHÂN VẬT TỪ REACT FIBER TRÊN DOM (KHÁCH QUA LẠI, CHỦ TIỆM, THÀNH CHỦ, POPUP) ===
-function normalizeLiveNpcObj(o, curYear) {
-  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
-  const rawName = typeof o.ten === 'string' ? o.ten.trim() : (typeof o.name === 'string' ? o.name.trim() : '');
-  const isViNpc = typeof o.ten === 'string' && ('gioiTinh' in o || 'canhGioi' in o || 'namSinh' in o || 'school' in o || 'race' in o);
-  const isEnVisitor = typeof o.name === 'string' && ('gender' in o || 'age' in o || 'realm' in o || 'role' in o || 'ref' in o);
-  if (!isViNpc && !isEnVisitor) return null;
-  if (!rawName || rawName.length < 2 || rawName.length > 36) return null;
-
-  const genderRaw = o.gioiTinh || o.gender || '';
-  const gender = (genderRaw === 'nu' || genderRaw === 'female' || genderRaw === 'f') ? 'nu'
-    : (genderRaw === 'nam' || genderRaw === 'male' || genderRaw === 'm') ? 'nam' : '';
-  const realm = typeof o.canhGioi === 'number' ? o.canhGioi
-    : (typeof o.realm === 'number' ? o.realm : null);
-  const birthYear = typeof o.namSinh === 'number' ? o.namSinh : (typeof o.sinhNam === 'number' ? o.sinhNam : null);
-  const age = typeof o.age === 'number' ? Math.floor(o.age)
-    : (typeof o.tuoi === 'number' ? Math.floor(o.tuoi)
-      : (curYear !== null && birthYear !== null ? Math.max(1, Math.floor(curYear - birthYear)) : null));
-
-  return {
-    ref: String(o.ref || o.id || o.goc || '').trim(),
-    ten: rawName,
-    nameKey: stripVi(rawName),
-    gioiTinh: gender,
-    canhGioi: realm,
-    tuoi: age,
-    school: String(o.school || o.heTu || o.dich || '').trim(),
-    role: String(o.role || o.danhPhan || o.vaiTro || o.factionRank || o.chucVu || o.tieuDe || '').trim(),
-    race: String(o.race || o.toc || o.tocYeu || '').trim(),
-    theLuc: typeof o.theLuc === 'string' ? o.theLuc : (o.faction?.title || ''),
-  };
-}
-
-function extractNpcFromFiber(el, curYear) {
-  if (!el || typeof el !== 'object') return null;
-  const targets = [el, el.parentElement, el.parentElement?.parentElement].filter(Boolean);
-  for (let t = 0; t < targets.length; t++) {
-    const node = targets[t];
-    let fiberKey = '';
-    try {
-      const keys = Object.keys(node);
-      for (let i = 0; i < keys.length; i++) {
-        if (keys[i].startsWith('__reactFiber$')) { fiberKey = keys[i]; break; }
-      }
-    } catch (_) {}
-    if (!fiberKey) continue;
-
-    const inspectObj = (obj) => {
-      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
-      const direct = normalizeLiveNpcObj(obj, curYear);
-      if (direct) return direct;
-      const keys = Object.keys(obj);
-      for (let j = 0; j < keys.length; j++) {
-        const k = keys[j];
-        if (k === 'children' || k === 'style' || k === 'className') continue;
-        const val = obj[k];
-        if (!val || typeof val !== 'object') continue;
-        const norm = normalizeLiveNpcObj(val, curYear);
-        if (norm) return norm;
-        if (!Array.isArray(val)) {
-          for (const subK of ['npc', 'person', 'owner', 'visitor', 'postedBy', 'host', 'char', 'leader', 'merchant', 'data', 'target']) {
-            if (val[subK] && typeof val[subK] === 'object') {
-              const norm2 = normalizeLiveNpcObj(val[subK], curYear);
-              if (norm2) return norm2;
-            }
-          }
-        }
-      }
-      return null;
-    };
-
-    let cur = node[fiberKey];
-    for (let hop = 0; hop < 18 && cur; hop++) {
-      const fromProps = inspectObj(cur.memoizedProps);
-      if (fromProps) return fromProps;
-      // Also inspect React hooks state chain (useState / useMemo) in case modal holds active NPC in state
-      let st = cur.memoizedState;
-      for (let h = 0; h < 8 && st; h++) {
-        if (st.memoizedState && typeof st.memoizedState === 'object') {
-          const fromHook = normalizeLiveNpcObj(st.memoizedState, curYear) || inspectObj(st.memoizedState);
-          if (fromHook) return fromHook;
-        }
-        st = st.next;
-      }
-      cur = cur.return;
-    }
-  }
-  return null;
-}
-
-function buildNpcLookup(tt) {
-  const map = new Map();
-  const idMap = new Map();
-  const shopIndex = new Map();
-  const fullState = typeof tt?.state === 'function' ? tt.state() : tt?.state;
-  const run = fullState?.run || fullState;
-  if (!run) return { map, idMap, shopIndex, curYear: null };
-  const curYear = typeof run.nam === 'number' ? run.nam : (typeof fullState?.nam === 'number' ? fullState.nam : null);
-  const seen = new WeakSet();
-
-  const isNpcObj = (n) =>
-    n && typeof n === 'object' && !Array.isArray(n) &&
-    typeof n.ten === 'string' && n.ten.trim().length >= 2 && n.ten.trim().length <= 32 &&
-    ('gioiTinh' in n || 'canhGioi' in n || 'namSinh' in n || 'school' in n || 'haoCam' in n || 'danhPhan' in n || 'race' in n);
-
-  const registerNpc = (n, parentPlaceKey, parentShopKey) => {
-    // Tuyệt đối không lấy dữ liệu cảnh giới/hệ tu của NPC ĐÃ KHUẤT (song === false) đè lên NPC còn sống trùng tên ở năm 2000+!
-    if (n.song === false) return;
-    const k = stripVi(n.ten.trim());
-    if (!map.has(k)) map.set(k, n);
-    if (n.id) idMap.set(String(n.id), k);
-    const flat = npcFlatText(n);
-    const sk = parentShopKey || detectShopKey(flat);
-    if (sk) {
-      const pKey = parentPlaceKey || stripVi(String(n.noiChon || n.viTri || n.diaDiem || n.thanh || n.placeId || ''));
-      if (pKey) shopIndex.set(`${pKey}|${sk}`, k);
-      if (!shopIndex.has(`global|${sk}`)) shopIndex.set(`global|${sk}`, k);
-    }
-  };
-
-  // Quét đệ quy có giới hạn (depth <= 4, <2ms) toàn bộ run để bắt 100% NPC ở mọi thành, tiệm, tông môn, gia tộc!
-  const SKIP_KEYS = new Set(['nhatKy', 'log', 'logs', 'history', 'lichSu', 'bienNien', 'items', 'vatPham', 'tui', 'inventory', 'skills', 'chieuThuc', 'combat']);
-  const walk = (obj, depth, placeHint, shopHint) => {
-    if (!obj || typeof obj !== 'object' || depth > 4 || seen.has(obj)) return;
-    seen.add(obj);
-    if (isNpcObj(obj)) {
-      registerNpc(obj, placeHint, shopHint);
-      return;
-    }
-    if (Array.isArray(obj)) {
-      for (let i = 0; i < obj.length; i++) walk(obj[i], depth + 1, placeHint, shopHint);
-      return;
-    }
-    const keys = Object.keys(obj);
-    const nextPlace = (typeof obj.ten === 'string' && /\b(thanh|thon|tran|tap|cang|do|dao|coc|son)\b/.test(stripVi(obj.ten)))
-      ? stripVi(obj.ten)
-      : (typeof obj.id === 'string' && /^(place|noi|thanh|thon|tran)\b/i.test(obj.id) ? stripVi(obj.id) : placeHint);
-    for (let i = 0; i < keys.length; i++) {
-      const key = keys[i];
-      if (SKIP_KEYS.has(key)) continue;
-      const val = obj[key];
-      if (!val || typeof val !== 'object') continue;
-      const nextShop = detectShopKey(key) || shopHint;
-      walk(val, depth + 1, nextPlace, nextShop);
-    }
-  };
-
-  walk(fullState || run, 0, '', '');
-
-  // === ĐỌC TRỰC TIẾP NHÁNH TU CỦA TÔNG MÔN & ĐỊA ĐIỂM TỪ LÕI GAME (run.tongMon / run.factionLive / run.nodes) ===
-  const factionClassMap = new Map(); // theLucId -> 'kiem'|'tang'|'hoa'|'bang'|'loi'|'dan'|'tran'|'the_tu'|'ma'|'doc'|'hop_hoan'...
-  const placeClassMap = new Map();   // slotId -> cls
-
-  const classifySectText = (rawTxt) => {
-    const t = stripVi(rawTxt || '');
-    if (!t) return '';
-    if (/\b(phat dao|phat mon|kim cuong tu|thien vien|ni am)\b/.test(t)) return 'tang';
-    if (/\b(hop hoan)\b/.test(t)) return 'hop_hoan';
-    if (/\b(doc coc|doc mon|doc tong|doc dao|co doc)\b/.test(t)) return 'doc';
-    if (/\b(ma dao|ma tong|ma mon|ma cung|huyet ma|cuu cot|u minh|quy tong)\b/.test(t)) return 'ma';
-    if (/\b(kiem dao|kiem tong|kiem mon|kiem phai|kiem cac|kiem tu)\b/.test(t)) return 'kiem';
-    if (/\b(dan dao|dan tong|dan coc|duoc coc|dan tu)\b/.test(t)) return 'dan';
-    if (/\b(tran dao|tran tong|tran cac|phu tong|tran tu|phu tu)\b/.test(t)) return 'tran';
-    if (/\b(hoa dao|hoa tong|hoa cung|viem tong|hoa tu)\b/.test(t)) return 'hoa';
-    if (/\b(bang dao|bang cung|bang tong|han cung|bang tu)\b/.test(t)) return 'bang';
-    if (/\b(loi dao|loi tong|loi cung|loi tu)\b/.test(t)) return 'loi';
-    if (/\b(the dao|the tong|vo tong|the tu)\b/.test(t)) return 'the_tu';
-    if (/\b(cam dao|cam tong|am luat|cam tu)\b/.test(t)) return 'cam';
-    if (/\b(ngu linh|ngu thu|thu tong)\b/.test(t)) return 'ngu_thu';
-    return '';
-  };
-
-  const classifySectObj = (v) => {
-    if (!v || typeof v !== 'object') return '';
-    // Ưu tiên 1: Đọc thẳng trường nhánh tu / chủ tu mà game lưu lúc lập tông hoặc sinh tông
-    for (const bk of ['nhanh', 'nhanhTu', 'school', 'mainSchool', 'chuTu', 'dao', 'path', 'heTu', 'branch', 'focus', 'doctrine', 'style', 'he']) {
-      const val = v[bk];
-      if (!val) continue;
-      if (typeof val === 'string') {
-        const hit = mapSchoolToClass(val) || classifySectText(val);
-        if (hit) return hit;
-      } else if (Array.isArray(val)) {
-        for (const item of val) {
-          if (typeof item === 'string') {
-            const hit = mapSchoolToClass(item) || classifySectText(item);
-            if (hit) return hit;
-          }
-        }
-      }
-    }
-    // Ưu tiên 2: Đọc từ tên / mô tả của chính tông môn đó
-    let blob = '';
-    for (const fk of ['ten', 'name', 'title', 'loai', 'moTa', 'desc', 'subtitle']) {
-      if (typeof v[fk] === 'string') blob += ' ' + v[fk];
-    }
-    return classifySectText(blob);
-  };
-
-  const registerSectObj = (key, v, isNode) => {
-    if (!v || typeof v !== 'object') return;
-    const linkedFac = typeof v.theLuc === 'string' ? v.theLuc.trim()
-      : (typeof v.factionId === 'string' ? v.factionId.trim()
-        : (typeof v.tongId === 'string' ? v.tongId.trim() : ''));
-    const resolved = classifySectObj(v) || (linkedFac ? factionClassMap.get(linkedFac) || '' : '');
-    if (!resolved) return;
-    if (isNode) {
-      if (key) placeClassMap.set(String(key), resolved);
-      if (v.id) placeClassMap.set(String(v.id), resolved);
-    } else {
-      if (key) factionClassMap.set(String(key), resolved);
-      if (v.id) factionClassMap.set(String(v.id), resolved);
-      if (linkedFac) factionClassMap.set(linkedFac, resolved);
-      for (const pk of ['slot', 'node', 'nodeId', 'noiChon', 'viTri', 'placeId', 'home', 'hq', 'seatSlot']) {
-        if (typeof v[pk] === 'string' && v[pk]) placeClassMap.set(v[pk], resolved);
-      }
-    }
-  };
-
-  const scanFactionTable = (tbl, isNodeTable) => {
-    if (!tbl || typeof tbl !== 'object') return;
-    // Hỗ trợ cả trường hợp run.tongMon là 1 object đơn của tông người chơi lập!
-    if (!isNodeTable && !(tbl instanceof Map) && !Array.isArray(tbl)) {
-      if (tbl.ten || tbl.name || tbl.nhanh || tbl.nhanhTu || tbl.school || tbl.chuTu || tbl.dao || tbl.slot || tbl.viTri) {
-        registerSectObj(tbl.id || tbl.factionId || tbl.theLuc || 'player_tong_mon', tbl, false);
-      }
-    }
-    const entries = tbl instanceof Map ? Array.from(tbl.entries()) : Object.entries(tbl);
-    for (let i = 0; i < entries.length; i++) {
-      const [k, v] = entries[i];
-      if (!v || typeof v !== 'object') continue;
-      registerSectObj(k, v, isNodeTable);
-    }
-  };
-
-  try {
-    scanFactionTable(run.tongMon, false);
-    scanFactionTable(run.factionLive, false);
-    scanFactionTable(run.factionOverlay, false);
-    scanFactionTable(run.theGioi?.factions || run.theGioi?.theLuc, false);
-    scanFactionTable(tt?.content?.theCuc, false);
-    scanFactionTable(run.nodes, true);
-    scanFactionTable(run.theGioi?.nodes, true);
-    scanFactionTable(tt?.content?.noiChon, true);
-  } catch {}
-
-  return { map, idMap, shopIndex, factionClassMap, placeClassMap, curYear };
-}
-
-
-const SHOP_KEYS = [
-  { key: 'khach_diem', re: /\b(khach diem|nha tro|quan tro)\b/ },
-  { key: 'tap_hoa', re: /\b(tiem tap hoa|tap hoa|cua hang tap hoa)\b/ },
-  { key: 'tra_lau', re: /\b(tra lau|quan tra|tiem tra)\b/ },
-  { key: 'tuu_lau', re: /\b(tuu lau|quan ruou|tuu quan)\b/ },
-  { key: 'duoc_diem', re: /\b(tiem thuoc|duoc diem|y quan|duoc phuong|dan phuong|dan duoc)\b/ },
-  { key: 'lo_ren', re: /\b(lo ren|tiem ren|binh khi|khi phuong|luyen khi duong)\b/ },
-  { key: 'cam_do', re: /\b(tiem cam do|cam do|duong pho)\b/ },
-  { key: 'lai_buon', re: /\b(lai buon|sap cang thi|thuong hoi|cho den)\b/ },
-];
-
-function detectShopKey(text) {
-  const t = stripVi(text || '').replace(/_/g, ' ');
-  for (let i = 0; i < SHOP_KEYS.length; i++) {
-    if (SHOP_KEYS[i].re.test(t)) return SHOP_KEYS[i].key;
-  }
-  return '';
-}
-
-function getCurrentPlaceInfo(tt) {
-  const run = tt?.state?.()?.run;
-  const rawPlace = run?.viTri || run?.noiChon || run?.placeId || run?.diaDiemId || '';
-  const placeId = typeof rawPlace === 'string' ? rawPlace.trim() : String(rawPlace?.id || '').trim();
-  let placeName = typeof rawPlace === 'object' && rawPlace?.ten ? stripVi(rawPlace.ten) : '';
-  try {
-    if (placeId && !placeName) {
-      const nodeObj = run?.nodes?.[placeId] || run?.theGioi?.nodes?.[placeId];
-      if (nodeObj && (nodeObj.ten || nodeObj.name)) placeName = stripVi(nodeObj.ten || nodeObj.name);
-      else if (tt?.content?.noiChon) {
-        const nc = tt.content.noiChon instanceof Map ? tt.content.noiChon.get(placeId) : tt.content.noiChon[placeId];
-        if (nc && nc.ten) placeName = stripVi(nc.ten);
-      }
-    }
-  } catch {}
-  if (!placeName && typeof document !== 'undefined' && document.body) {
-    try {
-      const els = document.querySelectorAll('h1, h2, h3, strong, div, span');
-      for (let i = 0; i < els.length; i++) {
-        const el = els[i];
-        if (el.children.length > 0) continue;
-        const txt = String(el.textContent || '').trim();
-        if (txt.length < 4 || txt.length > 36) continue;
-        const s = stripVi(txt);
-        if (/\b(thanh|thon|tran|tap|cang|do|dao|coc|son|tu|tong|mon|phai|dong|cung|vien)$/.test(s) && !/tiem|khach|tra|tuu/.test(s)) {
-          placeName = s;
-          break;
-        }
-      }
-    } catch {}
-  }
-  return { placeId: stripVi(placeId), placeName };
-}
-
-function npcFlatText(n) {
-  if (!n || typeof n !== 'object') return '';
-  const parts = [];
-  for (const k of Object.keys(n)) {
-    const v = n[k];
-    if (typeof v === 'string' && v.length <= 80) parts.push(v.replace(/_/g, ' '));
-  }
-  return stripVi(parts.join(' '));
-}
-
-function resolveShopOwnerFromState(shopKey, placeInfo, npcLookupMap, origStem, shopIndex) {
-  if (shopKey && shopIndex && shopIndex.size > 0) {
-    if (placeInfo.placeId && shopIndex.has(`${placeInfo.placeId}|${shopKey}`)) return shopIndex.get(`${placeInfo.placeId}|${shopKey}`);
-    if (placeInfo.placeName && shopIndex.has(`${placeInfo.placeName}|${shopKey}`)) return shopIndex.get(`${placeInfo.placeName}|${shopKey}`);
-  }
-  if (!shopKey || !npcLookupMap || npcLookupMap.size === 0) return '';
-  const wantFemale = origStem.includes('.nu.') || origStem.startsWith('nu.') || origStem.endsWith('.nu');
-  const wantMale = origStem.includes('.nam.') || origStem.startsWith('nam.') || origStem.endsWith('.nam');
-  const candidates = [];
-  for (const [nameKey, npc] of npcLookupMap.entries()) {
-    const flat = npcFlatText(npc);
-    if (detectShopKey(flat) !== shopKey) continue;
-    let score = 10;
-    if (placeInfo.placeId && flat.includes(placeInfo.placeId)) score += 30;
-    if (placeInfo.placeName && flat.includes(placeInfo.placeName)) score += 30;
-    if (wantFemale && npc.gioiTinh === 'nu') score += 5;
-    if (wantMale && npc.gioiTinh === 'nam') score += 5;
-    candidates.push({ nameKey, score });
-  }
-  candidates.sort((a, b) => b.score - a.score);
-  return candidates.length > 0 ? candidates[0].nameKey : '';
-}
-
-function pickClassPool(cls, gender, age, realmTier) {
-  if (!cls) return null;
-  const high = realmTier >= 3; // Kết Đan / Nguyên Anh / Hóa Thần / Luyện Hư+
-  const isMortal = realmTier === 0;
-
-  if (cls === 'hop_hoan') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_7', 'v10_ct_nu_trung_6', 'nu_quy_lao_g8'];
-      return age === 'tre' ? HH_NU_YOUNG : HH_NU_MATURE;
-    }
-    return age === 'tre'
-      ? ['v10_hh_dl_7', 'v10_hh_dl_9', 'nam_quy_g1', 'nm2_4', 'nam_tre_2', 'nam_phap_g1']
-      : ['nam_quy_trung_g5', 'nam_trung_1', 'v10_hh_dl_9'];
-  }
-
-  if (cls === 'doc') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_6', 'nu_lao_1', 'nu_lao_g5'];
-      if (age === 'trung') return ['v10_ct_nu_trung_7', 'ct_doc_phi_nu', 'doc_nu_g6'];
-      return ['v10_he_nu_6', 'v10_ma_quy_5', 'ct_doc_phi_nu', 'doc_nu_g6', 'hh2_nu_6', 'hh_nu_g6'];
-    }
-    return age === 'lao' ? ['v10_laoto_nam_6', 'nam_ma_lao_g5'] : ['v10_he_nam_6', 'nam_ma_g1', 'nam_ma_trung_g8', 'quy_nam_g7'];
-  }
-
-  if (cls === 'quy') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_5', 'v10_laoto_nu_6', 'nu_lao_1'];
-      if (age === 'trung') return ['v10_ma_quy_9', 'v10_ct_nu_trung_5', 'hh_nu_g8'];
-      return ['v10_ma_quy_3', 'ct_huyet_ma_nu', 'df_nu_8', 'ma_nu_1', 'hh_ma_g3', 'hh2_nu_3'];
-    }
-    if (age === 'lao') return ['v10_laoto_nam_6', 'nam_ma_lao_g5'];
-    if (age === 'trung') return ['v10_ct_nam_trung_6', 'v10_ma_quy_2', 'v10_ma_quy_4', 'v10_ma_quy_8', 'nam_ma_trung_g8'];
-    return ['v10_he_nam_7', 'quy_nam_g7', 'ma_nam_1', 'nm2_6'];
-  }
-
-  if (cls === 'ma') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_5', 'nu_lao_1', 'nu_quy_lao_g8'];
-      if (age === 'trung') return ['v10_ct_nu_trung_5', 'v10_ma_quy_9', 'nt2_8', 'hh_nu_g8', 'df_hh_8'];
-      return high
-        ? ['ct_huyet_ma_nu', 'v10_ma_quy_7', 'v10_ma_quy_3', 'v10_ct_nu_trung_5', 'hh_ma_g3', 'ma_nu_1']
-        : ['v10_ma_quy_7', 'v10_ma_quy_3', 'df_nu_8', 'ma_nu_1', 'hh2_nu_3', 'hh_ma_g3', 'hh_nu_g2', 'doc_nu_g6'];
-    }
-    if (age === 'lao') return ['v10_laoto_nam_5', 'nam_ma_lao_g5'];
-    if (age === 'trung') return high ? ['v10_ct_nam_trung_5', 'nam_ma_trung_g8', 'df_nam_8'] : ['df_nam_8', 'nam_ma_trung_g8', 'v10_ma_quy_2'];
-    return high ? ['v10_ct_nam_tre_8', 'v10_ma_quy_1', 'v10_ma_quy_6', 'ma_nam_1'] : ['v10_ma_quy_1', 'v10_ma_quy_6', 'ma_nam_1', 'nam_ma_g1', 'quy_nam_g7', 'nm2_6'];
-  }
-
-  if (cls === 'ni' || (cls === 'tang' && gender === 'nu')) {
-    if (age === 'lao') return ['v12_ni_nu_7', 'v12_ni_nu_8', 'v12_ni_nu_9', 'v10_tang_ni_8', 'nu_ni_lao_g9'];
-    if (age === 'trung') return ['v12_ni_nu_4', 'v12_ni_nu_5', 'v12_ni_nu_6', 'v10_tang_ni_7', 'ni_nu_g3', 'v12_ni_nu_2'];
-    return ['v12_ni_nu_1', 'v12_ni_nu_2', 'v12_ni_nu_3', 'v10_tang_ni_6', 'ni_nu_g3', 'v12_ni_nu_4', 'v12_ni_nu_6'];
-  }
-
-  if (cls === 'tang' && gender === 'nam') {
-    if (age === 'lao') return ['v12_tang_nam_7', 'v12_tang_nam_8', 'v12_tang_nam_9', 'v10_tang_ni_9', 'tang_lao_g2'];
-    if (age === 'trung') return high
-      ? ['v12_tang_nam_4', 'v12_tang_nam_5', 'v12_tang_nam_6', 'v12_tang_nam_7', 'v10_ct_nam_trung_9', 'v10_tang_ni_3', 'v10_tang_ni_2']
-      : ['v12_tang_nam_4', 'v12_tang_nam_5', 'v12_tang_nam_6', 'v10_tang_ni_2', 'v10_tang_ni_4', 'v10_tang_ni_5', 'tang_nam_1'];
-    return ['v12_tang_nam_2', 'v12_tang_nam_3', 'v12_tang_nam_5', 'v12_tang_nam_1', 'v10_tang_ni_1', 'v10_tang_ni_5', 'tang_nam_1', 'tang_nam_g1', 'v12_tang_nam_4'];
-  }
-
-  if (cls === 'am_sat') {
-    if (gender === 'nam') return age === 'lao' ? ['v10_laoto_nam_5', 'nam_ma_lao_g5'] : ['v10_he_nam_9', 'am_sat_nam_1', 'nam_amsat_g1', 'nm2_6'];
-    return age === 'lao' ? ['v10_laoto_nu_2', 'nu_lao_1'] : ['v10_he_nu_8', 'amsat_nu_g8', 'nu2_5', 'ma_nu_1', 'nu2_2'];
-  }
-
-  if (cls === 'ngu_thu') {
-    if (gender === 'nu') {
-      if (age === 'tre') return high ? ['v10_ct_nu_tre_8', 'ngu_thu_nu_1', 'ngulinh_nu_g4'] : ['v10_he_nu_7', 'ngu_thu_nu_1', 'ngulinh_nu_g4', 'nu2_2'];
-      return ['nt2_4', 'nu_trung_g3', 'nu_trung_1'];
-    }
-    return age === 'tre' ? ['v10_he_nam_8', 'nam_ngulinh_g1', 'ngulinh_nam_g5', 'nam_tre_3'] : ['nam_vo_g3', 'nam_tho_g7', 'nm2_5'];
-  }
-
-  if (cls === 'dan') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_3', 'v10_ct_nu_trung_4', 'nu_lao_g5', 'nu_lao_1'];
-      if (age === 'trung') return ['v10_ct_nu_trung_4', 'nt2_7', 'nt2_9', 'nu_trung_g8', 'df_hh_7'];
-      return high ? ['v10_ct_nu_tre_5', 'dan_nu_1', 'nu_dan_g1', 'nu2_6'] : ['v10_tantu_nu_4', 'dan_nu_1', 'nu_dan_g1', 'nu2_6', 'nu_dao_g1'];
-    }
-    if (age === 'lao') return ['v10_laoto_nam_3', 'ct_dan_ton_lao', 'df_lao_9', 'nam_lao_g2', 'nam_lao_2'];
-    if (age === 'trung') return high ? ['v10_ct_nam_trung_7', 'nam_dao_trung_g9', 'nm2_7'] : ['df_nam_6', 'nm2_7', 'nam_dao_trung_g9'];
-    return high ? ['v10_ct_nam_tre_6', 'nam_dan_g1', 'nm2_4'] : ['v10_tantu_nam_4', 'nam_dan_g1', 'nam_tre_2', 'nm2_4'];
-  }
-
-  if (cls === 'bang') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_4', 'nu_lao_g6'];
-      if (age === 'trung') return ['v10_ct_nu_trung_3', 'ct_bang_hoang_nu', 'nt2_5', 'nu_trung_g3'];
-      return high ? ['v10_ct_nu_tre_2', 'ct_bang_hoang_nu', 'tien_nu_g9', 'nu_bang_g1'] : ['v10_he_nu_1', 'nu_bang_g1', 'nu2_3', 'nu_tre_3'];
-    }
-    if (age === 'lao') return ['v10_laoto_nam_1', 'nam_lao_g1'];
-    return age === 'tre'
-      ? (high ? ['v10_ct_nam_tre_4', 'nm2_1', 'v10_he_nam_1'] : ['v10_he_nam_1', 'nm2_1', 'nam_phap_g1'])
-      : ['nam_kiem_trung_g4', 'nam_trung_g1'];
-  }
-
-  if (cls === 'loi') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_8', 'nu_lao_g6'];
-      if (age === 'trung') return ['nt2_1', 'nt2_5', 'nu_trung_g1', 'nu_trung_1'];
-      return high ? ['v10_ct_nu_tre_3', 'v10_he_nu_2', 'nu_loi_g1'] : ['v10_he_nu_2', 'nu_loi_g1', 'nu2_9', 'nu2_5'];
-    }
-    if (age === 'lao') return ['v10_laoto_nam_7', 'nam_lao_g1'];
-    if (age === 'trung') return ['v10_ct_nam_trung_4', 'ct_loi_de_nam', 'nam_trung_1'];
-    return high ? ['v10_ct_nam_tre_2', 'v10_he_nam_2', 'nam_quy_g1', 'nm2_1'] : ['v10_he_nam_2', 'nam_tre_1', 'nm2_8'];
-  }
-
-  if (cls === 'hoa') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_9', 'nu_quy_lao_g8'];
-      if (age === 'trung') return ['nt2_3', 'nt2_6', 'nu_trung_g4', 'v10_ct_nu_trung_9'];
-      return high ? ['v10_ct_nu_tre_4', 'v10_he_nu_3', 'nu_hoa_g1', 'nu_tre_2'] : ['v10_he_nu_3', 'v10_tantu_nu_9', 'nu_tre_2', 'nu_hoa_g1', 'nu2_1'];
-    }
-    if (age === 'lao') return ['v10_laoto_nam_8', 'nam_lao_1'];
-    if (age === 'trung') return ['v10_ct_nam_trung_3', 'nam_quy_trung_g5', 'nam_trung_1'];
-    return high ? ['v10_ct_nam_tre_3', 'v10_he_nam_3', 'nam_hoa_g1'] : ['v10_he_nam_3', 'v10_tantu_nam_8', 'nam_hoa_g1', 'nm2_8'];
-  }
-
-  if (cls === 'cam') {
-    if (gender === 'nu') {
-      if (age === 'trung') return ['nt2_1', 'nt2_7', 'nu_trung_g6'];
-      return high ? ['v10_ct_nu_tre_7', 'nu_cam_g1', 'dao_lu_nu_1'] : ['v10_he_nu_5', 'nu_cam_g1', 'nu2_3', 'nu_tre_3'];
-    }
-    return ['v10_he_nam_5', 'ct_cam_ma_nam', 'nm2_4', 'nam_tre_2', 'nam_phap_g1'];
-  }
-
-  if (cls === 'tran') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_8', 'nu_lao_g6'];
-      if (age === 'trung') return ['v10_ct_nu_trung_8', 'nt2_8', 'nt2_5', 'nu_trung_g9'];
-      return high ? ['v10_ct_nu_tre_6', 'v10_he_nu_4', 'nu_tran_g1'] : ['v10_he_nu_4', 'v10_tantu_nu_5', 'nu_tran_g1', 'nu2_9', 'nu_dao_g1'];
-    }
-    if (age === 'lao') return ['v10_laoto_nam_4', 'nam_lao_1', 'nam_lao_g1'];
-    if (age === 'trung') return ['ct_tran_de_nam', 'nm2_7', 'nm2_9', 'nam_dao_trung_g9'];
-    return high ? ['v10_ct_nam_tre_7', 'ct_tran_de_nam', 'v10_he_nam_4'] : ['v10_he_nam_4', 'v10_tantu_nam_5', 'nm2_3', 'nm2_4', 'nam_phap_g1'];
-  }
-
-  if (cls === 'kiem') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_2', 'df_lao_4', 'nu_lao_1', 'nu_lao_g6'];
-      if (age === 'trung') return ['v10_ct_nu_trung_2', 'df_lao_4', 'nt2_8', 'nu_trung_1', 'nu_trung_g9'];
-      return high
-        ? ['v10_ct_nu_tre_1', 'ct_kiem_tien_nu', 'nu2_5', 'nu_kiem_g1', 'nu_kiem_g2']
-        : ['v10_tantu_nu_3', 'v8_dao_co_ngan_nu', 'nu_tre_1', 'nu_kiem_g1', 'nu_kiem_g2', 'nu2_8', 'df_nu_2', 'df_nu_6'];
-    }
-    if (age === 'lao') return ['v10_laoto_nam_1', 'df_lao_6', 'nam_kiem_lao_g3', 'nam_lao_1'];
-    if (age === 'trung') return ['v10_ct_nam_trung_2', 'nam_kiem_trung_g4', 'v8_kiem_mu_nam', 'nam_trung_1'];
-    return high
-      ? ['v10_ct_nam_tre_1', 'nm2_1', 'nam_kiem_g1', 'nam_tre_1']
-      : ['v10_tantu_nam_3', 'df_nam_4', 'df_nam_5', 'nam_tre_1', 'nam_kiem_g1', 'nm2_6', 'nm2_8'];
-  }
-
-  if (cls === 'phap') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_laoto_nu_1', 'nu_lao_g6', 'nu_lao_1'];
-      if (age === 'trung') return ['v10_ct_nu_trung_1', 'nt2_5', 'nt2_1', 'nu_trung_g6', 'nu_trung_1'];
-      return high
-        ? ['v10_ct_nu_tre_9', 'tien_nu_g9', 'v10_hh_dl_3', 'nu_dao_g1', 'nu2_9']
-        : ['v10_tantu_nu_1', 'v10_tantu_nu_8', 'v10_he_nu_9', 'nu_tre_3', 'nu2_3', 'nu_dao_g1'];
-    }
-    if (age === 'lao') return ['v10_laoto_nam_2', 'v10_ct_nam_tre_5', 'nam_lao_g1', 'nam_lao_1'];
-    if (age === 'trung') return ['v10_ct_nam_trung_1', 'nam_dao_trung_g9', 'nm2_9', 'nam_trung_g1'];
-    return high
-      ? ['v10_ct_nam_tre_1', 'v10_hh_dl_8', 'nam_quy_g1', 'nam_phap_g1']
-      : ['v10_tantu_nam_1', 'v10_tantu_nam_9', 'nam_tre_2', 'nam_phap_g1', 'nm2_4'];
-  }
-
-  if (cls === 'the_tu') {
-    if (gender === 'nam') {
-      if (age === 'lao') return ['v10_laoto_nam_9', 'nam_kiem_lao_g3'];
-      if (age === 'trung') return high ? ['v10_ct_nam_trung_8', 'ct_the_tu_nam', 'nm2_5', 'nam_vo_g3'] : ['df_nam_3', 'df_lao_7', 'nm2_5', 'nam_vo_g3', 'nam_tho_g7'];
-      return high ? ['v10_ct_nam_tre_9', 'ct_the_tu_nam', 'nam_the_g1', 'nm2_5'] : ['v10_tantu_nam_6', 'nam_tre_3', 'nam_the_g1', 'df_nam_3', 'nm2_8'];
-    }
-    return age === 'tre' ? ['v10_tantu_nu_6', 'df_nu_3', 'df_nu_6', 'nu2_2', 'nu2_1', 'nu2_8', 'nu_kiem_g2'] : ['df_lao_4', 'nt2_8', 'nu_trung_g9', 'nu_trung_1'];
-  }
-
-  if (cls === 'thuong') {
-    if (gender === 'nu') {
-      if (age === 'lao') return ['v10_pham_nu_lao_5', 'v10_pham_nu_lao_9', 'df_lao_5', 'nu_quy_lao_g8'];
-      if (age === 'trung') return ['v10_pham_nu_trung_2', 'v10_pham_nu_trung_3', 'v10_pham_nu_trung_6', 'v10_pham_nu_trung_7', 'df_hh_3', 'nu_trung_g2', 'nu_trung_g7'];
-      return ['v10_pham_nu_tre_2', 'v10_pham_nu_tre_6', 'v10_pham_nu_tre_7', 'v10_dl_sexy_7'];
-    }
-    if (age === 'lao') return ['v10_pham_nam_lao_6', 'df_lao_1', 'nam_thuong_lao_g4'];
-    if (age === 'trung') return ['v10_pham_nam_trung_1', 'v10_pham_nam_trung_5', 'df_nam_2', 'nm2_7', 'nam_trung_2', 'nam_trung_g2'];
-    return ['v10_pham_nam_tre_5', 'v10_pham_nam_tre_9', 'df_nam_1', 'nm2_2', 'nm2_4'];
-  }
-
-  if (cls === 'quan') {
-    if (gender === 'nu') return ['v10_ct_nu_trung_9', 'nt2_1', 'nt2_3', 'nt2_4', 'nt2_5', 'nt2_9', 'nu_trung_1', 'nu_trung_g3', 'nu_trung_g4'];
-    if (age === 'lao') return ['df_lao_1', 'nam_lao_g1', 'nam_thuong_lao_g4'];
-    if (age === 'tre') return ['v10_pham_nam_tre_7', 'v10_pham_nam_tre_4', 'nam_quy_g1'];
-    return ['v10_pham_nam_trung_4', 'v10_pham_nam_trung_8', 'nam_quan_g6', 'df_lao_2', 'nam_trung_g1'];
-  }
-
-  if (cls === 'tho') {
-    if (gender === 'nam') {
-      if (age === 'lao') return ['v10_pham_nam_lao_7', 'v10_pham_nam_lao_8'];
-      if (age === 'tre') return ['v10_pham_nam_tre_6', 'v10_pham_nam_tre_3'];
-      return ['v10_pham_nam_trung_2', 'df_lao_7', 'df_nam_3', 'nam_tho_g7', 'nm2_5'];
-    }
-    return ['v10_pham_nu_tre_3', 'v10_pham_nu_trung_2', 'nu_trung_2'];
-  }
-
-  return null;
-}
-
-function detectRealmTier(ctxText) {
-  const raw = stripVi(ctxText || '');
-  if (!raw) return -1;
-  const parseStr = (s) => {
-    if (/\b(luyen hu|hop the|dai thua|do kiep|chan tien)\b/.test(s)) return 6;
-    if (/\bhoa than\b/.test(s)) return 5;
-    if (/\bnguyen anh\b/.test(s)) return 4;
-    if (/\b(ket dan|kim dan)\b/.test(s)) return 3;
-    if (/\btruc co\b/.test(s)) return 2;
-    if (/\bluyen khi\b/.test(s)) return 1;
-    if (/\bpham nhan\b/.test(s)) return 0;
-    return -1;
-  };
-  // Ưu tiên tuyệt đối dòng "Cảnh giới: ..." nếu có để không bao giờ bị tên tông môn/địa danh làm sai cảnh giới!
-  const lines = raw.split(/\n+/).map((x) => x.trim()).filter(Boolean);
-  for (let i = 0; i < lines.length; i++) {
-    if (/^canh gioi\b/.test(lines[i])) {
-      const r1 = parseStr(lines[i]);
-      if (r1 >= 0) return r1;
-      if (i + 1 < lines.length) {
-        const r2 = parseStr(lines[i + 1]);
-        if (r2 >= 0) return r2;
-      }
-    }
-  }
-  return parseStr(raw);
-}
-
-function detectExplicitAge(ctxText) {
-  const t = stripVi(ctxText || '');
-  if (!t) return null;
-  const m = t.match(/\btuoi\s*:?\s*(\d{1,5})\b/);
-  return m ? parseInt(m[1], 10) : null;
-}
-
-function guessGenderFromName(npcName) {
-  if (!npcName) return null;
-  const parts = npcName.split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return null;
-  const last = parts[parts.length - 1];
-  if (parts.length >= 2 && parts.slice(1).includes('thi')) return 'nu';
-  const femaleEnds = new Set([
-    'lan', 'mai', 'cuc', 'truc', 'dao', 'hoa', 'lien', 'huong', 'ngoc', 'tuyet',
-    'nhung', 'tram', 'diep', 'nhi', 'linh', 'my', 'nga', 'yen', 'van', 'thu',
-    'xuan', 'ha', 'chi', 'hanh', 'thuy', 'uyen', 'vy', 'nhu', 'nguyet', 'oanh',
-    'quynh', 'suong', 'thao', 'trinh', 'tu', 'khanh', 'nha', 'phuong', 'diem',
-    'bich', 'ngan', 'huyen', 'chau', 'hang', 'duyen', 'anh', 'dung', 'loan', 'le',
-  ]);
-  const maleEnds = new Set([
-    'cuong', 'hung', 'dung', 'manh', 'long', 'ho', 'bao', 'phong', 'vu', 'kiet',
-    'huy', 'khoi', 'minh', 'nam', 'bac', 'dong', 'son', 'hai', 'binh', 'duc',
-    'thinh', 'tri', 'tin', 'nghia', 'nhan', 'quang', 'tuan', 'khai', 'kien',
-    'thong', 'dat', 'phat', 'loc', 'tai', 'thang', 'toan', 'trung', 'vinh', 'tien',
-  ]);
-  if (femaleEnds.has(last)) return 'nu';
-  if (maleEnds.has(last)) return 'nam';
-  return null;
-}
-
-function detectGender(parts, ctxText, npcName) {
-  const clean = sanitizeNpcContext(ctxText || '');
-  const t = stripVi(clean);
-  // Ưu tiên 1: Giới tính tường minh từ stateNpc hoặc UI
-  if (/(?:[·•|]\s*nu\b|\bgioi tinh\s*:?\s*nu\b)/.test(t)) return 'nu';
-  if (/(?:[·•|]\s*nam\b|\bgioi tinh\s*:?\s*nam\b)/.test(t)) return 'nam';
-  // Ưu tiên 2: Bám trực tiếp file ảnh gốc của game (đồng nhất 100% ngoài danh sách & popup)
-  if (parts.includes('nu')) return 'nu';
-  if (parts.includes('nam')) return 'nam';
-  // Ưu tiên 3: Từ khóa giới tính trong nhãn vai trò
-  if (/\b(lao ba|ba lao|phu nhan|co nuong|tien tu|ni co|su co|su thai|yeu hau|tieu thu|be gai|thon nu|nha hoan|nu tu|nu de tu|thanh nu|dao co|ma nu|yeu nu|y ba|ba mai|ba chu)\b/.test(t)) return 'nu';
-  if (/\b(lao gia|lao ong|ong lao|cong tu|vo tang|hoa thuong|phuong truong|dao si|dao truong|be trai|thieu nien|tieu tu|nam tu|nam de tu|thu sinh|tieu nhi|tieu phu|ngu phu|nong phu|tho ren|tho moc|bo khoai|bo dau|tuong quan|su huynh|su de|ong chu|ly truong)\b/.test(t)) return 'nam';
-  // Ưu tiên 4: Đoán từ tên riêng cho NPC sự kiện không ghi giới tính
-  const byName = guessGenderFromName(npcName);
-  if (byName) return byName;
-  return 'nam';
-}
-
-const YOUTH_PILL_RE = /(?:hoi[_ ]nhan|duong[_ ]nhan|dinh[_ ]nhan|tru[_ ]nhan|dung nhan tre lai|tre lai nhu xua|giu mai dung nhan|thanh xuan vinh tru)/;
-
-function detectYouthPillInState(stateNpc, ctxText) {
-  if (ctxText && YOUTH_PILL_RE.test(stripVi(ctxText))) return true;
-  if (!stateNpc || typeof stateNpc !== 'object') return false;
-  for (const k of ['dinhNhan', 'hoiNhan', 'duongNhan', 'truNhan', 'dungNhan', 'tuoiNhan', 'youthLock', 'rejuvenated']) {
-    if (stateNpc[k]) return true;
-  }
-  const annals = stateNpc.annals || stateNpc.bienNien || stateNpc.effects || stateNpc.buffs || stateNpc.status;
-  if (Array.isArray(annals)) {
-    for (let i = 0; i < annals.length; i++) {
-      const item = annals[i];
-      const s = typeof item === 'string' ? item : JSON.stringify(item || '');
-      if (YOUTH_PILL_RE.test(stripVi(s))) return true;
-    }
-  }
-  return false;
-}
-
-function getCandidatePool(origFile, includeTribe, cls, ctxText, npcName, forceYouth) {
-  const clean = decodeURIComponent(String(origFile || '')).toLowerCase();
-  const stem = clean.replace(/\.[a-z0-9]+$/i, '').replace(/[\/\\]+/g, '.');
-  const parts = stem.split('.').filter(Boolean);
-
-  const isTocFile = parts[0] === 'toc' || parts.includes('thu_linh');
-  if (!includeTribe && isTocFile) return null;
-
-  const sanitized = sanitizeNpcContext(ctxText || '');
-  const t = stripVi(sanitized);
-  const gender = detectGender(parts, ctxText, npcName);
-  const rawRealmTier = detectRealmTier(sanitized);
-  const realmTier = rawRealmTier >= 0 ? rawRealmTier : (parts.includes('pham') ? 0 : -1);
-  const explicitAge = detectExplicitAge(sanitized);
-  const hasSeniorTitle = /\b(thanh chu|tong chu|truong lao|chuong mon|gia chu|lao to|thai thuong|yeu vuong|yeu hau|phu nhan|thuong nhan|chuong quy|su phu|dao lu|phuong truong|su thai|ly truong)\b/.test(t);
-
-  // Phát hiện trẻ con từ CẢ tên file gốc, nhãn vai trò trên UI (vd: "Trẻ con", "Đồng tử") VÀ tuổi thực (< 16)
-  const rawChildFile = parts.includes('tre_con') || parts.includes('hai_nhi');
-  const hasChildText = /\b(tre con|thieu nhi|hai nhi|hai dong|nhi dong|dong tu|tieu dong|be trai|be gai|tieu co nuong|duoc dong|kiem dong|tieu hoa thuong|tieu ni co)\b/.test(t);
-  const isChildByAge = explicitAge !== null && explicitAge < 16;
-
-  // Nếu UI hoặc vai trò ghi rõ "Trẻ con" / "Đồng tử" (và Phàm nhân / Luyện Khí), ưu tiên tuyệt đối
-  // kể cả khi save cũ có namSinh bị lệch tuổi >= 16!
-  const allowChild =
-    !hasSeniorTitle &&
-    realmTier <= 1 &&
-    (
-      hasChildText ||
-      isChildByAge ||
-      (rawChildFile && (explicitAge === null || explicitAge < 16))
-    );
-
-  // Xác định nhóm tuổi trưởng thành (tre / trung / lao)
-  // Bám chặt nhóm tuổi theo ảnh gốc của game (parts) để ngoài danh sách và trong popup luôn đồng nhất 100%
-  const hasElderText = /\b(lao to|thai thuong|lao gia|lao ba|ba lao|ong lao|lao ong|phuong truong|su thai|lao yeu)\b/.test(t);
-  let age = parts.includes('lao') ? 'lao' : parts.includes('trung') ? 'trung' : (hasElderText ? 'lao' : 'tre');
-
-  if ((rawChildFile || hasChildText) && !allowChild) {
-    // Đã lên Trúc Cơ / Kết Đan / Nguyên Anh / Hóa Thần hoặc >= 16 tuổi: tuyệt đối bỏ mặt trẻ con
-    if (hasElderText) age = 'lao';
-    else if (realmTier >= 4 || (explicitAge !== null && explicitAge >= 40) || hasSeniorTitle) age = 'trung';
-    else age = 'tre';
-  } else if (explicitAge !== null && !allowChild) {
-    if (realmTier === 0) {
-      // Phàm nhân: theo tuổi thực
-      if (explicitAge >= 55) age = 'lao';
-      else if (explicitAge >= 35) age = 'trung';
-      else age = 'tre';
-    } else if (realmTier === 1) {
-      // Luyện Khí: thọ ~100 tuổi
-      if (explicitAge >= 75) age = 'lao';
-      else if (explicitAge >= 45) age = 'trung';
-      else age = 'tre';
-    } else if (realmTier === 2 || realmTier === 3) {
-      // Trúc Cơ / Kết Đan: thọ 200-500 tuổi
-      if (explicitAge >= 260) age = 'lao';
-      else if (explicitAge >= 80 && age === 'tre') age = 'trung';
-    } else if (realmTier >= 4) {
-      // Nguyên Anh / Hóa Thần trở lên: trú nhan cao thủ hoặc lão tổ
-      if (explicitAge >= 800 && (parts.includes('lao') || hasElderText)) age = 'lao';
-      else if (explicitAge >= 200 && age === 'tre' && hasSeniorTitle) age = 'trung';
-    }
-  }
-
-  if (forceYouth && !allowChild) {
-    age = 'tre';
-  }
-
-  const isMortal = realmTier === 0 || parts.includes('pham');
-  const isHighRealm = realmTier >= 3;
-
-  let pool = null;
-  let fallback = isMortal
-    ? POOLS.pham[gender][age]
-    : (age === 'tre'
-      ? (isHighRealm ? POOLS.chung[gender].tre_high : POOLS.chung[gender].tre_low)
-      : (age === 'trung' && gender === 'nam'
-        ? (isHighRealm ? POOLS.chung.nam.trung_high : POOLS.chung.nam.trung_low)
-        : POOLS.chung[gender][age]));
-  let tag = cls || (isMortal ? 'pham' : (isHighRealm ? 'caothu' : ''));
-
-  // 1. Yêu tộc (ưu tiên kiểm tra trước, hỗ trợ cả Tiểu Yêu & Lão Yêu)
-  if (includeTribe) {
-    const tribeInfo = detectTribe(parts, ctxText);
-    if (tribeInfo) {
-      pool = pickTribePool(tribeInfo, gender, age, allowChild, realmTier);
-      fallback = allowChild
-        ? POOLS.yeu_toc.tre[gender]
-        : (gender === 'nu' ? POOLS.yeu_toc.nu_all : POOLS.yeu_toc.nam_all);
-      tag = `toc:${tribeInfo.tribe}:${tribeInfo.elite ? '1' : '0'}`;
-    }
-  }
-
-  // 2. Nhân tộc: Trẻ con → Hệ tu → Danh phận đặc biệt → Phàm nhân → Tu sĩ chung theo cảnh giới
-  if (!pool) {
-    if (allowChild) {
-      const isChildCultivator = !isMortal && (Boolean(cls) || realmTier === 1 || /\b(dong tu|duoc dong|kiem dong|de tu|tu si|dao dong)\b/.test(t));
-      pool = isChildCultivator ? POOLS.tre_con.tu[gender] : POOLS.tre_con.pham[gender];
-      fallback = POOLS.tre_con[gender];
-      tag = isChildCultivator ? 'tre_tu' : 'tre_pham';
-    } else {
-      const isHoaThanImmortal = realmTier >= 5 && cls !== 'tang' && cls !== 'ni' && cls !== 'ma' && cls !== 'quy' && cls !== 'doc' && cls !== 'hop_hoan';
-      const classPool = pickClassPool(cls, gender, age, realmTier);
-      if (cls === 'tang' || cls === 'ni') {
-        pool = classPool;
-        fallback = gender === 'nu'
-          ? ['v12_ni_nu_1', 'v12_ni_nu_2', 'v12_ni_nu_3', 'v12_ni_nu_4', 'v12_ni_nu_5', 'v12_ni_nu_6', 'v12_ni_nu_7', 'v12_ni_nu_8', 'v12_ni_nu_9', 'v10_tang_ni_6', 'v10_tang_ni_7', 'v10_tang_ni_8', 'ni_nu_g3', 'nu_ni_lao_g9']
-          : ['v12_tang_nam_2', 'v12_tang_nam_3', 'v12_tang_nam_4', 'v12_tang_nam_5', 'v12_tang_nam_6', 'v12_tang_nam_7', 'v12_tang_nam_8', 'v12_tang_nam_9', 'v10_tang_ni_1', 'v10_tang_ni_2', 'v10_tang_ni_3', 'v10_tang_ni_4', 'v10_tang_ni_5', 'v10_tang_ni_9', 'tang_nam_1', 'tang_nam_g1', 'tang_lao_g2', 'v12_tang_nam_1'];
-      } else if (isHoaThanImmortal) {
-        pool = gender === 'nu'
-          ? ['v12_hoathan_nu_1', 'v12_hoathan_nu_2', 'v12_hoathan_nu_3', 'v12_hoathan_nu_4', 'v10_laoto_nu_1', 'v10_laoto_nu_2', 'v10_ct_nu_tre_9']
-          : ['v12_hoathan_nam_1', 'v12_hoathan_nam_2', 'v12_hoathan_nam_3', 'v12_hoathan_nam_4', 'v12_hoathan_nam_5', 'v10_laoto_nam_1', 'v10_laoto_nam_2'];
-        fallback = pool;
-        tag = 'hoa_than';
-      } else if (classPool) {
-        pool = classPool;
-      } else if (parts.includes('dao_lu') || /\bdao lu\b/.test(t)) {
-        pool = POOLS.dao_lu[gender];
-      } else if (parts.includes('su_phu') || /\bsu phu\b/.test(t)) {
-        pool = POOLS.su_phu[gender][age];
-      } else if (isMortal) {
-        pool = POOLS.pham[gender][age];
-      } else if (age === 'tre') {
-        pool = isHighRealm ? POOLS.chung[gender].tre_high : POOLS.chung[gender].tre_low;
-      } else if (age === 'trung' && gender === 'nam') {
-        pool = isHighRealm ? POOLS.chung.nam.trung_high : POOLS.chung.nam.trung_low;
-      } else {
-        pool = POOLS.chung[gender][age];
-      }
-    }
-  }
-
-  const ageBucket = allowChild ? 'tre_con' : age;
-  let pathFx = '';
-  if (realmTier >= 3) {
-    if (cls === 'doc') pathFx = 'doc';
-    else if (cls === 'ma' || cls === 'quy') pathFx = 'ma';
-    else if (cls === 'kiem') pathFx = 'kiem';
-    else if (cls === 'the_tu') pathFx = 'the_tu';
-    else if (cls === 'hoa') pathFx = 'hoa';
-    else if (cls === 'bang' || cls === 'phap') pathFx = 'bang';
-    else if (cls === 'loi') pathFx = 'loi';
-    else if (cls === 'hop_hoan') pathFx = 'hop_hoan';
-    else if (cls === 'dan' || cls === 'tran' || cls === 'cam') pathFx = 'tran';
-    else if (tag.startsWith('toc:')) pathFx = 'yeu_toc';
-    else pathFx = 'chung';
-  }
-
-  let customCat = 'chung';
-  if (tag.startsWith('toc:')) customCat = 'yeu_toc';
-  else if (ageBucket === 'tre_con') customCat = gender === 'nu' ? 'tre_con_nu' : 'tre_con_nam';
-  else if (isMortal) customCat = gender === 'nu' ? 'pham_nu' : 'pham_nam';
-  else if (cls === 'hop_hoan' && gender === 'nu') customCat = 'hop_hoan';
-  else if (ageBucket === 'lao') customCat = gender === 'nu' ? 'nu_lao' : 'nam_lao';
-  else if (ageBucket === 'trung') customCat = gender === 'nu' ? 'nu_trung' : 'nam_trung';
-  else customCat = gender === 'nu' ? 'nu_tre' : 'nam_tre';
-
-  return { stem, gender, age, ageBucket, realmTier, pathFx, customCat, tag, pool, fallback };
-}
-
-// === LƯU TRỮ ẢNH TỰ UP BẰNG INDEXEDDB (CHỨA THOẢI MÁI, HỖ TRỢ IPHONE SAFARI & PC OFFLINE) ===
-const IDB_NAME = 'mod_chan_dung_npc_custom_v1';
-const IDB_STORE = 'photos';
-const CUSTOM_POOL_CATS = [
-  { value: 'tre_con_nu', label: 'Trẻ con nữ' },
-  { value: 'tre_con_nam', label: 'Trẻ con nam' },
-  { value: 'pham_nu', label: 'Phàm nhân nữ' },
-  { value: 'pham_nam', label: 'Phàm nhân nam' },
-  { value: 'nu_tre', label: 'Nữ tu sĩ trẻ' },
-  { value: 'hop_hoan', label: 'Hợp Hoan & Ma nữ' },
-  { value: 'nu_trung', label: 'Nữ trung niên' },
-  { value: 'nam_tre', label: 'Nam tu sĩ trẻ' },
-  { value: 'nam_trung', label: 'Nam trung niên' },
-  { value: 'yeu_toc', label: 'Yêu tộc' },
-  { value: 'nam_lao', label: 'Nam lão giả' },
-  { value: 'nu_lao', label: 'Nữ lão bà' },
-];
-
-function openPhotoDb() {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') { reject(new Error('no_idb')); return; }
-    const req = indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE, { keyPath: 'key' });
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function idbLoadAll() {
-  try {
-    const db = await openPhotoDb();
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, 'readonly');
-      const req = tx.objectStore(IDB_STORE).getAll();
-      req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
-    });
-  } catch {
-    return [];
-  }
-}
-
-async function idbPut(record) {
-  const db = await openPhotoDb();
-  return await new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, 'readwrite');
-    tx.objectStore(IDB_STORE).put(record);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-async function idbDelete(key) {
-  const db = await openPhotoDb();
-  return await new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, 'readwrite');
-    tx.objectStore(IDB_STORE).delete(key);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-/**
- * Tự scale & cắt vuông 256x256 (căn giữa vùng mặt center 20%) rồi nén WebP/JPEG siêu nhẹ ngay trên máy người chơi.
- */
-function processUploadedImage(file, size = 256) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Không đọc được ảnh.'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ.'));
-      img.onload = () => {
-        const w = img.naturalWidth || img.width;
-        const h = img.naturalHeight || img.height;
-        const side = Math.min(w, h);
-        const sx = Math.max(0, Math.round((w - side) / 2));
-        // Nếu ảnh dọc (toàn thân / nửa người), ưu tiên lấy 1/5 phía trên để giữ trọn khuôn mặt
-        const sy = h > w ? Math.max(0, Math.round((h - side) * 0.16)) : Math.max(0, Math.round((h - side) / 2));
-
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#f4efe4';
-        ctx.fillRect(0, 0, size, size);
-        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-
-        let dataUrl = canvas.toDataURL('image/webp', 0.85);
-        if (!dataUrl.startsWith('data:image/webp')) {
-          dataUrl = canvas.toDataURL('image/jpeg', 0.86);
-        }
-        resolve(dataUrl);
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-function injectStyle() {
-  if (document.getElementById('chan-dung-npc-style')) return;
-  const style = document.createElement('style');
-  style.id = 'chan-dung-npc-style';
-  style.textContent = `
-    img[data-chan-dung-mod="1"] {
-      object-fit: cover !important;
-      object-position: center 20% !important;
-      background-color: #f4efe4;
-    }
-    img[data-chan-dung-var="1"] { filter: hue-rotate(-10deg) saturate(1.04); }
-    img[data-chan-dung-var="2"] { filter: hue-rotate(10deg) sepia(0.08) saturate(1.05); }
-    img[data-chan-dung-var="3"] { transform: scaleX(-1); }
-    img[data-chan-dung-var="4"] { transform: scaleX(-1); filter: hue-rotate(-10deg) saturate(1.04); }
-    img[data-chan-dung-var="5"] { transform: scaleX(-1); filter: hue-rotate(10deg) sepia(0.08) saturate(1.05); }
-
-    /* === HIỆU ỨNG HỆ TU & CẢNH GIỚI 60FPS (v12.7.0 — THỐNG NHẤT MÀU THEO HỆ TU) === */
-    @keyframes cd-spin-slow {
-      from { transform: rotate(0deg); }
-      to   { transform: rotate(360deg); }
-    }
-    @keyframes cd-spin-rev {
-      from { transform: rotate(360deg); }
-      to   { transform: rotate(0deg); }
-    }
-    @keyframes cd-breathe-glow {
-      0%, 100% { transform: scale(0.97); opacity: 0.65; }
-      50%      { transform: scale(1.04); opacity: 1; }
-    }
-    @keyframes cd-mote-rise-1 {
-      0%   { transform: translate(0px, 10px) scale(0.5); opacity: 0; }
-      25%  { opacity: 0.9; }
-      75%  { opacity: 0.65; }
-      100% { transform: translate(-5px, -16px) scale(1.15); opacity: 0; }
-    }
-    @keyframes cd-mote-rise-2 {
-      0%   { transform: translate(0px, 12px) scale(0.45); opacity: 0; }
-      30%  { opacity: 0.85; }
-      80%  { opacity: 0.55; }
-      100% { transform: translate(6px, -18px) scale(1.1); opacity: 0; }
-    }
-    @keyframes cd-mote-rise-3 {
-      0%   { transform: translate(0px, 8px) scale(0.6); opacity: 0; }
-      35%  { opacity: 0.8; }
-      100% { transform: translate(-2px, -20px) scale(1.25); opacity: 0; }
-    }
-    /* Lôi tu: Tia điện xẹt xẹt sắc bén */
-    @keyframes cd-spark-a {
-      0%, 58%, 68%, 74%, 100% { opacity: 0; }
-      60% { opacity: 1; }
-      63% { opacity: 0.25; }
-      66% { opacity: 0.96; }
-      71% { opacity: 0.85; }
-    }
-    @keyframes cd-spark-b {
-      0%, 18%, 26%, 82%, 91%, 100% { opacity: 0; }
-      20% { opacity: 0.95; }
-      23% { opacity: 0.3; }
-      84% { opacity: 1; }
-      88% { opacity: 0.72; }
-    }
-    @keyframes cd-spark-c {
-      0%, 38%, 47%, 52%, 100% { opacity: 0; }
-      40% { opacity: 0.92; }
-      43% { opacity: 0.2; }
-      45% { opacity: 1; }
-      50% { opacity: 0.68; }
-    }
-    /* Kết Đan: Sương mù bốc hờ hững */
-    @keyframes cd-mist-drift-1 {
-      0%   { transform: translate(-8%, 14%) scale(0.85); opacity: 0; }
-      28%  { opacity: 0.66; }
-      72%  { opacity: 0.44; }
-      100% { transform: translate(12%, -26%) scale(1.24); opacity: 0; }
-    }
-    @keyframes cd-mist-drift-2 {
-      0%   { transform: translate(10%, 16%) scale(0.82); opacity: 0; }
-      30%  { opacity: 0.60; }
-      74%  { opacity: 0.40; }
-      100% { transform: translate(-10%, -28%) scale(1.26); opacity: 0; }
-    }
-    @keyframes cd-mist-drift-3 {
-      0%   { transform: translate(0%, 18%) scale(0.9); opacity: 0; }
-      35%  { opacity: 0.54; }
-      78%  { opacity: 0.34; }
-      100% { transform: translate(6%, -32%) scale(1.3); opacity: 0; }
-    }
-    /* Nguyên Anh: 2 cụm tia sét plasma thật chớp tắt lệch nhịp quanh góc khung (không vòng tròn!) */
-    @keyframes cd-na-flash-a {
-      0%, 54%, 69%, 100% { opacity: 0; transform: scale(0.98) rotate(0deg); }
-      57% { opacity: 1; transform: scale(1.03) rotate(4deg); }
-      60% { opacity: 0.22; transform: scale(1.0) rotate(2deg); }
-      63% { opacity: 0.96; transform: scale(1.04) rotate(7deg); }
-      67% { opacity: 0.32; transform: scale(1.01) rotate(5deg); }
-    }
-    @keyframes cd-na-flash-b {
-      0%, 14%, 29%, 76%, 90%, 100% { opacity: 0; transform: scale(0.98) rotate(0deg); }
-      17% { opacity: 0.96; transform: scale(1.04) rotate(-5deg); }
-      20% { opacity: 0.18; transform: scale(1.0) rotate(-3deg); }
-      24% { opacity: 1; transform: scale(1.03) rotate(-8deg); }
-      79% { opacity: 0.92; transform: scale(1.03) rotate(12deg); }
-      84% { opacity: 0.25; transform: scale(1.0) rotate(10deg); }
-    }
-    /* Hóa Thần: Tỏa Hào Quang mượt 2 lớp */
-    @keyframes cd-ht-rays-spin {
-      from { transform: rotate(0deg); }
-      to   { transform: rotate(360deg); }
-    }
-    @keyframes cd-ht-corona-pulse {
-      0%, 100% { transform: scale(0.99); opacity: 0.54; }
-      50%      { transform: scale(1.025); opacity: 0.88; }
-    }
-
-    /* Hào quang viền THỐNG NHẤT 100% THEO HỆ TU (áp dụng cho cả Kết Đan / Nguyên Anh / Hóa Thần!) */
-    img[data-cd-path="doc"]      { box-shadow: 0 0 10px 2px rgba(16, 185, 129, 0.68), 0 0 18px 2px rgba(132, 204, 22, 0.36) !important; }
-    img[data-cd-path="ma"]       { box-shadow: 0 0 11px 2.5px rgba(10, 10, 14, 0.90), 0 0 20px 3px rgba(24, 24, 27, 0.58), inset 0 0 8px rgba(0, 0, 0, 0.52) !important; }
-    img[data-cd-path="kiem"]     { box-shadow: 0 0 9px 1.8px rgba(56, 189, 248, 0.66) !important; }
-    img[data-cd-path="the_tu"]   { box-shadow: 0 0 11px 2px rgba(245, 158, 11, 0.74), 0 0 18px 1px rgba(251, 191, 36, 0.35) !important; }
-    img[data-cd-path="hoa"]      { box-shadow: 0 0 10px 2px rgba(239, 68, 68, 0.68) !important; }
-    img[data-cd-path="bang"]     { box-shadow: 0 0 9px 1.8px rgba(103, 232, 249, 0.70) !important; }
-    img[data-cd-path="loi"]      { box-shadow: 0 0 10px 2px rgba(56, 189, 248, 0.74), 0 0 18px 2px rgba(99, 102, 241, 0.44) !important; }
-    img[data-cd-path="hop_hoan"] { box-shadow: 0 0 9px 2px rgba(244, 114, 182, 0.64) !important; }
-    img[data-cd-path="tran"]     { box-shadow: 0 0 10px 2px rgba(16, 185, 129, 0.64), 0 0 16px 1px rgba(252, 211, 77, 0.34) !important; }
-    img[data-cd-path="yeu_toc"]  { box-shadow: 0 0 10px 2px rgba(220, 38, 38, 0.60) !important; }
-    img[data-cd-path="chung"]    { box-shadow: 0 0 9px 1.8px rgba(212, 168, 79, 0.64) !important; }
-
-    /* Khung overlay hiệu ứng luôn position:absolute ôm khít 1:1 ảnh chân dung */
-    .cd-path-fx {
-      position: absolute !important;
-      pointer-events: none;
-      z-index: 4;
-      overflow: visible;
-      display: block;
-      box-sizing: border-box;
-      will-change: transform, opacity;
-    }
-    .cd-path-fx[data-cd-realm="3"] { opacity: 0.88; }
-    .cd-path-fx[data-cd-realm="4"] { opacity: 0.96; }
-    .cd-path-fx[data-cd-realm="5"],
-    .cd-path-fx[data-cd-realm="6"] { opacity: 1; }
-    .cd-path-fx > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-
-    /* Vòng khí xoay mượt bám sát cả khung tròn lẫn khung vuông bo góc */
-    .cd-halo-ring {
-      position: absolute;
-      inset: 1px;
-      border-radius: var(--cd-rad, 50%);
-      padding: 2.3px;
-      overflow: hidden;
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-    }
-    .cd-halo-ring::before {
-      content: '';
-      position: absolute;
-      inset: -45%;
-      background: var(--cd-grad);
-      animation: cd-spin-slow var(--cd-dur, 4.4s) linear infinite;
-    }
-
-    /* Kết Đan: Lớp sương mù mềm bốc hờ hững */
-    .cd-kd-mist {
-      position: absolute;
-      inset: -4px;
-      pointer-events: none;
-      overflow: visible;
-    }
-    .cd-kd-puff {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(5px);
-      will-change: transform, opacity;
-    }
-    .cd-kd-puff-1 { left: 4%;  bottom: -4%; width: 52%; height: 34%; animation: cd-mist-drift-1 4.4s ease-in-out infinite; }
-    .cd-kd-puff-2 { right: 2%; bottom: -2%; width: 54%; height: 36%; animation: cd-mist-drift-2 5.2s ease-in-out infinite 1.2s; }
-    .cd-kd-puff-3 { left: 22%; bottom: -6%; width: 58%; height: 32%; animation: cd-mist-drift-3 5.8s ease-in-out infinite 2.4s; }
-
-    /* Nguyên Anh: 2 cụm tia sét plasma ảnh thật chớp tắt quanh góc khung (không vòng tròn mờ!) */
-    .cd-na-arc-wrap {
-      position: absolute;
-      inset: -9px;
-      pointer-events: none;
-      z-index: 8;
-      overflow: visible;
-    }
-    .cd-na-arc-layer {
-      position: absolute;
-      inset: 0;
-      background: var(--cd-arc-bg);
-      -webkit-mask-image: var(--cd-arc-url);
-      mask-image: var(--cd-arc-url);
-      -webkit-mask-size: 100% 100%;
-      mask-size: 100% 100%;
-      -webkit-mask-repeat: no-repeat;
-      mask-repeat: no-repeat;
-      -webkit-mask-position: center;
-      mask-position: center;
-      will-change: transform, opacity;
-    }
-    .cd-na-arc-a { animation: cd-na-flash-a 2.1s linear infinite; }
-    .cd-na-arc-b { animation: cd-na-flash-b 2.7s linear infinite; }
-
-    /* Hóa Thần: Tỏa Hào Quang siêu mượt (gradient chuyển mềm tuyệt đối, không vạch cứng, không cắt hộp!) */
-    .cd-ht-rays {
-      position: absolute;
-      inset: -14px;
-      border-radius: 50%;
-      pointer-events: none;
-      background: repeating-conic-gradient(
-        from 0deg,
-        transparent 0deg,
-        var(--cd-ray-a) 15deg,
-        transparent 30deg
-      );
-      -webkit-mask-image: radial-gradient(circle, transparent 36%, rgba(0,0,0,0.72) 50%, rgba(0,0,0,0.28) 63%, transparent 72%);
-      mask-image: radial-gradient(circle, transparent 36%, rgba(0,0,0,0.72) 50%, rgba(0,0,0,0.28) 63%, transparent 72%);
-      filter: blur(3.2px);
-      opacity: 0.78;
-      animation: cd-ht-rays-spin 18s linear infinite;
-      will-change: transform;
-    }
-    .cd-ht-rays-soft {
-      position: absolute;
-      inset: -12px;
-      border-radius: 50%;
-      pointer-events: none;
-      background: repeating-conic-gradient(
-        from 15deg,
-        transparent 0deg,
-        var(--cd-ray-b) 22.5deg,
-        transparent 45deg
-      );
-      -webkit-mask-image: radial-gradient(circle, transparent 38%, rgba(0,0,0,0.55) 52%, transparent 70%);
-      mask-image: radial-gradient(circle, transparent 38%, rgba(0,0,0,0.55) 52%, transparent 70%);
-      filter: blur(4.2px);
-      opacity: 0.62;
-      animation: cd-spin-rev 26s linear infinite;
-      will-change: transform;
-    }
-    .cd-ht-corona {
-      position: absolute;
-      inset: -2px;
-      border-radius: var(--cd-rad, 50%);
-      pointer-events: none;
-      box-shadow:
-        0 0 10px 1.5px var(--cd-ray-a),
-        0 0 18px 3px var(--cd-ray-b),
-        inset 0 0 6px 0.5px rgba(255, 253, 242, 0.42);
-      animation: cd-ht-corona-pulse 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-      will-change: transform, opacity;
-    }
-
-    .cd-fx-orbit { animation: cd-spin-slow 3.4s linear infinite; transform-origin: 50px 50px; }
-    .cd-fx-orbit-slow { animation: cd-spin-slow 11s linear infinite; transform-origin: 50px 50px; }
-    .cd-fx-orbit-rev { animation: cd-spin-rev 14s linear infinite; transform-origin: 50px 50px; }
-    .cd-fx-breathe { animation: cd-breathe-glow 2.4s ease-in-out infinite; transform-origin: 50px 50px; }
-    .cd-m1 { animation: cd-mote-rise-1 2.4s cubic-bezier(0.35, 0, 0.65, 1) infinite; }
-    .cd-m2 { animation: cd-mote-rise-2 2.9s cubic-bezier(0.35, 0, 0.65, 1) infinite 0.7s; }
-    .cd-m3 { animation: cd-mote-rise-3 3.3s cubic-bezier(0.35, 0, 0.65, 1) infinite 1.3s; }
-    .cd-m4 { animation: cd-mote-rise-1 2.7s cubic-bezier(0.35, 0, 0.65, 1) infinite 1.9s; }
-    .cd-spark-a { animation: cd-spark-a 1.65s steps(1, end) infinite; }
-    .cd-spark-b { animation: cd-spark-b 1.95s steps(1, end) infinite; }
-    .cd-spark-c { animation: cd-spark-c 1.45s steps(1, end) infinite; }
-  `;
-  (document.head || document.documentElement).appendChild(style);
-}
-
-let fxUid = 0;
-
-const PATH_FX_THEME = {
-  ma:       { main: '#18181b', light: '#71717a', accent: '#991b1b', core: '#e4e4e7', ring: 'conic-gradient(from 0deg, transparent 0%, rgba(10,10,12,0.95) 26%, rgba(63,63,70,0.48) 50%, rgba(18,16,20,0.94) 76%, rgba(127,29,29,0.42) 88%, transparent 100%)', dur: '5.2s' },
-  doc:      { main: '#10b981', light: '#a3e635', accent: '#059669', core: '#ecfccb', ring: 'conic-gradient(from 0deg, transparent 0%, rgba(16,185,129,0.90) 26%, rgba(163,230,53,0.82) 48%, transparent 64%, rgba(5,150,105,0.88) 84%, transparent 100%)', dur: '4.6s' },
-  kiem:     { main: '#38bdf8', light: '#bae6fd', accent: '#0284c7', core: '#ffffff', ring: 'conic-gradient(from 0deg, transparent 0%, rgba(56,189,248,0.18) 52%, rgba(125,211,252,0.92) 86%, #ffffff 97%, transparent 100%)', dur: '3.4s' },
-  the_tu:   { main: '#f59e0b', light: '#fef08a', accent: '#d97706', core: '#fffbeb', ring: 'conic-gradient(from 0deg, rgba(245,158,11,0.2) 0%, #fbbf24 25%, #fef08a 38%, rgba(217,119,6,0.25) 60%, #f59e0b 85%, rgba(245,158,11,0.2) 100%)', dur: '3.8s' },
-  hoa:      { main: '#ef4444', light: '#fdba74', accent: '#f97316', core: '#fef08a', ring: 'conic-gradient(from 0deg, transparent 0%, rgba(239,68,68,0.86) 35%, rgba(251,146,60,0.92) 60%, transparent 90%)', dur: '3.6s' },
-  bang:     { main: '#38bdf8', light: '#e0f2fe', accent: '#67e8f9', core: '#ffffff', ring: 'conic-gradient(from 0deg, transparent 0%, rgba(103,232,249,0.86) 40%, rgba(186,230,253,0.95) 55%, transparent 88%)', dur: '5.5s' },
-  loi:      { main: '#38bdf8', light: '#e0f2fe', accent: '#6366f1', core: '#ffffff', ring: 'conic-gradient(from 0deg, transparent 0%, rgba(56,189,248,0.92) 22%, #ffffff 28%, transparent 48%, rgba(99,102,241,0.88) 76%, transparent 100%)', dur: '2.5s' },
-  hop_hoan: { main: '#f472b6', light: '#fbcfe8', accent: '#fb7185', core: '#fff1f2', ring: 'conic-gradient(from 0deg, transparent 0%, rgba(244,114,182,0.84) 35%, rgba(251,207,232,0.92) 55%, transparent 90%)', dur: '5.2s' },
-  tran:     { main: '#10b981', light: '#fcd34d', accent: '#059669', core: '#fef9c3', ring: 'conic-gradient(from 0deg, transparent 0%, rgba(16,185,129,0.86) 35%, rgba(252,211,77,0.82) 55%, transparent 88%)', dur: '5.8s' },
-  yeu_toc:  { main: '#dc2626', light: '#6ee7b7', accent: '#991b1b', core: '#fecaca', ring: 'conic-gradient(from 0deg, transparent 0%, rgba(220,38,38,0.84) 30%, rgba(16,185,129,0.78) 65%, transparent 100%)', dur: '4.6s' },
-  chung:    { main: '#d4a84f', light: '#fef08a', accent: '#b4822c', core: '#fffbeb', ring: 'conic-gradient(from 0deg, transparent 0%, rgba(212,168,79,0.86) 35%, rgba(254,240,138,0.92) 58%, transparent 88%)', dur: '4.8s' },
-};
-
-let NA_ARC_A_URL = `/mods/${MOD_ID}/ui/fx/na_arc_a.webp`;
-let NA_ARC_B_URL = `/mods/${MOD_ID}/ui/fx/na_arc_b.webp`;
-
-function buildRealmTierHtml(pathFx, realmTier) {
-  const th = PATH_FX_THEME[pathFx] || PATH_FX_THEME.chung;
-  const isMa = pathFx === 'ma';
-
-  // Sương mù hờ hững (Kết Đan & nền nhẹ cho Nguyên Anh)
-  const mistMain = isMa ? 'rgba(24,24,27,0.58)' : th.main;
-  const mistLight = isMa ? 'rgba(82,82,91,0.42)' : th.light;
-  const mistHtml = `
-    <span class="cd-kd-mist">
-      <span class="cd-kd-puff cd-kd-puff-1" style="background:radial-gradient(circle, ${mistLight} 0%, ${mistMain} 48%, transparent 76%);"></span>
-      <span class="cd-kd-puff cd-kd-puff-2" style="background:radial-gradient(circle, rgba(255,252,244,0.62) 0%, ${mistLight} 45%, transparent 76%);"></span>
-      <span class="cd-kd-puff cd-kd-puff-3" style="background:radial-gradient(circle, ${mistMain} 0%, transparent 74%);"></span>
-    </span>`;
-
-  // 1) KẾT ĐAN (tier 3): Sương mù bốc hờ hững trông ảo ảo theo màu hệ tu
-  if (realmTier === 3) {
-    return mistHtml;
-  }
-
-  // 2) NGUYÊN ANH (tier 4): 2 cụm tia sét plasma ảnh thật chớp tắt lệch nhịp quanh góc khung (không vòng tròn!)
-  if (realmTier === 4) {
-    const arcBgA = isMa
-      ? 'linear-gradient(135deg, #ef4444 0%, #18181b 55%, #dc2626 100%)'
-      : `linear-gradient(135deg, ${th.core} 0%, ${th.light} 42%, ${th.main} 100%)`;
-    const arcBgB = isMa
-      ? 'linear-gradient(225deg, #dc2626 0%, #27272a 55%, #f87171 100%)'
-      : `linear-gradient(225deg, ${th.light} 0%, ${th.core} 45%, ${th.accent} 100%)`;
-    const arcGlow = isMa ? 'rgba(220,38,38,0.9)' : th.main;
-    return `
-      <span class="cd-na-arc-wrap" style="filter:drop-shadow(0 0 2.5px ${arcGlow}) drop-shadow(0 0 6px ${isMa ? 'rgba(9,9,11,0.85)' : th.light});">
-        <span class="cd-na-arc-layer cd-na-arc-a" style="--cd-arc-bg:${arcBgA};--cd-arc-url:url('${NA_ARC_A_URL}');"></span>
-        <span class="cd-na-arc-layer cd-na-arc-b" style="--cd-arc-bg:${arcBgB};--cd-arc-url:url('${NA_ARC_B_URL}');"></span>
-      </span>`;
-  }
-
-  // 3) HÓA THẦN (tier >= 5): Tỏa Hào Quang mượt 2 lớp xoay ngược chiều (không vạch cứng, không che chữ)
-  if (realmTier >= 5) {
-    const rayA = isMa ? 'rgba(39,39,42,0.52)' : th.light;
-    const rayB = isMa ? 'rgba(185,28,28,0.28)' : th.main;
-    return `
-      <span class="cd-ht-rays" style="--cd-ray-a:${rayA};--cd-ray-b:${rayB};"></span>
-      <span class="cd-ht-rays-soft" style="--cd-ray-a:${rayA};--cd-ray-b:${rayB};"></span>
-      <span class="cd-ht-corona" style="--cd-ray-a:${rayA};--cd-ray-b:${rayB};"></span>`;
-  }
-  return '';
-}
-
-function buildPathFxHtml(pathFx, realmTier, isSquare) {
-  const uid = ++fxUid;
-  const th = PATH_FX_THEME[pathFx] || PATH_FX_THEME.chung;
-  const ringSpan = `<span class="cd-halo-ring" style="--cd-grad:${th.ring};--cd-dur:${th.dur}"></span>`;
-  const tierHtml = buildRealmTierHtml(pathFx, realmTier);
-  const tierDefs = `<filter id="cdTierGlow${uid}" x="-45%" y="-45%" width="190%" height="190%"><feDropShadow dx="0" dy="0" stdDeviation="1.6" flood-color="${pathFx === 'ma' ? '#dc2626' : th.main}" flood-opacity="0.9"/></filter>`;
-
-  let pathBody = '';
-  let extraDefs = '';
-
-  if (pathFx === 'doc') {
-    extraDefs = `<filter id="cdDoc${uid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.4"/></filter>`;
-    pathBody = `
-      <g filter="url(#cdDoc${uid})">
-        <ellipse class="cd-m1" cx="24" cy="80" rx="13" ry="8" fill="#10b981" opacity="0.56"/>
-        <ellipse class="cd-m2" cx="76" cy="78" rx="14" ry="8" fill="#059669" opacity="0.52"/>
-        <ellipse class="cd-m3" cx="50" cy="86" rx="17" ry="7" fill="#65a30d" opacity="0.44"/>
-      </g>
-      <circle class="cd-m1" cx="20" cy="68" r="1.9" fill="#bef264"/>
-      <circle class="cd-m2" cx="80" cy="62" r="1.7" fill="#6ee7b7"/>
-      <circle class="cd-m3" cx="60" cy="78" r="1.5" fill="#d9f99d"/>`;
-  } else if (pathFx === 'ma') {
-    extraDefs = `<filter id="cdBlur${uid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.8"/></filter>`;
-    pathBody = `
-      <g filter="url(#cdBlur${uid})">
-        <ellipse class="cd-m1" cx="22" cy="80" rx="14" ry="8.5" fill="#09090b" opacity="0.72"/>
-        <ellipse class="cd-m2" cx="78" cy="78" rx="15" ry="8.5" fill="#18181b" opacity="0.68"/>
-        <ellipse class="cd-m3" cx="50" cy="86" rx="19" ry="7.5" fill="#09090b" opacity="0.64"/>
-      </g>
-      <circle class="cd-m1" cx="20" cy="70" r="1.7" fill="#3f3f46"/>
-      <circle class="cd-m2" cx="80" cy="64" r="1.5" fill="#7f1d1d"/>
-      <circle class="cd-m3" cx="62" cy="78" r="1.4" fill="#52525b"/>`;
-  } else if (pathFx === 'loi') {
-    // LÔI TU MỚI: Tia điện mảnh phân nhánh xẹt xẹt cực sắc quanh viền khung!
-    extraDefs = `<filter id="cdElec${uid}" x="-45%" y="-45%" width="190%" height="190%">
-      <feDropShadow dx="0" dy="0" stdDeviation="1.3" flood-color="#38bdf8" flood-opacity="0.95"/>
-      <feDropShadow dx="0" dy="0" stdDeviation="2.4" flood-color="#6366f1" flood-opacity="0.65"/>
-    </filter>`;
-    pathBody = `
-      <g filter="url(#cdElec${uid})" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <!-- Nhánh điện 1: Xẹt dọc mép trái trên -->
-        <g class="cd-spark-a">
-          <path d="M18,12 L12,19 L15,21 L8,31 L11,33 L6,43" stroke="#e0f2fe" stroke-width="1.05"/>
-          <path d="M12,19 L7,22 M15,21 L19,25 M8,31 L4,34" stroke="#7dd3fc" stroke-width="0.65"/>
-          <circle cx="8" cy="31" r="1.2" fill="#ffffff"/>
-        </g>
-        <!-- Nhánh điện 2: Xẹt dọc mép phải -->
-        <g class="cd-spark-b">
-          <path d="M84,15 L90,23 L87,25 L94,35 L90,38 L95,48" stroke="#f0f9ff" stroke-width="1.05"/>
-          <path d="M90,23 L95,26 M87,25 L82,29 M94,35 L98,37" stroke="#93c5fd" stroke-width="0.65"/>
-          <circle cx="94" cy="35" r="1.15" fill="#ffffff"/>
-        </g>
-        <!-- Nhánh điện 3: Xẹt vòng đáy trái -> phải -->
-        <g class="cd-spark-c">
-          <path d="M20,88 L30,93 L33,90 L44,96 L48,93 L58,96" stroke="#e0f2fe" stroke-width="0.95"/>
-          <path d="M33,90 L36,86 M44,96 L47,99" stroke="#818cf8" stroke-width="0.6"/>
-          <circle cx="44" cy="96" r="1.1" fill="#ffffff"/>
-        </g>
-        <!-- Nhánh điện 4: Xẹt góc phải dưới -->
-        <g class="cd-spark-a" style="animation-delay:0.82s">
-          <path d="M91,64 L87,73 L90,76 L82,85 L76,88" stroke="#f0f9ff" stroke-width="0.95"/>
-          <path d="M87,73 L93,75 M82,85 L85,90" stroke="#7dd3fc" stroke-width="0.6"/>
-        </g>
-      </g>`;
-  } else if (pathFx === 'kiem') {
-    extraDefs = `
-      <linearGradient id="cdSwTrail${uid}" x1="0%" y1="100%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
-        <stop offset="65%" stop-color="#7dd3fc" stop-opacity="0.72"/>
-        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.95"/>
-      </linearGradient>
-      <filter id="cdSwGlow${uid}" x="-40%" y="-40%" width="180%" height="180%">
-        <feDropShadow dx="0" dy="0" stdDeviation="1.4" flood-color="#38bdf8" flood-opacity="0.9"/>
-      </filter>`;
-    const swordSvg = (rotDeg) => `
-      <g transform="rotate(${rotDeg} 50 50)">
-        <path d="M18,16 A46,46 0 0,1 42,5" fill="none" stroke="url(#cdSwTrail${uid})" stroke-width="3.0" stroke-linecap="round"/>
-        <g transform="translate(50,4.5)" filter="url(#cdSwGlow${uid})">
-          <line x1="-11" y1="0" x2="-4.5" y2="0" stroke="#78350f" stroke-width="2.0" stroke-linecap="round"/>
-          <circle cx="-11.5" cy="0" r="1.5" fill="#fbbf24"/>
-          <path d="M-5.5,-4.6 L-3.2,-1.5 L-3.2,1.5 L-5.5,4.6 L-2.6,3.4 L-1.8,0 L-2.6,-3.4 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="0.4"/>
-          <path d="M-2.2,-2.2 L12.5,-1.2 L18.5,0 L12.5,1.2 L-2.2,2.2 Z" fill="#f0f9ff" stroke="#0284c7" stroke-width="0.75" stroke-linejoin="round"/>
-          <line x1="-1.5" y1="0" x2="15.5" y2="0" stroke="#38bdf8" stroke-width="0.85"/>
-        </g>
-      </g>`;
-    pathBody = `
-      <g class="cd-fx-orbit">
-        ${swordSvg(0)}
-        ${realmTier >= 4 ? swordSvg(180) : ''}
-      </g>
-      <circle class="cd-m2" cx="86" cy="28" r="1.5" fill="#bae6fd"/>
-      <circle class="cd-m1" cx="14" cy="74" r="1.4" fill="#e0f2fe"/>`;
-  } else if (pathFx === 'the_tu') {
-    extraDefs = `<filter id="cdGold${uid}" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter>`;
-    const shape = isSquare
-      ? `<rect class="cd-fx-breathe" x="3" y="3" width="94" height="94" rx="11" ry="11" fill="none" stroke="#fbbf24" stroke-width="2" filter="url(#cdGold${uid})" opacity="0.78"/>`
-      : `<circle class="cd-fx-breathe" cx="50" cy="50" r="47" fill="none" stroke="#fbbf24" stroke-width="2" filter="url(#cdGold${uid})" opacity="0.78"/>`;
-    pathBody = `
-      ${shape}
-      <circle class="cd-m1" cx="20" cy="76" r="1.8" fill="#fef08a"/>
-      <circle class="cd-m2" cx="80" cy="72" r="1.7" fill="#fde047"/>
-      <circle class="cd-m3" cx="52" cy="84" r="1.5" fill="#fffbeb"/>`;
-  } else if (pathFx === 'hoa') {
-    extraDefs = `<filter id="cdFl${uid}"><feGaussianBlur stdDeviation="2.5"/></filter>`;
-    pathBody = `
-      <ellipse class="cd-m1" cx="26" cy="84" rx="10" ry="6" fill="#f97316" filter="url(#cdFl${uid})" opacity="0.55"/>
-      <ellipse class="cd-m2" cx="74" cy="82" rx="10" ry="6" fill="#ef4444" filter="url(#cdFl${uid})" opacity="0.55"/>
-      <circle class="cd-m1" cx="22" cy="70" r="1.8" fill="#fde047"/>
-      <circle class="cd-m2" cx="78" cy="66" r="1.6" fill="#fb923c"/>`;
-  } else if (pathFx === 'bang') {
-    pathBody = `
-      <polygon class="cd-m1" points="20,64 22.5,68 20,72 17.5,68" fill="#e0f2fe"/>
-      <polygon class="cd-m2" points="80,60 82.5,64 80,68 77.5,64" fill="#bae6fd"/>
-      <circle class="cd-m3" cx="50" cy="80" r="1.5" fill="#67e8f9"/>`;
-  } else if (pathFx === 'hop_hoan') {
-    pathBody = `
-      <ellipse class="cd-m1" cx="20" cy="70" rx="3.8" ry="2" transform="rotate(-25 20 70)" fill="#f472b6" opacity="0.88"/>
-      <ellipse class="cd-m2" cx="80" cy="66" rx="3.8" ry="2" transform="rotate(28 80 66)" fill="#fb7185" opacity="0.88"/>`;
-  } else if (pathFx === 'tran') {
-    pathBody = `
-      <circle class="cd-m1" cx="20" cy="72" r="1.8" fill="#34d399"/>
-      <circle class="cd-m2" cx="80" cy="68" r="1.6" fill="#fcd34d"/>`;
-  } else if (pathFx === 'yeu_toc') {
-    pathBody = `
-      <circle class="cd-m1" cx="22" cy="72" r="1.8" fill="#fca5a5"/>
-      <circle class="cd-m2" cx="78" cy="68" r="1.7" fill="#6ee7b7"/>`;
-  } else {
-    pathBody = `
-      <circle class="cd-m1" cx="22" cy="74" r="1.6" fill="#fef08a"/>
-      <circle class="cd-m2" cx="78" cy="70" r="1.5" fill="#fde68a"/>`;
-  }
-
-  return `
-    ${tierHtml}
-    ${ringSpan}
-    <svg viewBox="0 0 100 100">
-      <defs>${tierDefs}${extraDefs}</defs>
-      ${pathBody}
-    </svg>`;
-}
-
-function syncPathFx(img, pathFx, realmTier, enablePathFx) {
-  const host = img.parentElement;
-  const clearFx = () => {
-    delete img.dataset.cdPath;
-    delete img.dataset.cdRealm;
-    if (host && typeof host.querySelector === 'function') {
-      const old = host.querySelector(':scope > .cd-path-fx');
-      if (old) old.remove();
-    }
-  };
-
-  if (!enablePathFx || !pathFx || realmTier < 3) {
-    clearFx();
-    return;
-  }
-
-  img.dataset.cdPath = pathFx;
-  img.dataset.cdRealm = String(realmTier);
-
-  if (host && typeof host.querySelectorAll === 'function' && host.querySelectorAll('img:not([data-cd-fx-ignore="1"])').length === 1) {
-    const rawW = img.offsetWidth || 0;
-    const rawH = img.offsetHeight || 0;
-    const side = Math.min(rawW, rawH);
-    const w = side;
-    const h = side;
-    if (side >= 24) {
-      const cs = window.getComputedStyle ? window.getComputedStyle(host) : null;
-      if (cs && cs.position === 'static') host.style.position = 'relative';
-      let fx = host.querySelector(':scope > .cd-path-fx');
-      if (!fx) {
-        fx = document.createElement('span');
-        fx.className = 'cd-path-fx';
-        host.appendChild(fx);
-      }
-      const imgCs = window.getComputedStyle ? window.getComputedStyle(img) : null;
-      const rawRad = (imgCs && imgCs.borderRadius) ? String(imgCs.borderRadius).trim() : '';
-      const radPx = parseFloat(rawRad) || 0;
-      const isRound = !rawRad || rawRad.includes('50%') || rawRad.includes('999') || radPx >= w * 0.42;
-      const pad = isRound ? Math.max(4, Math.round(w * 0.08)) : 4;
-      const targetRad = isRound ? '50%' : `${Math.round(radPx + 3)}px`;
-
-      fx.style.left = `${(img.offsetLeft || 0) - pad}px`;
-      fx.style.top = `${(img.offsetTop || 0) - pad}px`;
-      fx.style.width = `${w + pad * 2}px`;
-      fx.style.height = `${h + pad * 2}px`;
-      fx.style.setProperty ? fx.style.setProperty('--cd-rad', targetRad) : (fx.style['--cd-rad'] = targetRad);
-
-      const shapeKey = isRound ? 'round' : 'square';
-      if (fx.dataset.cdPath !== pathFx || fx.dataset.cdRealm !== String(realmTier) || fx.dataset.cdShape !== shapeKey) {
-        fx.dataset.cdPath = pathFx;
-        fx.dataset.cdRealm = String(realmTier);
-        fx.dataset.cdShape = shapeKey;
-        fx.innerHTML = buildPathFxHtml(pathFx, realmTier, !isRound);
-      }
-    }
-  }
-}
-
-_registerSubMod(0, {
-  id: MOD_ID,
-  name: 'Chân Dung NPC & Yêu Tộc',
-  version: '12.7.0',
-  author: 'Mod by Thái Bình Dương',
-  apiVersion: 1,
-
-  ready(tt, mod) {
-    let enabled = mod.options?.bat_thay_anh !== false;
-    let enablePathFx = mod.options?.bat_hieu_ung_he_tu !== false;
-    let enableVariants = mod.options?.bat_bien_the !== false;
-    const useClassMatch = mod.options?.nhan_dien_he_tu !== false;
-    let includeTribe = mod.options?.thay_toc_yeu !== false;
-    let mistUntilInspect = mod.options?.an_dinh_khi_nhap !== false;
-
-    if (typeof mod?.assetUrl === 'function') {
-      try {
-        const ua = mod.assetUrl('ui/fx/na_arc_a.webp'); if (ua) NA_ARC_A_URL = ua;
-        const ub = mod.assetUrl('ui/fx/na_arc_b.webp'); if (ub) NA_ARC_B_URL = ub;
-      } catch (_) {}
-    }
-    const faceUrl = (faceId) => {
-      const rel = `ui/faces/${faceId}.webp`;
-      if (typeof mod?.assetUrl === 'function') {
-        try {
-          const u = mod.assetUrl(rel);
-          if (u) return u;
-        } catch {}
-      }
-      return `${FACE_BASE}${faceId}.webp`;
-    };
-
-    const nameCache = new Map();
-    const SHOP_MEM_KEY = 'mod_chan_dung_npc_shop_owners_v12';
-    const FACE_MEM_KEY = 'mod_chan_dung_npc_faces_v12_32';
-    const YOUTH_MEM_KEY = 'mod_chan_dung_npc_youth_v12';
-    let shopOwnerMem = {};
-    let youthMem = {};
-    try {
-      const savedYouth = typeof localStorage !== 'undefined' ? localStorage.getItem(YOUTH_MEM_KEY) : '';
-      if (savedYouth) youthMem = JSON.parse(savedYouth) || {};
-    } catch {}
-    const saveYouthMem = () => {
-      try {
-        if (typeof localStorage !== 'undefined') localStorage.setItem(YOUTH_MEM_KEY, JSON.stringify(youthMem));
-      } catch {}
-    };
-    try {
-      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(SHOP_MEM_KEY) : '';
-      if (saved) shopOwnerMem = JSON.parse(saved) || {};
-    } catch {}
-    try {
-      const savedFaces = typeof localStorage !== 'undefined' ? localStorage.getItem(FACE_MEM_KEY) : '';
-      if (savedFaces) {
-        const parsed = JSON.parse(savedFaces) || {};
-        for (const [k, v] of Object.entries(parsed)) {
-          if (v && v.faceId) nameCache.set(k, v);
-        }
-      }
-    } catch {}
-    const saveShopOwnerMem = () => {
-      try {
-        if (typeof localStorage !== 'undefined') localStorage.setItem(SHOP_MEM_KEY, JSON.stringify(shopOwnerMem));
-      } catch {}
-    };
-    let faceSaveTimer = null;
-    const scheduleSaveFaceMem = () => {
-      if (faceSaveTimer || typeof localStorage === 'undefined') return;
-      faceSaveTimer = setTimeout(() => {
-        faceSaveTimer = null;
-        try {
-          if (nameCache.size > 1800) {
-            const entries = Array.from(nameCache.entries()).slice(-1400);
-            nameCache.clear();
-            for (const [k, v] of entries) nameCache.set(k, v);
-          }
-          const obj = {};
-          for (const [k, v] of nameCache.entries()) {
-            if (!v || v.customUrl) continue;
-            obj[k] = {
-              faceId: v.faceId,
-              variant: v.variant || 0,
-              cls: v.cls || null,
-              hasRichDetail: Boolean(v.hasRichDetail),
-              lockedWithAge: Boolean(v.lockedWithAge),
-              isTribe: Boolean(v.isTribe),
-              ageBucket: v.ageBucket || '',
-              origAge: v.origAge || '',
-              rejuvenated: Boolean(v.rejuvenated),
-              isChild: Boolean(v.isChild),
-              pathFx: v.pathFx || '',
-              realmTier: typeof v.realmTier === 'number' ? v.realmTier : -1,
-              verifiedRealmTier: typeof v.verifiedRealmTier === 'number' ? v.verifiedRealmTier : -1,
-            };
-          }
-          localStorage.setItem(FACE_MEM_KEY, JSON.stringify(obj));
-        } catch {}
-      }, 250);
-    };
-    let npcLookup = { map: new Map(), factionClassMap: new Map(), placeClassMap: new Map(), curYear: null };
-
-    const customNpcMap = new Map();
-    const customPoolMap = new Map();
-
-    const loadCustomPhotos = async () => {
-      const all = await idbLoadAll();
-      customNpcMap.clear();
-      customPoolMap.clear();
-      for (const rec of all) {
-        if (!rec || !rec.key || !rec.dataUrl) continue;
-        if (rec.kind === 'npc' && rec.npcKey) {
-          customNpcMap.set(rec.npcKey, rec);
-        } else if (rec.kind === 'pool' && rec.cat) {
-          if (!customPoolMap.has(rec.cat)) customPoolMap.set(rec.cat, []);
-          customPoolMap.get(rec.cat).push(rec);
-        }
-      }
-      nameCache.clear();
-      scheduleScan();
-    };
-
-    injectStyle();
-
-    const pickForImg = (img, origFile, usedFaces) => {
-      const fiberNpc = useClassMatch ? extractNpcFromFiber(img, npcLookup.curYear) : null;
-      const rawCtxText = useClassMatch ? readCardContext(img) : '';
-      let npcName = fiberNpc ? fiberNpc.nameKey : (useClassMatch ? extractNpcName(rawCtxText, npcLookup.map) : '');
-      const placeInfo = getCurrentPlaceInfo(tt);
-      const placeTag = placeInfo.placeId || placeInfo.placeName || 'global';
-      const origStemPreview = decodeURIComponent(String(origFile || '')).toLowerCase().replace(/\.[a-z0-9]+$/i, '');
-
-      // Nếu đang ở nút cửa tiệm bên ngoài (chỉ có chữ "Khách điếm", "Tiệm tạp hóa", "Trà lâu"...)
-      // → Tự truy ra đúng tên Chủ tiệm tại thành hiện tại để khớp 100% với màn hình bên trong!
-      const looksLikePersonCard = Boolean(fiberNpc || /\b(canh gioi|tre con|nguoi la|tro chuyen|hao cam|quen biet|tuoi)\b/.test(stripVi(rawCtxText)));
-      const btnShopKey = looksLikePersonCard ? '' : detectShopKey(npcName);
-      const insideShopKey = !btnShopKey && npcName ? detectShopKey(rawCtxText) : '';
-      const activeShopMemKey = btnShopKey ? `${placeTag}|${btnShopKey}` : (insideShopKey ? `${placeTag}|${insideShopKey}` : '');
-      if (btnShopKey) {
-        const memRec = shopOwnerMem[activeShopMemKey];
-        if (memRec && typeof memRec === 'object' && memRec.faceId) {
-          if (usedFaces) usedFaces.add(memRec.faceId);
-          return {
-            customUrl: memRec.customUrl || '',
-            faceId: memRec.faceId,
-            variant: memRec.customUrl ? 0 : (enableVariants ? (memRec.variant || 0) : 0),
-            pathFx: memRec.pathFx || '',
-            realmTier: typeof memRec.realmTier === 'number' ? memRec.realmTier : -1,
-          };
-        }
-        const fromState = resolveShopOwnerFromState(btnShopKey, placeInfo, npcLookup.map, origStemPreview, npcLookup.shopIndex);
-        const fromMemName = typeof memRec === 'string' ? memRec : (memRec?.npcName || '');
-        if (fromState) {
-          npcName = fromState;
-        } else if (fromMemName) {
-          npcName = fromMemName;
-        } else if (mistUntilInspect) {
-          // Nút cửa tiệm bên ngoài chưa rõ chủ tiệm -> hiện bóng mờ thủy mặc, nhấp vào gặp chủ tiệm sẽ ấn định vĩnh viễn!
-          const gHint = origStemPreview.includes('nu') ? 'nu' : (origStemPreview.includes('nam') ? 'nam' : 'unk');
-          return {
-            customUrl: MIST_URLS[gHint] || MIST_URLS.unk,
-            faceId: '__mist__',
-            variant: 0,
-            pathFx: '',
-            realmTier: -1,
-            isMist: true,
-          };
-        }
-      }
-
-      const rawStateNpc = npcName ? npcLookup.map.get(npcName) : null;
-      const stateNpc = fiberNpc
-        ? {
-            ...(rawStateNpc || {}),
-            ten: fiberNpc.ten || rawStateNpc?.ten,
-            gioiTinh: fiberNpc.gioiTinh || rawStateNpc?.gioiTinh,
-            canhGioi: fiberNpc.canhGioi !== null ? fiberNpc.canhGioi : rawStateNpc?.canhGioi,
-            tuoi: fiberNpc.tuoi !== null ? fiberNpc.tuoi : rawStateNpc?.tuoi,
-            school: fiberNpc.school || rawStateNpc?.school,
-            role: fiberNpc.role || rawStateNpc?.role || rawStateNpc?.danhPhan,
-            race: fiberNpc.race || rawStateNpc?.race,
-            theLuc: fiberNpc.theLuc || rawStateNpc?.theLuc,
-            __ref: fiberNpc.ref || '',
-          }
-        : rawStateNpc;
-
-      let enrichedCtx = rawCtxText;
-      if (stateNpc) {
-        const extra = [];
-        if (stateNpc.gioiTinh === 'nu') extra.push('Giới tính: Nữ');
-        else if (stateNpc.gioiTinh === 'nam') extra.push('Giới tính: Nam');
-        if (typeof stateNpc.canhGioi === 'number') {
-          const realmNames = ['Phàm Nhân', 'Luyện Khí', 'Trúc Cơ', 'Kết Đan', 'Nguyên Anh', 'Hóa Thần', 'Luyện Hư'];
-          extra.push(realmNames[Math.max(0, Math.min(6, stateNpc.canhGioi))]);
-        }
-        const stateAge = typeof stateNpc.tuoi === 'number' ? Math.floor(stateNpc.tuoi)
-          : typeof stateNpc.age === 'number' ? Math.floor(stateNpc.age)
-          : (npcLookup.curYear !== null && typeof (stateNpc.namSinh ?? stateNpc.sinhNam) === 'number'
-            ? Math.max(1, Math.floor(npcLookup.curYear - (stateNpc.namSinh ?? stateNpc.sinhNam)))
-            : null);
-        if (stateAge !== null) extra.push(`Tuổi: ${stateAge}`);
-        if (stateNpc.race && !isHumanRace(stateNpc.race)) extra.push(`yêu tộc ${stateNpc.race}`);
-        if (stateNpc.theLuc) extra.push(String(stateNpc.theLuc));
-        for (const k of ['danhPhan', 'vaiTro', 'nghe', 'role', 'chucVu', 'loai', 'tieuDe']) {
-          if (stateNpc[k]) extra.push(String(stateNpc[k]).replace(/_/g, ' '));
-        }
-        // Đặt extra LÊN TRƯỚC rawCtxText (mỗi trường 1 dòng) để không bao giờ bị nút "Đóng" cuối popup nuốt mất!
-        enrichedCtx = `${extra.join('\n')}\n${rawCtxText}`;
-      }
-
-      const clsFromText = useClassMatch ? detectClass(enrichedCtx) : null;
-      const clsFromState = useClassMatch && stateNpc ? mapSchoolToClass(stateNpc.school || stateNpc.heTu || stateNpc.dich) : null;
-      let cls = clsFromState || clsFromText;
-      if (useClassMatch) {
-        // 1. Đọc trực tiếp từ stateNpc.theLuc trong dữ liệu game (chính xác 100% mọi màn hình kể cả Nhân mạch!)
-        const npcFacId = typeof stateNpc?.theLuc === 'string' ? stateNpc.theLuc.trim() : '';
-        const facCls = npcFacId && npcLookup.factionClassMap ? npcLookup.factionClassMap.get(npcFacId) : '';
-        if (facCls === 'tang') {
-          cls = 'tang';
-        } else if (facCls && !cls) {
-          cls = facCls;
-        }
-
-        // 2. Với "người trong tông" / đệ tử tại địa điểm hiện tại (run.viTri -> placeClassMap), lấy trực tiếp hệ tông môn từ lõi game!
-        const rawNorm = stripVi(rawCtxText);
-        // CHỈ áp dụng kế thừa hệ tông môn của địa điểm hiện tại cho "người trong tông" (không bao giờ đè "Đệ tử Cửu Mai Trận Các" ở ngoài thành!)
-        const isSectMember = /\b(nguoi trong tong|tieu tang|thu toa|phuong truong|hoa thuong|ni co|la han|kim cuong tu)\b/.test(rawNorm);
-        if (isSectMember && cls !== 'tang') {
-          const curPlaceId = tt?.state?.()?.run?.viTri || '';
-          const curPlaceCls = curPlaceId && npcLookup.placeClassMap ? npcLookup.placeClassMap.get(String(curPlaceId)) : '';
-          if (curPlaceCls === 'tang') {
-            cls = 'tang';
-          } else if (curPlaceCls && !cls) {
-            cls = curPlaceCls;
-          } else {
-            let panelHead = '';
-            let curEl = img ? img.parentElement : null;
-            for (let hop = 0; hop < 14 && curEl && curEl !== document.body; hop++) {
-              const pTxt = String(curEl.innerText || curEl.textContent || '');
-              if (pTxt.length >= 80 && (pTxt.includes('Tông môn') || pTxt.includes('Chủ tu') || pTxt.includes('NGƯỜI Ở ĐÂY') || pTxt.includes('Khách qua lại'))) {
-                panelHead = pTxt.slice(0, 800);
-                if (pTxt.includes('Tông môn') || pTxt.includes('Chủ tu')) break;
-              }
-              curEl = curEl.parentElement;
-            }
-            const placeStr = stripVi(`${placeInfo.placeName || ''} ${panelHead}`);
-            if (/\b(phat dao|phat mon|kim cuong tu|thien vien|ni am)\b/.test(placeStr)) {
-              cls = 'tang';
-            }
-          }
-        }
-      }
-
-      const origParts = origStemPreview.split('.');
-      const origAge = origParts.includes('lao') ? 'lao' : (origParts.includes('trung') ? 'trung' : (origParts.includes('tre') ? 'tre' : ''));
-      const prevCached = npcName ? nameCache.get(npcName) : null;
-      const origRejuvenated = Boolean(
-        prevCached &&
-        origAge === 'tre' &&
-        (prevCached.origAge === 'lao' || prevCached.origAge === 'trung')
-      );
-      const pillTriggered = detectYouthPillInState(stateNpc, rawCtxText) || origRejuvenated;
-      if (pillTriggered && npcName && !youthMem[npcName]) {
-        youthMem[npcName] = true;
-        saveYouthMem();
-      }
-      const isRejuvenated = Boolean((npcName && youthMem[npcName]) || pillTriggered);
-
-      const uiRealmTier = detectRealmTier(sanitizeNpcContext(rawCtxText));
-      const info = getCandidatePool(origFile, includeTribe, cls, enrichedCtx, npcName, isRejuvenated);
-      // Nếu UI hiển thị rõ cảnh giới dưới Kết Đan (Phàm nhân / Luyện Khí / Trúc Cơ) -> CẤM TUYỆT ĐỐI bật hiệu ứng hào quang!
-      const effectiveFxTier = uiRealmTier >= 0 ? uiRealmTier : info.realmTier;
-      const effectivePathFx = effectiveFxTier >= 3 ? info.pathFx : '';
-      if (!info || !info.pool || info.pool.length === 0) return null;
-
-      if (npcName && customNpcMap.has(npcName)) {
-        const custom = customNpcMap.get(npcName);
-        return {
-          customUrl: custom.dataUrl,
-          faceId: custom.key,
-          variant: 0,
-          pathFx: effectivePathFx,
-          realmTier: effectiveFxTier,
-          verifiedRealmTier: origStemPreview.split('.').includes('pham') ? 0 : uiRealmTier,
-        };
-      }
-
-      const extraCustom = customPoolMap.get(info.customCat) || [];
-      const combinedPool = extraCustom.length > 0
-        ? [...info.pool, ...extraCustom.map((r) => `custom:${r.key}`)]
-        : info.pool;
-
-      // Khóa ĐÚNG 1 khuôn mặt theo Tên NPC trên toàn bộ mọi màn hình (nút tiệm -> thanh chủ tiệm -> popup)!
-      const isRealPersonName = Boolean(npcName && !detectShopKey(npcName));
-      const cacheKey = isRealPersonName ? npcName : (npcName ? `${placeTag}|${npcName}` : '');
-      const hasExplicitAge = detectExplicitAge(enrichedCtx) !== null;
-      const hasUiRealm = uiRealmTier >= 0;
-      const hasRichDetail = Boolean(hasExplicitAge || (hasUiRealm && Boolean(cls)) || (hasUiRealm && /canh gioi/i.test(stripVi(rawCtxText)) && hasExplicitAge));
-
-      if (cacheKey && nameCache.has(cacheKey)) {
-        const cached = nameCache.get(cacheKey);
-        const infoIsChild = info.ageBucket === 'tre_con';
-        // Nâng cấp mặt khi popup lộ thông tin chuẩn hơn (Trẻ con, Yêu tộc, hoặc Hệ tu/Cảnh giới mà thanh ngoài chưa có)
-        // và lập tức quét lại lượt 2 để đồng bộ thanh ngoài theo popup!
-        const shouldUpgrade =
-          (isRejuvenated && !cached.rejuvenated && cached.ageBucket !== 'tre' && !infoIsChild) ||
-          (infoIsChild && !cached.isChild) ||
-          (!infoIsChild && cached.isChild && hasExplicitAge) ||
-          (info.tag.startsWith('toc:') && !cached.isTribe) ||
-          (!cached.lockedWithAge && hasExplicitAge && cached.ageBucket && info.ageBucket !== cached.ageBucket) ||
-          (!cached.lockedWithAge && hasRichDetail && !cached.hasRichDetail && (Boolean(cls && cls !== cached.cls) || (info.realmTier >= 1 && cached.realmTier <= 0) || (info.ageBucket !== cached.ageBucket)));
-        if (shouldUpgrade) cacheUpgraded = true;
-        if (!shouldUpgrade) {
-          if (usedFaces) usedFaces.add(cached.faceId);
-          if (activeShopMemKey && isRealPersonName && cached.faceId && cached.faceId !== '__mist__') {
-            const prev = shopOwnerMem[activeShopMemKey];
-            if (!prev || prev.faceId !== cached.faceId || prev.npcName !== npcName) {
-              shopOwnerMem[activeShopMemKey] = {
-                npcName,
-                faceId: cached.faceId,
-                customUrl: cached.customUrl || '',
-                variant: cached.variant || 0,
-                pathFx: info.pathFx || cached.pathFx || '',
-                realmTier: Math.max(info.realmTier, cached.realmTier || -1),
-              };
-              saveShopOwnerMem();
-            }
-          }
-          const isOrigMortal = origStemPreview.split('.').includes('pham');
-          const verifiedPrev = typeof cached.verifiedRealmTier === 'number' ? cached.verifiedRealmTier : -1;
-          const knownTier = isOrigMortal ? 0 : (uiRealmTier >= 0 ? uiRealmTier : (verifiedPrev >= 0 ? verifiedPrev : info.realmTier));
-          const finalTier = knownTier >= 0 ? knownTier : (cached.realmTier || -1);
-          const finalFx = finalTier >= 3 ? (effectivePathFx || cached.pathFx || '') : '';
-          const nextVerified = isOrigMortal ? 0 : (uiRealmTier >= 0 ? uiRealmTier : verifiedPrev);
-          if ((knownTier >= 0 && (cached.realmTier !== finalTier || cached.pathFx !== finalFx)) || cached.verifiedRealmTier !== nextVerified) {
-            cached.realmTier = finalTier;
-            cached.pathFx = finalFx;
-            cached.verifiedRealmTier = nextVerified;
-            scheduleSaveFaceMem();
-          }
-          return {
-            customUrl: cached.customUrl || '',
-            faceId: cached.faceId,
-            variant: cached.customUrl ? 0 : (enableVariants ? cached.variant : 0),
-            pathFx: finalFx,
-            realmTier: finalTier,
-          };
-        }
-      }
-
-      // Kiểm tra đã đủ dữ liệu để ấn định gương mặt vĩnh viễn chưa:
-      // Đủ dữ liệu khi: (1) Đang mở popup/thẻ chi tiết có Cảnh giới hoặc Tuổi hoặc Hệ tu,
-      // HOẶC (2) stateNpc trong save đã có đủ giới tính + cảnh giới + năm sinh,
-      // HOẶC (3) UI ghi rõ Trẻ con / Yêu tộc.
-      const stateHasFullData = Boolean(
-        stateNpc &&
-        (stateNpc.gioiTinh === 'nu' || stateNpc.gioiTinh === 'nam') &&
-        typeof stateNpc.canhGioi === 'number' &&
-        (typeof stateNpc.namSinh === 'number' || typeof stateNpc.sinhNam === 'number' || typeof stateNpc.tuoi === 'number' || typeof stateNpc.age === 'number')
-      );
-      // Chỉ ấn định avatar vĩnh viễn khi ĐÃ ĐỦ DỮ KIỆN (có Tuổi thực từ popup/Trò chuyện,
-      // hoặc có Cảnh giới + Hệ tu rõ ràng, hoặc stateNpc trong save đã đủ giới tính + cảnh giới + năm sinh,
-      // hoặc UI ghi rõ Trẻ con / Yêu tộc hóa hình). Thiếu dữ kiện -> giữ bóng mờ dấu '?'!
-      const isEnoughToLock =
-        hasExplicitAge ||
-        stateHasFullData ||
-        info.ageBucket === 'tre_con' ||
-        info.tag.startsWith('toc:');
-
-      if (mistUntilInspect && isRealPersonName && !isEnoughToLock) {
-        return {
-          customUrl: MIST_URLS[info.gender] || MIST_URLS.unk,
-          faceId: '__mist__',
-          variant: 0,
-          pathFx: '',
-          realmTier: -1,
-          isMist: true,
-        };
-      }
-
-      // Seed bất biến theo Tên NPC để qua màn hình khác hoặc tải lại game vẫn giữ ĐÚNG 1 mặt!
-      const seed = isRealPersonName ? npcName : (npcName ? `${placeTag}|${npcName}` : info.stem);
-      const h1 = hashStr(seed);
-      const h2 = hashStr(`v:${seed}`);
-      const variant = h2 % 6;
-
-      let chosen = combinedPool[h1 % combinedPool.length];
-      // Khi ấn định mặt LẦN ĐẦU (chưa có trong cache khóa), tự né các mặt đang hiển thị trên cùng màn hình
-      // để không bị 3 người đứng cạnh nhau giống hệt nhau (vd: Nhân mạch); sau khi khóa rồi thì giữ cố định vĩnh viễn!
-      if (!activeShopMemKey && usedFaces && usedFaces.has(chosen)) {
-        let found = null;
-        for (let step = 1; step < combinedPool.length; step++) {
-          const cand = combinedPool[(h1 + step) % combinedPool.length];
-          if (!usedFaces.has(cand)) { found = cand; break; }
-        }
-        if (!found && info.fallback && info.fallback.length > 0) {
-          for (let step = 0; step < info.fallback.length; step++) {
-            const cand = info.fallback[(h1 + step) % info.fallback.length];
-            if (!usedFaces.has(cand)) { found = cand; break; }
-          }
-        }
-        if (found) chosen = found;
-      }
-
-      let customUrl = '';
-      if (String(chosen).startsWith('custom:')) {
-        const key = String(chosen).slice(7);
-        const rec = extraCustom.find((r) => r.key === key);
-        if (rec) customUrl = rec.dataUrl;
-      }
-
-      if (usedFaces) usedFaces.add(chosen);
-      if (cacheKey) {
-        if (nameCache.size > 1500) nameCache.clear();
-        nameCache.set(cacheKey, {
-          faceId: chosen,
-          customUrl,
-          variant,
-          cls: cls || null,
-          hasRichDetail,
-          lockedWithAge: Boolean(hasExplicitAge),
-          isTribe: info.tag.startsWith('toc:'),
-          ageBucket: info.ageBucket,
-          origAge,
-          rejuvenated: isRejuvenated,
-          isChild: info.ageBucket === 'tre_con',
-          pathFx: effectivePathFx,
-          realmTier: effectiveFxTier,
-        });
-        scheduleSaveFaceMem();
-      }
-      if (activeShopMemKey && isRealPersonName) {
-        const prev = shopOwnerMem[activeShopMemKey];
-        if (!prev || prev.faceId !== chosen || prev.npcName !== npcName) {
-          shopOwnerMem[activeShopMemKey] = {
-            npcName,
-            faceId: chosen,
-            customUrl,
-            variant,
-            pathFx: info.pathFx,
-            realmTier: info.realmTier,
-          };
-          saveShopOwnerMem();
-        }
-      }
-      return {
-        customUrl,
-        faceId: chosen,
-        variant: customUrl ? 0 : (enableVariants ? variant : 0),
-        pathFx: effectivePathFx,
-        realmTier: effectiveFxTier,
-      };
-    };
-
-    const applyToImg = (img, usedFaces) => {
-      if (!img || img.tagName !== 'IMG') return;
-      if (img.dataset.cdPreview === '1') return;
-      const rawSrc = img.getAttribute('src') || '';
-      const origStored = img.dataset.chanDungOrigSrc;
-      const effectiveSrc = origStored || rawSrc;
-      const m = effectiveSrc.match(NGUOI_RE);
-
-      if (!enabled) {
-        if (origStored) {
-          img.setAttribute('src', origStored);
-          delete img.dataset.chanDungOrigSrc;
-          delete img.dataset.chanDungMod;
-          delete img.dataset.chanDungVar;
-        }
-        syncPathFx(img, '', -1, false);
-        return;
-      }
-
-      if (!m) return;
-      const origFile = m[1];
-      const picked = pickForImg(img, origFile, usedFaces);
-      if (!picked) {
-        if (origStored) {
-          img.setAttribute('src', origStored);
-          delete img.dataset.chanDungOrigSrc;
-          delete img.dataset.chanDungMod;
-          delete img.dataset.chanDungVar;
-        }
-        syncPathFx(img, '', -1, false);
-        return;
-      }
-
-      const target = picked.customUrl || faceUrl(picked.faceId);
-      const varStr = String(picked.variant);
-      if (!origStored) img.dataset.chanDungOrigSrc = rawSrc;
-      img.dataset.chanDungMod = '1';
-      img.dataset.chanDungVar = varStr;
-      if (rawSrc !== target) img.setAttribute('src', target);
-
-      syncPathFx(img, picked.pathFx, picked.realmTier, enablePathFx);
-    };
-
-    let cacheUpgraded = false;
-    const scan = (root) => {
-      if (!root) return;
-      npcLookup = buildNpcLookup(tt);
-      cacheUpgraded = false;
-      const usedFaces = new Set();
-      if (root.tagName === 'IMG') {
-        applyToImg(root, usedFaces);
-        return;
-      }
-      if (typeof root.querySelectorAll === 'function') {
-        const imgs = Array.from(root.querySelectorAll('img')).sort((a, b) => {
-          const wa = a.getBoundingClientRect ? a.getBoundingClientRect().width : (a.width || 0);
-          const wb = b.getBoundingClientRect ? b.getBoundingClientRect().width : (b.width || 0);
-          return wb - wa;
-        });
-        for (let i = 0; i < imgs.length; i++) { try { applyToImg(imgs[i], usedFaces); } catch (_) {} }
-        if (cacheUpgraded) {
-          cacheUpgraded = false;
-          const used2 = new Set();
-          for (let i = 0; i < imgs.length; i++) { try { applyToImg(imgs[i], used2); } catch (_) {} }
-        }
-      }
-    };
-
-    let rafPending = false;
-    const scheduleScan = () => {
-      if (rafPending) return;
-      rafPending = true;
-      const run = () => {
-        rafPending = false;
-        scan(document.body || document.documentElement);
-      };
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
-      else setTimeout(run, 16);
-    };
-
-    scan(document.body || document.documentElement);
-    loadCustomPhotos();
-
-    if (typeof tt.subscribe === 'function') tt.subscribe(scheduleScan);
-
-    const observer = new MutationObserver((mutations) => {
-      let dirty = false;
-      for (let i = 0; i < mutations.length; i++) {
-        const mut = mutations[i];
-        if (mut.type === 'attributes' && mut.target?.tagName === 'IMG' && mut.target.dataset?.cdPreview !== '1') {
-          const curSrc = mut.target.getAttribute('src') || '';
-          if (NGUOI_RE.test(curSrc)) {
-            delete mut.target.dataset.chanDungOrigSrc;
-            dirty = true;
-          }
-        } else if (mut.type === 'childList' && mut.addedNodes.length > 0) {
-          dirty = true;
-        }
-      }
-      if (dirty) scheduleScan();
-    });
-
-    if (document.body) {
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['src'],
-      });
-    }
-
-    mod.ui.addPanel({
-      id: 'bo_chan_dung',
-      title: 'Chân Dung NPC & Yêu Tộc',
-      mount(el) {
-        const kit = mod.ui.kit;
-
-        const creditBar = document.createElement('div');
-        creditBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px';
-        creditBar.append(kit.badge({ text: AUTHOR_CREDIT, tone: 'gold' }));
-        const info = document.createElement('span');
-        info.className = 'hud-phu';
-        info.style.fontSize = '11px';
-        info.textContent = `${CATALOG.length} gốc · ${(CATALOG.length * 6).toLocaleString('vi-VN')} diện mạo`;
-        creditBar.append(info);
-        el.append(creditBar);
-
-        el.append(
-          kit.toggle({
-            label: 'Bật thay ảnh mặt NPC',
-            checked: enabled,
-            onChange: (on) => {
-              enabled = Boolean(on);
-              scan(document.body || document.documentElement);
-              tt.ui.toast(enabled ? 'Đã bật bộ chân dung NPC' : 'Đã tạm tắt bộ chân dung NPC');
-            },
-          }),
-          kit.toggle({
-            label: 'Hiệu ứng động mượt theo hướng tu (Kết Đan+)',
-            checked: enablePathFx,
-            onChange: (on) => {
-              enablePathFx = Boolean(on);
-              scan(document.body || document.documentElement);
-              tt.ui.toast(enablePathFx ? 'Đã bật hiệu ứng hướng tu' : 'Đã tắt hiệu ứng hướng tu');
-            },
-          }),
-          kit.toggle({
-            label: 'Bật ảnh Yêu tộc hóa hình (90 mẫu riêng)',
-            checked: includeTribe,
-            onChange: (on) => {
-              includeTribe = Boolean(on);
-              nameCache.clear();
-              scan(document.body || document.documentElement);
-            },
-          }),
-          kit.toggle({
-            label: 'Bật 6 biến thể màu & hướng mặt (3.006 diện mạo)',
-            checked: enableVariants,
-            onChange: (on) => {
-              enableVariants = Boolean(on);
-              scan(document.body || document.documentElement);
-            },
-          }),
-        );
-
-        el.append(kit.section({ title: 'Tự up ảnh từ máy — Gắn đích danh cho NPC' }));
-
-        const liveNpcs = Array.from(buildNpcLookup(tt).map.values());
-        liveNpcs.sort((a, b) => {
-          const prio = (x) => (x.danhPhan === 'dao_lu' ? 0 : x.danhPhan === 'su_phu' ? 1 : x.danhPhan === 'bang_huu' ? 2 : 3);
-          return prio(a) - prio(b) || (b.haoCam ?? 0) - (a.haoCam ?? 0);
-        });
-
-        let targetNpcName = liveNpcs[0]?.ten || '';
-        const npcNameInput = kit.input({
-          type: 'text',
-          value: targetNpcName,
-          placeholder: 'Chọn hoặc gõ tên NPC (vd: Nguyên Trúc)...',
-          onChange: (v) => { targetNpcName = String(v ?? ''); },
-        });
-
-        if (liveNpcs.length > 0) {
-          const npcOpts = liveNpcs.slice(0, 80).map((n) => ({
-            value: n.ten,
-            label: `${n.ten}${n.danhPhan === 'dao_lu' ? ' ★ Đạo lữ' : n.danhPhan === 'su_phu' ? ' ★ Sư phụ' : ''}`,
-          }));
-          el.append(
-            kit.select({
-              options: npcOpts,
-              value: targetNpcName,
-              onChange: (v) => {
-                targetNpcName = v;
-                const inp = npcNameInput.querySelector ? npcNameInput.querySelector('input') : null;
-                if (inp) inp.value = v;
-                else if ('value' in npcNameInput) npcNameInput.value = v;
-              },
-            }),
-          );
-        }
-
-        const npcFileInput = document.createElement('input');
-        npcFileInput.type = 'file';
-        npcFileInput.accept = 'image/*';
-        npcFileInput.style.display = 'none';
-
-        const customNpcListBox = document.createElement('div');
-        customNpcListBox.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px';
-
-        const renderCustomNpcList = () => {
-          customNpcListBox.innerHTML = '';
-          if (customNpcMap.size === 0) {
-            const hint = document.createElement('div');
-            hint.className = 'hud-phu';
-            hint.style.fontSize = '11px';
-            hint.textContent = 'Chưa có ảnh gắn đích danh. Chọn NPC rồi bấm "Tải ảnh lên" để thay ngay.';
-            customNpcListBox.append(hint);
-            return;
-          }
-          for (const rec of customNpcMap.values()) {
-            const chip = document.createElement('div');
-            chip.style.cssText = 'display:flex;align-items:center;gap:6px;padding:4px 7px;border:1px solid var(--vien-hud, #c8beaa);border-radius:8px;font-size:11px;background:rgba(244,239,228,0.65)';
-            const im = document.createElement('img');
-            im.src = rec.dataUrl;
-            im.dataset.cdPreview = '1';
-            im.style.cssText = 'width:32px;height:32px;border-radius:50%;object-fit:cover';
-            const lbl = document.createElement('span');
-            lbl.textContent = rec.npcName;
-            const del = kit.button({
-              text: 'Gỡ',
-              kind: 'nho',
-              onClick: async () => {
-                await idbDelete(rec.key);
-                customNpcMap.delete(rec.npcKey);
-                nameCache.clear();
-                renderCustomNpcList();
-                scan(document.body || document.documentElement);
-                tt.ui.toast(`Đã gỡ ảnh riêng của ${rec.npcName}`);
-              },
-            });
-            chip.append(im, lbl, del);
-            customNpcListBox.append(chip);
-          }
-        };
-
-        npcFileInput.onchange = async () => {
-          const file = npcFileInput.files?.[0];
-          npcFileInput.value = '';
-          const cleanName = targetNpcName.trim();
-          if (!file) return;
-          if (!cleanName) {
-            tt.ui.toast('Vui lòng chọn hoặc nhập tên NPC trước.');
-            return;
-          }
-          try {
-            const dataUrl = await processUploadedImage(file, 256);
-            const npcKey = stripVi(cleanName);
-            const rec = { key: `npc:${npcKey}`, kind: 'npc', npcKey, npcName: cleanName, dataUrl };
-            await idbPut(rec);
-            customNpcMap.set(npcKey, rec);
-            nameCache.clear();
-            renderCustomNpcList();
-            scan(document.body || document.documentElement);
-            tt.ui.toast(`Đã gắn ảnh riêng cho ${cleanName}!`);
-          } catch (err) {
-            tt.ui.toast(err?.message || 'Lỗi tải ảnh lên.');
-          }
-        };
-
-        const uploadRow = document.createElement('div');
-        uploadRow.style.cssText = 'display:flex;gap:6px;align-items:center;margin:6px 0';
-        uploadRow.append(
-          npcNameInput,
-          kit.button({ text: 'Tải ảnh lên', kind: 'chinh', onClick: () => npcFileInput.click() }),
-          npcFileInput,
-        );
-        el.append(uploadRow, customNpcListBox);
-        renderCustomNpcList();
-
-        el.append(kit.section({ title: 'Thêm ảnh tự up vào kho Random NPC' }));
-        let targetPoolCat = CUSTOM_POOL_CATS[0].value;
-        const poolFileInput = document.createElement('input');
-        poolFileInput.type = 'file';
-        poolFileInput.accept = 'image/*';
-        poolFileInput.multiple = true;
-        poolFileInput.style.display = 'none';
-
-        const customPoolBox = document.createElement('div');
-        customPoolBox.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px';
-
-        const renderCustomPoolBox = () => {
-          customPoolBox.innerHTML = '';
-          const list = customPoolMap.get(targetPoolCat) || [];
-          if (list.length === 0) {
-            const hint = document.createElement('div');
-            hint.className = 'hud-phu';
-            hint.style.fontSize = '11px';
-            hint.textContent = 'Nhóm này chưa có ảnh tự up thêm.';
-            customPoolBox.append(hint);
-            return;
-          }
-          for (const rec of list) {
-            const box = document.createElement('div');
-            box.style.cssText = 'text-align:center;font-size:10px';
-            const im = document.createElement('img');
-            im.src = rec.dataUrl;
-            im.dataset.cdPreview = '1';
-            im.style.cssText = 'width:46px;height:46px;border-radius:8px;object-fit:cover;display:block;margin-bottom:2px;border:1px solid var(--vien-hud, #c8beaa)';
-            const del = kit.button({
-              text: 'Xóa',
-              kind: 'nho',
-              onClick: async () => {
-                await idbDelete(rec.key);
-                const arr = (customPoolMap.get(rec.cat) || []).filter((x) => x.key !== rec.key);
-                customPoolMap.set(rec.cat, arr);
-                nameCache.clear();
-                renderCustomPoolBox();
-                scan(document.body || document.documentElement);
-              },
-            });
-            box.append(im, del);
-            customPoolBox.append(box);
-          }
-        };
-
-        poolFileInput.onchange = async () => {
-          const files = Array.from(poolFileInput.files || []);
-          poolFileInput.value = '';
-          if (files.length === 0) return;
-          let ok = 0;
-          for (const f of files) {
-            try {
-              const dataUrl = await processUploadedImage(f, 256);
-              const key = `pool:${targetPoolCat}:${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-              const rec = { key, kind: 'pool', cat: targetPoolCat, label: f.name, dataUrl };
-              await idbPut(rec);
-              if (!customPoolMap.has(targetPoolCat)) customPoolMap.set(targetPoolCat, []);
-              customPoolMap.get(targetPoolCat).push(rec);
-              ok++;
-            } catch {}
-          }
-          nameCache.clear();
-          renderCustomPoolBox();
-          scan(document.body || document.documentElement);
-          tt.ui.toast(`Đã thêm ${ok} ảnh vào kho random!`);
-        };
-
-        const poolRow = document.createElement('div');
-        poolRow.style.cssText = 'display:flex;gap:6px;align-items:center;margin:6px 0';
-        poolRow.append(
-          kit.select({
-            options: CUSTOM_POOL_CATS,
-            value: targetPoolCat,
-            onChange: (v) => { targetPoolCat = v; renderCustomPoolBox(); },
-          }),
-          kit.button({ text: 'Thêm ảnh random', kind: 'phu', onClick: () => poolFileInput.click() }),
-          poolFileInput,
-        );
-        el.append(poolRow, customPoolBox);
-        renderCustomPoolBox();
-
-        // === ĐẶT LẠI DANH SÁCH MẶT ĐÃ ẤN ĐỊNH ===
-        const resetRow = document.createElement('div');
-        resetRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px;padding:6px 8px;border-radius:6px;border:1px solid var(--vien-hud,#c8beaa);font-size:11px';
-        const resetInfo = document.createElement('span');
-        resetInfo.textContent = `Đã ấn định cố định: ${nameCache.size} nhân vật · ${Object.keys(shopOwnerMem).length} cửa tiệm`;
-        const resetBtn = document.createElement('button');
-        resetBtn.type = 'button';
-        resetBtn.textContent = 'Đặt lại';
-        resetBtn.style.cssText = 'font-size:11px;padding:3px 9px;border-radius:5px;border:1px solid #b5a68a;background:#f5efe0;color:#3d2f1e;cursor:pointer';
-        resetBtn.onclick = () => {
-          nameCache.clear();
-          shopOwnerMem = {};
-          try {
-            localStorage.removeItem(FACE_MEM_KEY);
-            localStorage.removeItem(SHOP_MEM_KEY);
-          } catch {}
-          resetInfo.textContent = 'Đã xóa bộ nhớ — tải lại hoặc bấm vào NPC để ấn định mới.';
-          scheduleScan();
-        };
-        resetRow.append(resetInfo, resetBtn);
-        el.append(resetRow);
-
-        // === KHO 501 CHÂN DUNG CÓ SẴN ===
-        const groups = {};
-        for (const f of CATALOG) (groups[f.cat] ??= []).push(f);
-        const catNames = Object.keys(groups);
-        let activeCat = catNames[0];
-
-        el.append(kit.section({ title: `Kho ${CATALOG.length} chân dung NPC & Yêu tộc có sẵn` }));
-        const grid = document.createElement('div');
-        grid.style.cssText =
-          'display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:6px 0 10px;max-height:240px;overflow-y:auto;padding:2px';
-
-        const renderGrid = () => {
-          grid.innerHTML = '';
-          const list = groups[activeCat] || [];
-          for (const f of list) {
-            const card = document.createElement('div');
-            card.style.cssText = 'text-align:center;font-size:10px;line-height:1.15';
-            const img = document.createElement('img');
-            img.src = faceUrl(f.id);
-            img.alt = f.label;
-            img.loading = 'lazy';
-            img.dataset.cdPreview = '1';
-            img.style.cssText =
-              'width:58px;height:58px;border-radius:8px;object-fit:cover;object-position:center 20%;border:1px solid var(--vien-hud, #c8beaa);display:block;margin:0 auto 2px';
-            const cap = document.createElement('div');
-            cap.textContent = f.label;
-            cap.className = 'hud-phu';
-            card.append(img, cap);
-            grid.append(card);
-          }
-        };
-
-        el.append(
-          kit.select({
-            options: catNames.map((c) => ({ value: c, label: `${c} (${groups[c].length})` })),
-            value: activeCat,
-            onChange: (v) => { activeCat = v; renderGrid(); },
-          }),
-          grid,
-        );
-        renderGrid();
-      },
-    });
-
-    mod.log(`${AUTHOR_CREDIT} — Đã nạp Chân Dung NPC & Yêu Tộc v12.0.0 (${CATALOG.length} gốc + tự up ảnh + hiệu ứng mượt).`);
-  },
-});
-
-  })();
-
-  // ==================== PHẦN 2: TẠO NHÂN VẬT & ĐẠO LỮ ====================
-  (function () {
-// Mod by Thái Bình Dương — Tạo Nhân Vật & Đạo Lữ v2.0.1 (apiVersion 1)
-// Tự mở bảng Tạo Nhân Vật ngay đầu kiếp mới (đặt tên, chọn giới tính, chọn 36 cặp Avatar ↔ Toàn thân đồng bộ 1-1)
-// và hỗ trợ đồng bộ giới tính Đạo lữ khi đổi giới giữa kiếp để giữ trọn tiến trình Song tu / Cầu tự.
-
-const MOD_ID = 'canh_gioi_hau_hoa_than';
-const AUTHOR_CREDIT = 'Mod by Thái Bình Dương';
-const HERO_BODY_BASE = `/mods/${MOD_ID}/ui/hero_body/`;
-const HERO_AVATAR_BASE = `/mods/${MOD_ID}/ui/hero_avatar/`;
-const STORE_HERO_PREFIX = `mod:${MOD_ID}:hero:`;
-const STORE_DEFAULT_HERO = `mod:${MOD_ID}:hero_default`;
-const STORE_DONE_PREFIX = `mod:${MOD_ID}:done:`;
-
-const HERO_PRESETS = [
+  const VKT_HERO_PRESETS = [
   // === 18 NAM TU SĨ & YÊU TỘC ===
   { id: 'nam_kiem', gender: 'nam', label: 'Bạch Y Kiếm Tiên' },
   { id: 'nam_bach_kiem', gender: 'nam', label: 'Bạch Phát Kiếm Khách' },
@@ -12887,2848 +9673,100 @@ const HERO_PRESETS = [
   { id: 'yt_ho_nu', gender: 'nu', label: 'Hồ Tộc Mỹ Nhân' },
   { id: 'yt_xa_nu', gender: 'nu', label: 'Thanh Xà Yêu Nữ' },
   { id: 'yt_phuong_nu', gender: 'nu', label: 'Phượng Hoàng Yêu Hậu' },
-];
-
-function getHero(id) {
-  return HERO_PRESETS.find((h) => h.id === id) || HERO_PRESETS[0];
-}
-
-function getAllNpcs(run) {
-  if (!run) return [];
-  const raw = run.npc || run.npcs || run.nhanMach || run.moiQuanHe;
-  if (!raw) return [];
-  if (Array.isArray(raw)) return raw;
-  if (typeof raw === 'object') {
-    return Object.entries(raw).map(([k, v]) => {
-      if (v && typeof v === 'object' && !v.id) v._key = k;
-      return v;
-    });
-  }
-  return [];
-}
-
-function getDaoLuList(run) {
-  return getAllNpcs(run).filter((n) => n && n.danhPhan === 'dao_lu');
-}
-
-function injectStyle() {
-  if (document.getElementById('tnv-dao-lu-style')) return;
-  const style = document.createElement('style');
-  style.id = 'tnv-dao-lu-style';
-  style.textContent = `
-    img[data-tnv-player-avatar="1"] {
-      object-fit: cover !important;
-      object-position: center 20% !important;
-      background-color: #f4efe4;
+  ];
+  // Chỉ dùng tranh tạo hình nhân vật chính từ Họa Đồ Giám v1.0.2 — Thái Bình Dương.
+  function installHoaDoGiam(tt,mod){
+    if(mod.options?.hoa_do_giam===false)return ()=>{};
+    if(tt.mods?.some(x=>x.id==="van_kiep_hoa_do_giam"&&!x.crashed&&!x.disabled))return ()=>{};
+    const urls=new Map(), savedSrc=new WeakMap();
+    const path=(kind,id)=>"ui/hero_"+kind+"/"+id+".webp";
+    const baseKey="mod:"+MOD+":hero:";
+    const defaultKey="mod:"+MOD+":hero_default";
+    const valid=id=>VKT_HERO_PRESETS.some(h=>h.id===id);
+    const run=()=>tt.phase==="ready"?tt.state()?.run:null;
+    let memoryId=null,queued=false;
+    function selected(){
+      const r=run();
+      let id;
+      try{id=(r?.seed&&localStorage.getItem(baseKey+r.seed))||r?.modData?.[MOD]?.heroId||localStorage.getItem(defaultKey);}
+      catch(_){}
+      return memoryId&&memoryId.seed===(r?.seed??null)?memoryId.id:valid(id)?id:null;
     }
-    img[data-tnv-player-body="1"] {
-      object-fit: contain !important;
-    }
-    .tnv-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: rgba(28, 22, 16, 0.62);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-      box-sizing: border-box;
-    }
-    .tnv-modal {
-      width: min(440px, 100%);
-      max-height: 90vh;
-      overflow-y: auto;
-      background: #f5efe2;
-      color: #2c241b;
-      border: 2px solid #8b2626;
-      border-radius: 12px;
-      padding: 14px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
-      font-family: inherit;
-      box-sizing: border-box;
-    }
-    .tnv-title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid #d5cab5;
-      padding-bottom: 8px;
-    }
-    .tnv-badge {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 6px;
-      border: 1px solid #b88b3a;
-      color: #7c5816;
-      background: rgba(184, 139, 58, 0.12);
-      font-weight: 600;
-    }
-    .tnv-btn {
-      cursor: pointer;
-      border-radius: 7px;
-      padding: 7px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      border: 1px solid #b8ab93;
-      background: #efe6d4;
-      color: #2c241b;
-    }
-    .tnv-btn-primary {
-      background: #7f1d1d;
-      border-color: #7f1d1d;
-      color: #fffaf0;
-    }
-    .tnv-btn-active {
-      background: #7f1d1d;
-      border-color: #7f1d1d;
-      color: #fffaf0;
-    }
-    .tnv-input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 7px 10px;
-      border-radius: 7px;
-      border: 1px solid #b8ab93;
-      background: #fffdf8;
-      color: #2c241b;
-      font-size: 14px;
-    }
-  `;
-  (document.head || document.documentElement).appendChild(style);
-}
-
-_registerSubMod(1, {
-  id: MOD_ID,
-  name: 'Tạo Nhân Vật & Đạo Lữ',
-  version: '2.0.1',
-  author: 'Mod by Thái Bình Dương',
-  apiVersion: 1,
-
-  boot(tt, mod) {
-    const LoiNguoiChoi = tt.core?.['kernel/context']?.LoiNguoiChoi;
-    const fail = (msg) => {
-      throw LoiNguoiChoi ? new LoiNguoiChoi(msg) : new Error(msg);
-    };
-
-    // Hành động tạo / cập nhật nhân vật chính & tự đồng bộ giới tính Đạo lữ (nếu bật)
-    mod.addAction('hoa_do_tao_hinh', (ctx, args, h) => {
-      if (!ctx?.run?.nhanVat) fail('Chưa có kiếp đang chơi.');
-      const nv = ctx.run.nhanVat;
-
-      if (typeof args?.ten === 'string') {
-        const clean = args.ten.trim();
-        if (!clean || clean.length > 24) fail('Tên nhân vật phải từ 1 đến 24 ký tự.');
-        nv.ten = clean;
-        if (ctx.run.tran?.ta) ctx.run.tran.ta.ten = clean;
-      }
-
-      if (h && typeof h.data === 'function' && typeof h.setData === 'function') {
-        const prev = h.data() || {};
-        h.setData({
-          ...prev,
-          da_tao: true,
-          heroId: typeof args?.heroId === 'string' ? args.heroId : prev.heroId,
-        });
-      }
-
-      return 'khong_tick';
-    });
-
-    mod.log(`${AUTHOR_CREDIT} — boot Tạo Nhân Vật & Đạo Lữ v2.0.1.`);
-  },
-
-  ready(tt, mod) {
-    let autoOpenNewRun = mod.options?.tu_mo_dau_game === true;
-    let enableLook = mod.options?.bat_ngoai_hinh !== false;
-    let syncDaoLu = false;
-    let upgradeEnemyCultivators = mod.options?.thay_dich_tu_si !== false;
-
-    injectStyle();
-
-    const getRunSeed = () => {
-      const run = tt.state?.()?.run;
-      return run?.seed ? String(run.seed) : '';
-    };
-
-    const getSavedHeroId = () => {
-      const run = tt.state?.()?.run;
-      const modDataHero = run?.modData?.[MOD_ID]?.heroId;
-      if (modDataHero && HERO_PRESETS.some((h) => h.id === modDataHero)) return modDataHero;
-      const seed = getRunSeed();
-      try {
-        const bySeed = seed ? localStorage.getItem(STORE_HERO_PREFIX + seed) : null;
-        if (bySeed && HERO_PRESETS.some((h) => h.id === bySeed)) return bySeed;
-        const def = localStorage.getItem(STORE_DEFAULT_HERO);
-        if (def && HERO_PRESETS.some((h) => h.id === def)) return def;
-      } catch {}
-      return HERO_PRESETS[0].id;
-    };
-
-    const saveHeroId = (hid) => {
-      const seed = getRunSeed();
-      try {
-        if (seed) localStorage.setItem(STORE_HERO_PREFIX + seed, hid);
-        localStorage.setItem(STORE_DEFAULT_HERO, hid);
-      } catch {}
-    };
-
-    const isRunCreated = (seed) => {
-      const run = tt.state?.()?.run;
-      if (run?.modData?.[MOD_ID]?.da_tao) return true;
-      try {
-        return seed ? localStorage.getItem(STORE_DONE_PREFIX + seed) === '1' : false;
-      } catch {
-        return false;
-      }
-    };
-
-    const markRunCreated = (seed) => {
-      try {
-        if (seed) localStorage.setItem(STORE_DONE_PREFIX + seed, '1');
-      } catch {}
-    };
-
-
-    // === ĐỒNG BỘ ẢNH TOÀN THÂN CHIẾN ĐẤU QUA API CHÍNH THỨC `tt.assets.set('portrait', ...)` ===
-    const ENEMY_STYLE_BODY = {
-      kiem: 'nam_bach_kiem',
-      phap: 'nam_tran_su',
-      ma: 'nam_ma',
-      tan_tu: 'nam_kiem',
-      tang: 'nam_phat_tu',
-      the_tu: 'nam_the',
-      pham: 'nam_the',
-      ngu_thu: 'yt_lang_nam',
-      thi_hon: 'nu_ma',
-    };
-    const origPortraitCache = new Map();
-    const setPortraitSafe = (key, url) => {
-      if (!tt.assets || typeof tt.assets.set !== 'function') return;
-      if (!origPortraitCache.has(key) && typeof tt.assets.get === 'function') {
-        try { origPortraitCache.set(key, tt.assets.get('portrait', key) || ''); } catch {}
-      }
-      try { tt.assets.set('portrait', key, url); } catch {}
-    };
-
-    const syncNativeCombatPortraits = () => {
-      if (!tt.assets || typeof tt.assets.set !== 'function') return;
-      const nv = tt.state?.()?.run?.nhanVat;
-      const hero = getHero(getSavedHeroId());
-      const bodyUrl = mod.assetUrl(`ui/hero_body/${hero.id}.webp`) || "";
-      const pStyle = nv?.kieuTuSi || (nv?.path === 'ta' ? 'ma' : 'tan_tu');
-      const pGender = nv?.gioiTinh === 'nu' ? 'nu' : 'nam';
-
-      // Khóa chân dung nhân vật chính trong combatArt
-      const playerKeys = [
-        `tu_si.${pStyle}.${pGender}`,
-        `tu_si.${pStyle}`,
-        `tu_si.tan_tu.${pGender}`,
-        `tu_si.ma.${pGender}`,
-        'tu_si.tan_tu',
-        'tu_si.ma',
-        'player',
-        'ta',
-      ];
-
-      if (!enableLook) {
-        for (const [k, orig] of origPortraitCache.entries()) {
-          if (orig) { try { tt.assets.set('portrait', k, orig); } catch {} }
-        }
+    function applyImage(img,url){
+      const now=img.getAttribute("src"),prev=savedSrc.get(img);
+      if(!url){
+        if(prev&&now===prev.applied)img.setAttribute("src",prev.original);
+        savedSrc.delete(img);
         return;
       }
-
-      // 1. Nâng cấp tu sĩ địch (kiếm, pháp, thể, thích khách...) bằng bộ công bút tách nền (nếu bật)
-      if (upgradeEnemyCultivators) {
-        for (const [style, hid] of Object.entries(ENEMY_STYLE_BODY)) {
-          const url = mod.assetUrl(`ui/hero_body/${hid}.webp`) || "";
-          setPortraitSafe(`tu_si.${style}`, url);
-          setPortraitSafe(`tu_si.${style}.nam`, url);
-          const nuHid = style === 'ma' ? 'nu_ma' : style === 'phap' ? 'nu_tien_tu' : style === 'kiem' ? 'nu_kiem' : 'nu_duoc_tien';
-          setPortraitSafe(`tu_si.${style}.nu`, mod.assetUrl(`ui/hero_body/${nuHid}.webp`) || "");
-        }
+      if(now!==url){
+        savedSrc.set(img,{original:prev&&now===prev.applied?prev.original:now??"",applied:url});
+        img.setAttribute("src",url);
       }
-
-      // 2. Đè khóa chân dung của nhân vật chính (ưu tiên sau cùng để luôn đúng tạo hình người chơi chọn!)
-      for (const k of playerKeys) {
-        setPortraitSafe(k, bodyUrl);
-      }
-    };
-
-    const restorePlayerImg = (img) => {
-      if (img.dataset.tnvOrigSrc) {
-        img.setAttribute('src', img.dataset.tnvOrigSrc);
-        delete img.dataset.tnvOrigSrc;
-      }
-      delete img.dataset.tnvPlayerBody;
-      delete img.dataset.tnvPlayerAvatar;
-    };
-
-    const isCombatVisible = () => {
-      if (tt.state?.()?.run?.tran) return true;
-      const bodyTxt = document.body?.textContent || '';
-      return (
-        bodyTxt.includes('Khí huyết') &&
-        bodyTxt.includes('Linh lực') &&
-        (bodyTxt.includes('Giao chiến') || bodyTxt.includes('Bỏ chạy'))
-      );
-    };
-
-    const scanCombatPlayer = () => {
-      syncNativeCombatPortraits();
-      const root = document.body || document.documentElement;
-      if (!root || typeof root.querySelectorAll !== 'function') return;
-      const imgs = Array.from(root.querySelectorAll('img'));
-
-      if (!enableLook) {
-        for (const img of imgs) {
-          if (img.dataset.tnvOrigSrc) restorePlayerImg(img);
-        }
-        return;
-      }
-
-      const hero = getHero(getSavedHeroId());
-      const bodyUrl = mod.assetUrl(`ui/hero_body/${hero.id}.webp`) || "";
-      const avatarUrl = mod.assetUrl(`ui/hero_avatar/${hero.id}.webp`) || "";
-
-      if (!isCombatVisible()) {
-        for (const img of imgs) {
-          if (img.dataset.tnvPreview === '1' || img.dataset.chanDungMod === '1') continue;
-          const rawSrc = img.getAttribute('src') || '';
-          const orig = img.dataset.tnvOrigSrc || rawSrc;
-          if (/\/img\/(?:dich|chan-dung)\/.*tu[_-]?si/i.test(orig)) {
-            const rect = img.getBoundingClientRect ? img.getBoundingClientRect() : { width: 120, height: 150 };
-            if (rect.height >= 90) {
-              if (!img.dataset.tnvOrigSrc) img.dataset.tnvOrigSrc = rawSrc;
-              img.dataset.tnvPlayerBody = '1';
-              if (rawSrc !== bodyUrl) img.setAttribute('src', bodyUrl);
-            }
-          }
-        }
-        return;
-      }
-
-      const largeFighters = [];
-      const topTurnCircles = [];
-
-      for (const img of imgs) {
-        if (img.dataset.tnvPreview === '1' || img.dataset.chanDungMod === '1') continue;
-        const rawSrc = img.getAttribute('src') || '';
-        const orig = img.dataset.tnvOrigSrc || rawSrc;
-        if (/\/img\/(?:icon|vat|chieu|man|map|nguoi)\//i.test(orig)) continue;
-
-        const rect = img.getBoundingClientRect ? img.getBoundingClientRect() : null;
-        if (!rect || rect.width <= 0 || rect.height <= 0) continue;
-
-        const aspect = rect.width / rect.height;
-        if (rect.height >= 85 && rect.height <= 360 && aspect <= 1.35) {
-          largeFighters.push({ img, rawSrc, rect });
-        } else if (
-          rect.width >= 28 && rect.width <= 76 &&
-          rect.height >= 28 && rect.height <= 76 &&
-          Math.abs(rect.width - rect.height) <= 8
-        ) {
-          topTurnCircles.push({ img, rawSrc, rect });
-        }
-      }
-
-      if (largeFighters.length > 0) {
-        largeFighters.sort((a, b) => a.rect.left - b.rect.left);
-        const pb = largeFighters[0];
-        if (!pb.img.dataset.tnvOrigSrc) pb.img.dataset.tnvOrigSrc = pb.rawSrc;
-        pb.img.dataset.tnvPlayerBody = '1';
-        if (pb.rawSrc !== bodyUrl) pb.img.setAttribute('src', bodyUrl);
-      }
-
-      if (topTurnCircles.length > 0) {
-        const minTop = Math.min(...topTurnCircles.map((c) => c.rect.top));
-        const topRow = topTurnCircles.filter((c) => Math.abs(c.rect.top - minTop) <= 24);
-        topRow.sort((a, b) => a.rect.left - b.rect.left);
-        const pav = topRow[0];
-        if (pav) {
-          if (!pav.img.dataset.tnvOrigSrc) pav.img.dataset.tnvOrigSrc = pav.rawSrc;
-          pav.img.dataset.tnvPlayerAvatar = '1';
-          if (pav.rawSrc !== avatarUrl) pav.img.setAttribute('src', avatarUrl);
-        }
-      }
-    };
-
-    // === MODAL TẠO NHÂN VẬT NGAY ĐẦU KIẾP MỚI ===
-    let modalOpen = false;
-    const openCreatorModal = () => {
-      if (modalOpen) return;
-      const run = tt.state?.()?.run;
-      if (!run?.nhanVat || !document.body) return;
-      modalOpen = true;
-
-      const seed = getRunSeed();
-      let draftName = run.nhanVat.ten || '';
-      let draftGender = run.nhanVat.gioiTinh === 'nu' ? 'nu' : 'nam';
-      let draftHeroId = getSavedHeroId();
-      let filterByGender = true;
-
-      const backdrop = document.createElement('div');
-      backdrop.className = 'tnv-backdrop';
-      const modal = document.createElement('div');
-      modal.className = 'tnv-modal';
-
-      const titleRow = document.createElement('div');
-      titleRow.className = 'tnv-title-row';
-      const title = document.createElement('strong');
-      title.textContent = 'Khởi Tạo Nhân Vật Đầu Kiếp';
-      title.style.fontSize = '15px';
-      const badge = document.createElement('span');
-      badge.className = 'tnv-badge';
-      badge.textContent = AUTHOR_CREDIT;
-      titleRow.append(title, badge);
-      modal.append(titleRow);
-
-      // Xem trước Avatar + Toàn thân đồng bộ 1-1
-      const prevBox = document.createElement('div');
-      prevBox.style.cssText =
-        'display:flex;align-items:center;gap:12px;padding:8px;border:1px solid #d5cab5;border-radius:8px;background:rgba(255,253,248,0.75);margin-bottom:10px';
-      const prevAv = document.createElement('img');
-      prevAv.dataset.tnvPreview = '1';
-      prevAv.style.cssText = 'width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:center 20%;border:2px solid #8b2626';
-      const prevBody = document.createElement('img');
-      prevBody.dataset.tnvPreview = '1';
-      prevBody.style.cssText = 'width:62px;height:78px;object-fit:contain';
-      const prevInfo = document.createElement('div');
-      prevInfo.style.cssText = 'font-size:12px;line-height:1.45';
-      prevBox.append(prevAv, prevBody, prevInfo);
-      modal.append(prevBox);
-
-      const updatePrev = () => {
-        const h = getHero(draftHeroId);
-        prevAv.src = mod.assetUrl(`ui/hero_avatar/${h.id}.webp`) || "";
-        prevBody.src = mod.assetUrl(`ui/hero_body/${h.id}.webp`) || "";
-        prevInfo.innerHTML = `<strong>${escapeHoaText(draftName || '(Nhập đạo danh)')}</strong><div>Giới tính: <b>${draftGender === 'nu' ? 'Nữ' : 'Nam'}</b></div><div>Tạo hình: ${h.label}</div>`;
+    }
+    function repaint(){
+      const id=selected(), current=run(), body=id?urls.get(path("body",id)):null, avatar=id?urls.get(path("avatar",id)):null;
+      for(const im of document.querySelectorAll("#hud .bnv-giua img.km-nguoi"))applyImage(im,body);
+      const ownBattle=current?.tran&&!current.tran.spectate;
+      for(const im of document.querySelectorAll('#hud .san-nguoi.kind-self[data-ma="ta"] .san-anh img'))applyImage(im,ownBattle?body:null);
+      for(const im of document.querySelectorAll('#hud .luot-anh.side-ta[data-ma="ta"] .luot-vong img'))applyImage(im,ownBattle?avatar:null);
+    }
+    function schedule(){
+      if(queued)return;
+      queued=true;requestAnimationFrame(()=>{queued=false;repaint();});
+    }
+    return async ()=>{
+      const packAsset=async name=>{
+        const url=mod.assetUrl?.(name);
+        if(url)try{const r=await fetch(url);if(r.ok)return await r.blob();}catch(_){}
+        return readCutFromPack(name);
       };
-
-      // Nhập tên
-      const nameLbl = document.createElement('div');
-      nameLbl.textContent = '1. Đặt tên (Đạo danh)';
-      nameLbl.style.cssText = 'font-size:12px;font-weight:700;margin-bottom:4px';
-      const nameInput = document.createElement('input');
-      nameInput.className = 'tnv-input';
-      nameInput.value = draftName;
-      nameInput.maxLength = 24;
-      nameInput.placeholder = 'Nhập tên nhân vật...';
-      nameInput.oninput = () => {
-        draftName = nameInput.value;
-        updatePrev();
-      };
-      modal.append(nameLbl, nameInput);
-
-      // Chọn giới tính
-      const gLbl = document.createElement('div');
-      gLbl.textContent = '2. Chọn giới tính (đồng bộ cốt truyện & Đạo lữ từ đầu)';
-      gLbl.style.cssText = 'font-size:12px;font-weight:700;margin:10px 0 5px';
-      const gRow = document.createElement('div');
-      gRow.style.cssText = 'display:flex;gap:8px;margin-bottom:10px';
-      const btnNam = document.createElement('button');
-      btnNam.type = 'button';
-      btnNam.textContent = 'Nam tu sĩ';
-      const btnNu = document.createElement('button');
-      btnNu.type = 'button';
-      btnNu.textContent = 'Nữ tu sĩ';
-      const btnAll = document.createElement('button');
-      btnAll.type = 'button';
-      btnAll.textContent = 'Hiện đủ 36 mẫu';
-      btnAll.style.marginLeft = 'auto';
-
-      const grid = document.createElement('div');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px';
-
-      const renderModalGrid = () => {
-        btnNam.className = `tnv-btn ${draftGender === 'nam' ? 'tnv-btn-active' : ''}`;
-        btnNu.className = `tnv-btn ${draftGender === 'nu' ? 'tnv-btn-active' : ''}`;
-        btnAll.className = `tnv-btn ${!filterByGender ? 'tnv-btn-active' : ''}`;
-
-        grid.innerHTML = '';
-        const list = filterByGender ? HERO_PRESETS.filter((h) => h.gender === draftGender) : HERO_PRESETS;
-        for (const h of list) {
-          const card = document.createElement('div');
-          const active = h.id === draftHeroId;
-          card.style.cssText = `cursor:pointer;border:2px solid ${active ? '#8b2626' : '#d5cab5'};border-radius:8px;padding:4px;text-align:center;font-size:10px;line-height:1.2;background:${active ? 'rgba(139,38,38,0.08)' : '#fffdf8'}`;
-          const img = document.createElement('img');
-          img.src = mod.assetUrl(`ui/hero_avatar/${h.id}.webp`) || "";
-          img.dataset.tnvPreview = '1';
-          img.style.cssText = 'width:100%;aspect-ratio:1/1;border-radius:6px;object-fit:cover;display:block;margin-bottom:3px';
-          const cap = document.createElement('div');
-          cap.textContent = h.label;
-          card.append(img, cap);
-          card.onclick = () => {
-            draftHeroId = h.id;
-            updatePrev();
-            renderModalGrid();
+      const manifest=await packAsset("ui/hoa-do-giam.json");
+      if(!manifest)return;
+      const {rows,sizes}=JSON.parse(await manifest.text());
+      if(!rows||!Array.isArray(sizes)||!sizes.length||sizes.length>8)return;
+      const entries=Object.entries(rows).filter(([name])=>/^ui\/hero_(?:body|avatar)\/[a-z0-9_]+\.webp$/u.test(name));
+      const needed=[...new Set(entries.map(([,r])=>r[0]))];
+      const bins=new Map(await Promise.all(needed.map(async i=>[i,await packAsset("ui/hoa-do-giam-"+i+".bin")])));
+      if(needed.some(i=>bins.get(i)?.size!==sizes[i]))return;
+      for(const [name,[i,offset,size]] of entries){
+        const bin=bins.get(i);
+        if(bin&&offset>=0&&size>0&&offset+size<=bin.size)urls.set(name,URL.createObjectURL(bin.slice(offset,offset+size,"image/webp")));
+      }
+      const presets=VKT_HERO_PRESETS.filter(h=>urls.has(path("avatar",h.id))&&urls.has(path("body",h.id)));
+      if(!presets.length)return;
+      mod.ui.addPanel({
+        id:"tao_nhan_vat_panel",title:"Tạo hình nhân vật",
+        mount(el){
+          const note=document.createElement("p");note.className="hud-phu";note.textContent="Họa Đồ Giám · Tranh của Thái Bình Dương. Chỉ đổi hình nhân vật chính.";
+          const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(82px,100%),1fr));gap:6px";
+          const buttons=new Map();
+          const update=()=>{const id=selected();for(const [key,b] of buttons)b.setAttribute("aria-pressed",String(id===key));};
+          const choose=id=>{
+            const seed=run()?.seed??null;
+            memoryId={seed,id};
+            try{
+              if(id){if(seed)localStorage.setItem(baseKey+seed,id);localStorage.setItem(defaultKey,id);}
+              else{if(seed)localStorage.setItem(baseKey+seed,"__game_default__");localStorage.setItem(defaultKey,"__game_default__");}
+            }catch(_){}
+            update();schedule();
           };
-          grid.append(card);
-        }
-      };
-
-      btnNam.onclick = () => {
-        draftGender = 'nam';
-        if (getHero(draftHeroId).gender !== 'nam') draftHeroId = 'nam_kiem';
-        updatePrev();
-        renderModalGrid();
-      };
-      btnNu.onclick = () => {
-        draftGender = 'nu';
-        if (getHero(draftHeroId).gender !== 'nu') draftHeroId = 'nu_kiem';
-        updatePrev();
-        renderModalGrid();
-      };
-      btnAll.onclick = () => {
-        filterByGender = !filterByGender;
-        renderModalGrid();
-      };
-
-      gRow.append(btnNam, btnNu, btnAll);
-      modal.append(gLbl, gRow);
-
-      const hLbl = document.createElement('div');
-      hLbl.textContent = '3. Chọn tạo hình (Avatar ↔ Toàn thân đồng bộ 1-1)';
-      hLbl.style.cssText = 'font-size:12px;font-weight:700;margin-bottom:4px';
-      modal.append(hLbl, grid);
-
-      const foot = document.createElement('div');
-      foot.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #d5cab5;padding-top:10px';
-      const skipBtn = document.createElement('button');
-      skipBtn.type = 'button';
-      skipBtn.className = 'tnv-btn';
-      skipBtn.textContent = 'Để sau';
-      skipBtn.onclick = () => {
-        markRunCreated(seed);
-        modalOpen = false;
-        backdrop.remove();
-      };
-
-      const okBtn = document.createElement('button');
-      okBtn.type = 'button';
-      okBtn.className = 'tnv-btn tnv-btn-primary';
-      okBtn.textContent = 'Bắt đầu tu tiên';
-      okBtn.onclick = () => {
-        const clean = draftName.trim();
-        if (!clean) {
-          tt.ui.toast('Vui lòng nhập tên nhân vật.');
-          return;
-        }
-        saveHeroId(draftHeroId);
-        markRunCreated(seed);
-        tt.game.modAction(MOD_ID, 'hoa_do_tao_hinh', {
-          ten: clean,
-          gioiTinh: draftGender,
-          heroId: draftHeroId,
-          syncDaoLu,
-        });
-        modalOpen = false;
-        backdrop.remove();
-        scanCombatPlayer();
-        tt.ui.toast(`Khởi tạo thành công: ${clean} (${draftGender === 'nu' ? 'Nữ' : 'Nam'})`);
-      };
-
-      foot.append(skipBtn, okBtn);
-      modal.append(foot);
-      backdrop.append(modal);
-      document.body.appendChild(backdrop);
-
-      updatePrev();
-      renderModalGrid();
-    };
-
-    const checkAutoOpen = () => {
-      if (!autoOpenNewRun || modalOpen) return;
-      const run = tt.state?.()?.run;
-      if (!run?.nhanVat) return;
-      const seed = getRunSeed();
-      if (!seed || isRunCreated(seed)) return;
-      openCreatorModal();
-    };
-
-    let rafPending = false;
-    const scheduleTick = () => {
-      if (rafPending) return;
-      rafPending = true;
-      const fixMatePronouns = (text, mateGender) => {
-        if (!text) return text;
-        if (mateGender === 'nam') {
-          return text
-            .replace(/(^|[^A-Za-zÀ-ỹ])Nàng(?![A-Za-zÀ-ỹ])/g, '$1Chàng')
-            .replace(/(^|[^A-Za-zÀ-ỹ])nàng(?![A-Za-zÀ-ỹ])/g, '$1chàng')
-            .replace(/(^|[^A-Za-zÀ-ỹ])Cô ấy(?![A-Za-zÀ-ỹ])/g, '$1Chàng ấy')
-            .replace(/(^|[^A-Za-zÀ-ỹ])cô ấy(?![A-Za-zÀ-ỹ])/g, '$1chàng ấy');
-        }
-        if (mateGender === 'nu') {
-          return text
-            .replace(/(^|[^A-Za-zÀ-ỹ])Chàng(?![A-Za-zÀ-ỹ])/g, '$1Nàng')
-            .replace(/(^|[^A-Za-zÀ-ỹ])chàng(?![A-Za-zÀ-ỹ])/g, '$1nàng');
-        }
-        return text;
-      };
-
-      const syncDaoLuPronouns = () => {
-        if (!document.body || typeof document.createTreeWalker !== 'function') return;
-        const run = tt.state?.()?.run;
-        if (!run) return;
-        // Tìm tiêu đề hội thoại "Đạo lữ: <Tên>" đang hiển thị
-        const heads = document.querySelectorAll('h1, h2, h3, strong, b, div, span');
-        for (let i = 0; i < heads.length; i++) {
-          const h = heads[i];
-          if (h.children.length > 0) continue;
-          const t = String(h.textContent || '').trim();
-          const m = t.match(/^Đạo lữ:\s*(.+)$/);
-          if (!m) continue;
-          const mateName = m[1].trim();
-          const allNpcs = getAllNpcs(run);
-          const mate = allNpcs.find((n) => n && n.ten && n.ten.trim() === mateName);
-          const mateGender = mate?.gioiTinh === 'nam' ? 'nam'
-            : mate?.gioiTinh === 'nu' ? 'nu'
-            : (run.nhanVat?.gioiTinh === 'nu' ? 'nam' : 'nu');
-
-          // Leo lên khung hội thoại chứa cả lời thoại và các nút lựa chọn (1..9)
-          let panel = h.parentElement;
-          for (let d = 0; d < 5 && panel && panel !== document.body; d++) {
-            const btns = panel.querySelectorAll ? panel.querySelectorAll('button').length : 0;
-            if (btns >= 2) break;
-            panel = panel.parentElement;
+          const reset=document.createElement("button");reset.type="button";reset.className="nut-phu";reset.textContent="Dùng hình mặc định";reset.onclick=()=>choose(null);
+          for(const h of presets){
+            const btn=document.createElement("button");btn.type="button";btn.className="nut-phu";
+            btn.style.cssText="display:grid;justify-items:center;align-content:start;min-width:0;gap:4px;padding:5px;white-space:normal";
+            const img=document.createElement("img");img.src=urls.get(path("avatar",h.id));img.alt="";img.loading="lazy";img.style.cssText="width:68px;max-width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px";
+            const title=document.createElement("span");title.textContent=h.label;
+            btn.append(img,title);btn.onclick=()=>choose(h.id);buttons.set(h.id,btn);grid.append(btn);
           }
-          if (!panel || panel === document.body) continue;
-
-          const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT, null);
-          let node;
-          while ((node = walker.nextNode())) {
-            const orig = node.nodeValue;
-            if (!orig || (!orig.includes('nàng') && !orig.includes('Nàng') && !orig.includes('chàng') && !orig.includes('Chàng') && !orig.includes('cô ấy') && !orig.includes('Cô ấy'))) continue;
-            const fixed = fixMatePronouns(orig, mateGender);
-            if (fixed !== orig) node.nodeValue = fixed;
-          }
-          break;
+          el.append(note,reset,grid);update();
         }
-      };
-
-      const runFn = () => {
-        rafPending = false;
-        scanCombatPlayer();
-        syncDaoLuPronouns();
-        checkAutoOpen();
-      };
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(runFn);
-      else setTimeout(runFn, 16);
-    };
-
-    scheduleTick();
-    if (typeof tt.subscribe === 'function') tt.subscribe(scheduleTick);
-
-    const observer = new MutationObserver((mutations) => {
-      const hero = getHero(getSavedHeroId());
-      const bodyUrl = mod.assetUrl(`ui/hero_body/${hero.id}.webp`) || "";
-      const avatarUrl = mod.assetUrl(`ui/hero_avatar/${hero.id}.webp`) || "";
-      for (let i = 0; i < mutations.length; i++) {
-        const mut = mutations[i];
-        if (mut.type === 'childList' && mut.addedNodes.length > 0) {
-          scheduleTick();
-          break;
-        }
-        if (mut.type === 'attributes' && mut.target?.tagName === 'IMG' && mut.target.dataset?.tnvPreview !== '1') {
-          const curSrc = mut.target.getAttribute('src') || '';
-          if (curSrc && curSrc !== bodyUrl && curSrc !== avatarUrl) {
-            scheduleTick();
-            break;
-          }
-        }
-      }
-    });
-
-    if (document.body) {
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['src'],
       });
-    }
-
-    // === BẢNG QUẢN LÝ NHÂN VẬT CHÍNH & ĐẠO LỮ TRONG GAME ===
-    mod.ui.addPanel({
-      id: 'tao_nhan_vat_panel',
-      title: 'Tạo Nhân Vật & Đạo Lữ',
-      mount(el) {
-        const kit = mod.ui.kit;
-
-        const topBar = document.createElement('div');
-        topBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px';
-        topBar.append(
-          kit.badge({ text: AUTHOR_CREDIT, tone: 'gold' }),
-          kit.button({ text: 'Mở bảng tạo đầu kiếp', kind: 'nho', onClick: () => openCreatorModal() }),
-        );
-        el.append(topBar);
-
-        const prevBox = document.createElement('div');
-        prevBox.style.cssText =
-          'display:flex;align-items:center;gap:12px;padding:8px;border:1px solid var(--vien-hud, #c8beaa);border-radius:8px;background:rgba(244,239,228,0.6);margin-bottom:8px';
-        const prevAv = document.createElement('img');
-        prevAv.dataset.tnvPreview = '1';
-        prevAv.style.cssText = 'width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:center 20%;border:2px solid var(--chu-do, #9b2226)';
-        const prevBody = document.createElement('img');
-        prevBody.dataset.tnvPreview = '1';
-        prevBody.style.cssText = 'width:62px;height:78px;object-fit:contain';
-        const prevMeta = document.createElement('div');
-        prevMeta.style.cssText = 'font-size:12px;line-height:1.4';
-        prevBox.append(prevAv, prevBody, prevMeta);
-        el.append(prevBox);
-
-        const daoLuBox = document.createElement('div');
-
-        const refreshAll = () => {
-          const hero = getHero(getSavedHeroId());
-          const nv = tt.state?.()?.run?.nhanVat;
-          prevAv.src = mod.assetUrl(`ui/hero_avatar/${hero.id}.webp`) || "";
-          prevBody.src = mod.assetUrl(`ui/hero_body/${hero.id}.webp`) || "";
-          const curName = nv?.ten || '(Chưa vào kiếp)';
-          const curGender = nv?.gioiTinh === 'nu' ? 'Nữ' : nv?.gioiTinh === 'nam' ? 'Nam' : 'Chưa rõ';
-          prevMeta.innerHTML = `<strong>${escapeHoaText(curName)}</strong><div class="hud-phu">Giới tính save: ${curGender}</div><div class="hud-phu">Tạo hình: ${hero.label}</div>`;
-
-          // Render danh sách Đạo lữ hiện tại
-          daoLuBox.innerHTML = '';
-          const mates = getDaoLuList(tt.state?.()?.run);
-          if (mates.length === 0) {
-            const empty = document.createElement('div');
-            empty.className = 'hud-phu';
-            empty.style.cssText = 'font-size:12px;padding:4px 0';
-            empty.textContent = 'Chưa kết Đạo lữ nào trong kiếp này.';
-            daoLuBox.append(empty);
-          } else {
-            for (const m of mates) {
-              const row = document.createElement('div');
-              row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--vien-hud, #c8beaa);border-radius:7px;margin-bottom:6px;font-size:12px';
-              const info = document.createElement('div');
-              const gTxt = m.gioiTinh === 'nu' ? 'Nữ' : 'Nam';
-              const sameGender = nv?.gioiTinh && m.gioiTinh === nv.gioiTinh;
-              info.innerHTML = `<strong>${escapeHoaText(m.ten || m.id)}</strong> · ${gTxt} · Hảo cảm ${Math.round(m.haoCam ?? 0)}${sameGender ? ' <span style="color:#b91c1c">(Cùng giới)</span>' : ''}`;
-              row.append(info);
-              daoLuBox.append(row);
-            }
-          }
-        };
-
-        // 1. Đổi tên & giới tính
-        el.append(kit.section({ title: 'Tên và tạo hình nhân vật chính' }));
-        let draftName = tt.state?.()?.run?.nhanVat?.ten || '';
-        const applyName = (v) => {
-          const clean = String(v ?? '').trim();
-          if (!tt.state?.()?.run?.nhanVat) { tt.ui.toast('Chưa có kiếp đang chơi.'); return; }
-          if (!clean) { tt.ui.toast('Vui lòng nhập tên hợp lệ.'); return; }
-          tt.game.modAction(MOD_ID, 'hoa_do_tao_hinh', { ten: clean });
-          refreshAll();
-          tt.ui.toast(`Đã đổi tên thành ${clean}`);
-        };
-        const nameRow = document.createElement('div');
-        nameRow.style.cssText = 'display:flex;gap:6px;align-items:center;margin:6px 0';
-        nameRow.append(
-          kit.input({ type: 'text', value: draftName, placeholder: 'Nhập tên...', onChange: (v) => { draftName = String(v ?? ''); }, onEnter: (v) => applyName(v) }),
-          kit.button({ text: 'Đổi tên', kind: 'chinh', onClick: () => applyName(draftName) }),
-        );
-        el.append(nameRow);
-
-
-
-        el.append(
-          kit.toggle({
-            label: 'Tự đồng bộ giới tính Đạo lữ khi đổi giới (giữ Cầu tự)',
-            checked: syncDaoLu,
-            onChange: (on) => { syncDaoLu = Boolean(on); },
-          }),
-          kit.toggle({
-            label: 'Bật ngoại hình đồng bộ 1-1 trong trận',
-            checked: enableLook,
-            onChange: (on) => { enableLook = Boolean(on); scanCombatPlayer(); },
-          }),
-        );
-
-        // 2. Chọn 36 cặp đồng bộ 1-1
-        el.append(kit.section({ title: 'Chọn tạo hình (36 cặp Avatar ↔ Toàn thân 1-1)' }));
-        const heroCards = new Map();
-        const grid = document.createElement('div');
-        grid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0';
-
-        const refreshHeroBorders = () => {
-          const cur = getSavedHeroId();
-          for (const [hid, card] of heroCards.entries()) {
-            const active = hid === cur;
-            card.style.borderColor = active ? 'var(--chu-do, #9b2226)' : 'var(--vien-hud, #c8beaa)';
-            card.style.background = active ? 'rgba(155, 34, 38, 0.08)' : 'transparent';
-          }
-        };
-
-        for (const h of HERO_PRESETS) {
-          const card = document.createElement('div');
-          card.style.cssText = 'cursor:pointer;border:2px solid var(--vien-hud, #c8beaa);border-radius:8px;padding:4px;text-align:center;font-size:10px;line-height:1.2';
-          const img = document.createElement('img');
-          img.src = mod.assetUrl(`ui/hero_avatar/${h.id}.webp`) || "";
-          img.alt = h.label;
-          img.dataset.tnvPreview = '1';
-          img.style.cssText = 'width:100%;aspect-ratio:1/1;border-radius:6px;object-fit:cover;display:block;margin-bottom:3px';
-          const cap = document.createElement('div');
-          cap.textContent = h.label;
-          card.append(img, cap);
-          card.onclick = () => {
-            saveHeroId(h.id);
-            if (tt.state?.()?.run?.nhanVat) {
-              tt.game.modAction(MOD_ID, 'hoa_do_tao_hinh', { heroId: h.id });
-            }
-            refreshHeroBorders();
-            refreshAll();
-            scanCombatPlayer();
-            tt.ui.toast(`Đã chọn ${h.label} (đồng bộ 1-1)`);
-          };
-          heroCards.set(h.id, card);
-          grid.append(card);
-        }
-        el.append(grid);
-
-        // 3. Danh sách Đạo lữ hiện tại
-        el.append(kit.section({ title: 'Tiến trình Đạo lữ hiện tại' }), daoLuBox);
-
-        refreshHeroBorders();
-        refreshAll();
-      },
-    });
-
-    mod.log(`${AUTHOR_CREDIT} — Đã nạp Tạo Nhân Vật & Đạo Lữ v2.0.1.`);
-  },
-});
-
-  })();
-
-  // ==================== PHẦN 3: QUÁI TOÀN THÂN, LINH THÚ & HÓA HÌNH ====================
-  (function () {
-/**
- * Quái Toàn Thân & Hiệu Ứng (Mod 3 All-in-One v7.0.3)
- * Mod by Thái Bình Dương
- * Part 1: 58 species-accurate gongbi cutouts (37 beasts/spirits/undead + 21 cultivators/NPCs)
- *         for all 586 game enemies + 1-1 NPC full-body & avatar sync with Mod 1 + Pet circle sync.
- * Part 2: Pure 60fps Gaussian/conic-gradient + subtle elemental signature VFX for 385 skills
- *         + 5-stage HP battle condition. Zero overlapping text banners.
- */
-
-(function () {
-  'use strict';
-
-  const ART_KEYS = [
-    // Beasts, Spirits, Plants, Elementals (32)
-    'yeu_thu_vien', 'yeu_thu_hung', 'yeu_thu_ho', 'yeu_thu_xa', 'yeu_thu_lang',
-    'yeu_thu_ho_ly', 'yeu_thu_trung', 'yeu_thu_dieu', 'yeu_thu_quy_nguu', 'yeu_thu_thuy',
-    'yeu_moc_linh', 'yeu_thach_linh', 'yeu_hoa_bang_linh', 'yeu_linh_loc',
-    'yeu_thiem', 'yeu_thu_chuot', 'yeu_ngu_nhan', 'yeu_hac',
-    'yeu_duoc_tinh', 'yeu_khi_linh', 'yeu_giac_thu', 'yeu_bien_buc',
-    'yeu_linh_mieu', 'yeu_sa_tich',
-    // New v7.0.3 Special Beasts & Elementals (8)
-    'yeu_giao_long', 'yeu_phuong_hoang', 'yeu_hung_thu', 'yeu_ky_lan',
-    'yeu_ngoc_tho', 'yeu_nhen_doc', 'yeu_ngo_cong', 'yeu_loi_linh', 'yeu_cuu_vi_ho', 'yeu_bach_ho_than', 'yeu_huyen_vu', 'yeu_tam_bao_dieu', 'yeu_thanh_long', 'yeu_kim_si_dieu', 'yeu_ung',
-    // Undead & Puppets (5)
-    'cuong_thi', 'ta_vat_u_hon', 'ta_vat_bach_cot', 'ta_vat_quy_nu', 'khoi_loi',
-    // Enemy Cultivators, Martial Guards & NPC Full-Body Sync (21: 9 old + 12 new v7.0.3)
-    'tu_si_kiem_dich', 'phu_su', 'tu_si_lao_dich', 'vo_tang_dich',
-    'nu_tu_dich', 'tu_si_hop_hoan_nu', 'thich_khach', 'boss_ma_ton', 'tu_si_quan_binh',
-    'nu_kiem_tu', 'nu_bang_phap', 'nu_ma_doc', 'nu_thich_khach', 'nu_lao_to',
-    'nam_the_tu', 'nam_hoa_loi', 'nam_bang_phap', 'nam_dan_nhac',
-    'nam_ma_tre', 'nam_quy_tu', 'nam_son_tac',
-    // Hóa Hình Nhân Dạng cho Linh Thú Ngũ Giai / Hóa Thần (8)
-    'hh_kim_si_nam', 'hh_thanh_long_nam', 'hh_cuu_vi_nu', 'hh_phuong_hoang_nu',
-    'hh_bach_ho_nam', 'hh_huyen_vu_nam', 'hh_ngoc_tho_nu', 'hh_doc_trung_nu'
-  ];
-
-  const HOA_HINH_FORMS = [
-    { key: 'hh_kim_si_nam',     label: 'Kim Sí Bằng Vương (Nam)' },
-    { key: 'hh_thanh_long_nam', label: 'Thanh Long Công Tử (Nam)' },
-    { key: 'hh_bach_ho_nam',    label: 'Bạch Hổ Chiến Thần (Nam)' },
-    { key: 'hh_huyen_vu_nam',   label: 'Huyền Vũ Đạo Tôn (Nam)' },
-    { key: 'hh_cuu_vi_nu',      label: 'Cửu Vĩ Yêu Cơ (Nữ)' },
-    { key: 'hh_phuong_hoang_nu',label: 'Phượng Hoàng Tiên Tử (Nữ)' },
-    { key: 'hh_ngoc_tho_nu',    label: 'Nguyệt Thố Tiên Tử (Nữ)' },
-    { key: 'hh_doc_trung_nu',   label: 'Vạn Độc Yêu Nữ (Nữ)' },
-  ];
-
-  function defaultHoaHinhForArt(artKey) {
-    const k = String(artKey || '');
-    if (/(kim_si|thu_dieu|tam_bao|yeu_ung)/.test(k)) return 'hh_kim_si_nam';
-    if (/(phuong_hoang|hac)/.test(k)) return 'hh_phuong_hoang_nu';
-    if (/(thanh_long|giao_long|thu_xa|sa_tich|thu_thuy)/.test(k)) return 'hh_thanh_long_nam';
-    if (/(cuu_vi|ho_ly)/.test(k)) return 'hh_cuu_vi_nu';
-    if (/(bach_ho|thu_ho|thu_lang|thu_hung|hung_thu|linh_mieu|thu_vien)/.test(k)) return 'hh_bach_ho_nam';
-    if (/(huyen_vu|quy_nguu|thach_linh|giac_thu)/.test(k)) return 'hh_huyen_vu_nam';
-    if (/(ngoc_tho|linh_loc|ky_lan|duoc_tinh|moc_linh)/.test(k)) return 'hh_ngoc_tho_nu';
-    if (/(ngo_cong|nhen_doc|thu_trung|bien_buc|thiem|thu_chuot)/.test(k)) return 'hh_doc_trung_nu';
-    return 'hh_kim_si_nam';
+      tt.subscribe(schedule);
+      new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
+      schedule();
+    };
   }
-
-  // Tier 1: Exact e.id overrides for mixed-species ho_quai & iconic named entities
-  const EXACT_ID_MAP = {
-    // Tree & Plant spirits inside non-moc families
-    'enemy.loi_kich_moc_linh': 'yeu_moc_linh',
-    'enemy.am_hoe_thu_ma': 'yeu_moc_linh',
-
-    // True Dragons & Flood Dragons
-    'enemy.ly_long': 'yeu_giao_long',
-    'enemy.ly_long_au_tu': 'yeu_giao_long',
-    'enemy.giao_hoang': 'yeu_giao_long',
-    'enemy.long_huyet_giao_vuong': 'yeu_giao_long',
-
-    // Phoenixes, Vermilion Birds & Three-Legged Sun Crows
-    'enemy.hoa_loan': 'yeu_phuong_hoang',
-    'enemy.hoa_loan_au_so': 'yeu_phuong_hoang',
-    'enemy.thanh_loan': 'yeu_phuong_hoang',
-    'enemy.thanh_loan_au_so': 'yeu_phuong_hoang',
-    'enemy.tat_phuong': 'yeu_phuong_hoang',
-    'enemy.hoa_nha': 'yeu_phuong_hoang',
-    'enemy.xich_vu_nha': 'yeu_phuong_hoang',
-    'enemy.tam_tuc_xich_nha': 'yeu_phuong_hoang',
-    'enemy.xich_kim_o': 'yeu_phuong_hoang',
-    'enemy.kim_o_huyet_due': 'yeu_phuong_hoang',
-    'enemy.xich_vu_ke_vuong': 'yeu_phuong_hoang',
-
-    // Primordial Fiends (Thượng Cổ Hung Thú)
-    'enemy.cung_ky': 'yeu_hung_thu',
-    'enemy.thao_thiet_du_due': 'yeu_hung_thu',
-    'enemy.dao_ngot_du_due': 'yeu_hung_thu',
-    'enemy.cuu_anh': 'yeu_hung_thu',
-    'enemy.toan_nghe': 'yeu_hung_thu',
-    'enemy.trao_phong': 'yeu_hung_thu',
-    'enemy.phi_liem': 'yeu_hung_thu',
-
-    // Flame Qilin & Bai Ze
-    'enemy.hoa_lan_thu': 'yeu_ky_lan',
-    'enemy.hoa_lan_au_tu': 'yeu_ky_lan',
-    'enemy.bach_trach': 'yeu_ky_lan',
-    'enemy.bach_trach_au_thu': 'yeu_ky_lan',
-
-    // Jade Rabbit
-    'enemy.ngoc_tho': 'yeu_ngoc_tho',
-
-    // Venom Spiders & Giant Centipedes (separated from Scorpions/Beetles)
-    'enemy.hac_qua_chu': 'yeu_nhen_doc',
-    'enemy.huyen_ti_chu': 'yeu_nhen_doc',
-    'enemy.van_ti_chu_mau': 'yeu_nhen_doc',
-    'enemy.chu_rung': 'yeu_nhen_doc',
-    'enemy.chu_hang': 'yeu_nhen_doc',
-    'enemy.doc_ngo_cong': 'yeu_ngo_cong',
-    'enemy.luc_duc_ngo_cong': 'yeu_ngo_cong',
-    'enemy.cuu_duc_thien_ngo': 'yeu_ngo_cong',
-
-    // Aquatic fish/whales/leeches/crabs
-    'enemy.cam_ly': 'yeu_thu_thuy',
-    'enemy.cam_ly_au_ngu': 'yeu_thu_thuy',
-    'enemy.doc_giac_ly': 'yeu_thu_thuy',
-    'enemy.thiet_xi_ngu': 'yeu_thu_thuy',
-    'enemy.bich_thuy_kinh_ngu': 'yeu_thu_thuy',
-    'enemy.thon_giang_kinh_vuong': 'yeu_thu_thuy',
-    'enemy.loi_tu_niem': 'yeu_thu_thuy',
-    'enemy.huyet_dia': 'yeu_thu_trung',
-    'enemy.huyet_dia_mau': 'yeu_thu_trung',
-    'enemy.thiet_kiem_giai': 'yeu_thu_trung',
-
-    // Horned oxen / rhinos / boars
-    'enemy.thanh_nguu': 'yeu_giac_thu',
-    'enemy.thanh_nguu_au_tu': 'yeu_giac_thu',
-    'enemy.thanh_nguu_doc': 'yeu_giac_thu',
-    'enemy.thanh_giac_nguu': 'yeu_giac_thu',
-    'enemy.quy_nguu': 'yeu_giac_thu',
-    'enemy.thiet_giap_te': 'yeu_giac_thu',
-
-    // Spirit deer / horses
-    'enemy.xich_diem_cau': 'yeu_linh_loc',
-    'enemy.xich_diem_au_cau': 'yeu_linh_loc',
-    'enemy.ngan_giac_loc': 'yeu_linh_loc',
-    'enemy.loc_thuc': 'yeu_linh_loc',
-
-    // Apes / monkeys
-    'enemy.tu_dien_hau': 'yeu_thu_vien',
-    'enemy.tu_dien_au_hau': 'yeu_thu_vien',
-    'enemy.thuy_hau': 'yeu_thu_vien',
-
-    // Birds / rocs / owls / pheasants
-    'enemy.thanh_dieu': 'yeu_thu_dieu',
-    'enemy.thanh_dieu_au_so': 'yeu_thu_dieu',
-    'enemy.hoa_vu_ke': 'yeu_thu_dieu',
-    'enemy.thiet_vu_dieu': 'yeu_thu_dieu',
-    'enemy.hac_nha': 'yeu_thu_dieu',
-    'enemy.da_anh_kieu': 'yeu_thu_dieu',
-    'enemy.quy_dien_kieu': 'yeu_thu_dieu',
-
-    // Bats
-    'enemy.huyet_bien_buc': 'yeu_bien_buc',
-    'enemy.huyet_si_bien_buc': 'yeu_bien_buc',
-    'enemy.huyen_duc_buc': 'yeu_bien_buc',
-    'enemy.huyen_duc_au_buc': 'yeu_bien_buc',
-
-    // Foxes / martens
-    'enemy.bach_linh_ho': 'yeu_thu_ho_ly',
-    'enemy.tam_vi_linh_ho': 'yeu_thu_ho_ly',
-    'enemy.tam_bao_dieu': 'yeu_kim_si_dieu',
-    'enemy.tam_bao_au_dieu': 'yeu_thu_ho_ly',
-    'enemy.son_ly': 'yeu_thu_ho_ly',
-    'enemy.ho_hon': 'yeu_thu_ho_ly',
-
-    // Spirit cats
-    'enemy.mac_ngoc_linh_mieu': 'yeu_linh_mieu',
-    'enemy.tam_menh_linh_mieu': 'yeu_linh_mieu',
-    'enemy.luc_menh_linh_mieu': 'yeu_linh_mieu',
-    'enemy.cuu_menh_huyen_mieu': 'yeu_linh_mieu',
-
-    // Bears / pandas
-    'enemy.thuc_thiet_thu': 'yeu_thu_hung',
-    'enemy.thuc_thiet_au_thu': 'yeu_thu_hung',
-
-    // Rats
-    'enemy.kim_mao_thu': 'yeu_thu_chuot',
-
-    // Wolves / hounds
-    'enemy.ngan_nguyet_au_lang': 'yeu_thu_lang',
-    'enemy.thien_cau': 'yeu_thu_lang',
-
-    // Fierce tigers
-    'enemy.bach_van_ho': 'yeu_thu_ho',
-    'enemy.bach_van_au_ho': 'yeu_thu_ho',
-    'enemy.ho_hoang_tan_hon': 'yeu_thu_ho',
-
-    // Serpents
-    'enemy.thanh_ngoc_linh_xa': 'yeu_thu_xa',
-
-    // Lizards / crocs / sand worms
-    'enemy.huy': 'yeu_sa_tich',
-    'enemy.sa_tich': 'yeu_sa_tich',
-    'enemy.viem_lan_sa_tich': 'yeu_sa_tich',
-    'enemy.kim_lan_sa_tich': 'yeu_sa_tich',
-    'enemy.bach_ngac': 'yeu_sa_tich',
-    'enemy.hac_thuy_huyen_ngac': 'yeu_sa_tich',
-    'enemy.sa_trung': 'yeu_thu_trung',
-    'enemy.sa_trung_vuong': 'yeu_thu_trung',
-    'enemy.thon_sa_cu_trung': 'yeu_thu_trung',
-    'enemy.kim_tam_co': 'yeu_thu_trung',
-
-    // Tortoises
-    'enemy.bi_hi': 'yeu_thu_quy_nguu',
-    'enemy.huyen_quy': 'yeu_thu_quy_nguu',
-    'enemy.huyen_quy_au_tu': 'yeu_thu_quy_nguu',
-
-    // Specific ghosts / undead
-    'enemy.quy_mau': 'ta_vat_quy_nu',
-    'enemy.hoa_bi': 'ta_vat_quy_nu',
-    'enemy.van_kiem_oan_hon': 'yeu_khi_linh',
-    'enemy.doan_thien_chien_hon': 'ta_vat_bach_cot',
-    'enemy.ngu_to_tan_tran': 'ta_vat_bach_cot',
-    'enemy.am_hoa_hon_vuong': 'ta_vat_u_hon'
-  };
-
-  // Tier 2: Exact e.toc (16 tocYeu)
-  const TOC_MAP = {
-    ho_cop: 'yeu_thu_ho',
-    xa: 'yeu_thu_xa',
-    giao: 'yeu_giao_long',
-    lang: 'yeu_thu_lang',
-    ho: 'yeu_thu_ho_ly',
-    hat: 'yeu_thu_trung',
-    chu: 'yeu_nhen_doc',
-    bang: 'yeu_thu_dieu',
-    ung: 'yeu_thu_dieu',
-    vien: 'yeu_thu_vien',
-    hung: 'yeu_thu_hung',
-    thu: 'yeu_thu_chuot',
-    quy: 'yeu_thu_quy_nguu',
-    hac: 'yeu_hac',
-    thiem: 'yeu_thiem',
-    ngu_nhan: 'yeu_ngu_nhan'
-  };
-
-  // Tier 3: Exact e.ho_quai (42 enemyFamilies)
-  const HO_QUAI_MAP = {
-    'ho_quai.moc_tinh': 'yeu_moc_linh',
-    'ho_quai.duoc_tinh': 'yeu_duoc_tinh',
-    'ho_quai.doc_khuan': 'yeu_duoc_tinh',
-    'ho_quai.thach_tinh': 'yeu_thach_linh',
-    'ho_quai.ngoc_tinh': 'yeu_thach_linh',
-    'ho_quai.sa_linh': 'yeu_thach_linh',
-    'ho_quai.loi_linh': 'yeu_loi_linh',
-    'ho_quai.bang_phach': 'yeu_hoa_bang_linh',
-    'ho_quai.hoa_tinh': 'yeu_hoa_bang_linh',
-    'ho_quai.thuy_linh': 'yeu_hoa_bang_linh',
-    'ho_quai.phong_quai': 'yeu_hoa_bang_linh',
-    'ho_quai.vu_yeu': 'yeu_hoa_bang_linh',
-    'ho_quai.khi_linh': 'yeu_khi_linh',
-    'ho_quai.cuong_thi': 'cuong_thi',
-    'ho_quai.bach_cot': 'ta_vat_bach_cot',
-    'ho_quai.am_binh': 'ta_vat_bach_cot',
-    'ho_quai.hoa_bi': 'ta_vat_quy_nu',
-    'ho_quai.huyet_anh': 'ta_vat_quy_nu',
-    'ho_quai.oan_linh': 'ta_vat_u_hon',
-    'ho_quai.thuy_quy': 'ta_vat_u_hon',
-    'ho_quai.moc_khoi': 'khoi_loi',
-    'ho_quai.dong_khoi': 'khoi_loi',
-    'ho_quai.co_chien_khoi': 'khoi_loi',
-    'ho_quai.thi_khoi': 'khoi_loi',
-    'ho_quai.trung': 'yeu_thu_trung',
-    'ho_quai.doc_trung': 'yeu_thu_trung',
-    'ho_quai.giac_thu': 'yeu_giac_thu',
-    'ho_quai.phuong_due': 'yeu_phuong_hoang',
-    'ho_quai.duong_o': 'yeu_phuong_hoang',
-    'ho_quai.duc_thu': 'yeu_thu_dieu',
-    'ho_quai.bao': 'yeu_thu_ho',
-    'ho_quai.thuy_thu': 'yeu_thu_thuy',
-    'ho_quai.don_thu': 'yeu_sa_tich',
-    'ho_quai.long_due': 'yeu_giao_long',
-    'ho_quai.lan_due': 'yeu_ky_lan',
-    'ho_quai.quy_due': 'yeu_thu_quy_nguu',
-    'ho_quai.long_tu': 'yeu_hung_thu',
-    'ho_quai.ho_chu_thu': 'yeu_linh_mieu',
-    'ho_quai.tam_bao_thu': 'yeu_thu_ho_ly',
-    'ho_quai.tuong_thu': 'yeu_linh_loc',
-    'ho_quai.son_hai_di_thu': 'yeu_hung_thu',
-    'ho_quai.thuong_co_hung_thu': 'yeu_hung_thu'
-  };
-
-  function normStr(s) {
-    return String(s || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/đ/g, 'd')
-      .replace(/Đ/g, 'D')
-      .toLowerCase()
-      .trim();
-  }
-
-  function hashStr(s) {
-    let h = 2166136261;
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  }
-
-  function getRunState(tt) {
-    try {
-      if (!tt || !tt.state) return null;
-      const st = typeof tt.state === 'function' ? tt.state() : tt.state;
-      return (st && st.run) || null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function resolveCultivator(e, tenNorm) {
-    const kieu = normStr(e.kieu || '');
-    const gioi = normStr(e.gioi || '');
-    const artHint = String(e.art || '').toLowerCase();
-    const heArr = Array.isArray(e.he) ? e.he : [];
-    const primaryHe = heArr[0] || '';
-    const cg = typeof e.cg === 'number' ? e.cg : 1;
-
-    // Bandits & Military Guards (kieu === 'pham' with empty gioi) should not fall into fairy nu_tu_dich just because default art is pham.nu.1.webp
-    if (gioi !== 'nu' && /(son tac|luu khau|thuy tac|dao tac|hai khau|ma tac|con do|tac khoi|phi diem|xuyen tuong|luong thuong|phi vuong|hac diem|luc lam|dao mo|thuy trai dau muc)/.test(tenNorm)) {
-      return 'nam_son_tac';
-    }
-    if (gioi !== 'nu' && kieu === 'pham' && /(bo khoai|bo dau|nha dich|don binh|don uy|no thu|thap truong|tham ma|tram yeu|tran quan|tuan bien|huyen giap|huyen thuan|han no|thu luy|de ky|de hinh|ho vien|tieu su|tieu dau|thu kho)/.test(tenNorm)) {
-      return 'tu_si_quan_binh';
-    }
-
-    // Infer gender from e.gioi -> e.art path (.nu. / .nam.) -> Vietnamese name keywords
-    const isFemale =
-      gioi === 'nu' ||
-      (gioi === '' && artHint.includes('.nu.')) ||
-      /\b(nu|tien tu|co nuong|mi|su co|ni co|ba lao|lao mau|co ba|yeu nu|ma nu|phu nhan|cong chua|tieu thu|nuong|hong loan|thien mi)\b/.test(tenNorm);
-
-    const isElder =
-      e.isElder === true ||
-      artHint.includes('.lao.') ||
-      /\b(lao quai|lao ma|lao mau|lao nhan|lao ba|co ba|thai thuong|truong lao|to su|phuong truong|su thai)\b/.test(tenNorm);
-
-    // === FEMALE CULTIVATORS (7 distinct full-body cutouts) ===
-    if (isFemale) {
-      if (isElder && !/(hop hoan|mi |hong loan|thien mi)/.test(tenNorm)) {
-        return 'nu_lao_to';
-      }
-      if (/(hop hoan|mi huong|hong loan|thien mi|song tu)/.test(tenNorm) || kieu === 'hop_hoan') {
-        return 'tu_si_hop_hoan_nu';
-      }
-      if (kieu === 'ma' || e.chung === 'ma' || /(doc |co |huyet|ma nu|duong thi|duong quy|chieu hon|van co|co vuong)/.test(tenNorm)) {
-        return 'nu_ma_doc';
-      }
-      if (kieu === 'am_sat' || artHint.includes('am_sat') || /(thich khach|sat thu|sat ton|vo anh|am sat)/.test(tenNorm)) {
-        return 'nu_thich_khach';
-      }
-      if (kieu === 'kiem' || /(kiem|tuan son)/.test(tenNorm)) {
-        return 'nu_kiem_tu';
-      }
-      if (kieu === 'bang' || primaryHe === 'bang' || primaryHe === 'thuy' || /(bang su|thai am|tuyet|han |thuy )/.test(tenNorm)) {
-        return 'nu_bang_phap';
-      }
-      return 'nu_tu_dich';
-    }
-
-    // === MALE CULTIVATORS (14 distinct full-body cutouts) ===
-    if (kieu === 'tang' || /(tang|hoa thuong|thien su|la han|phat|dau da)/.test(tenNorm)) {
-      return 'vo_tang_dich';
-    }
-    if (kieu === 'am_sat' || artHint.includes('am_sat') || /(thich khach|sat thu|sat ton|vo anh|am sat|am tieu|hac y)/.test(tenNorm)) {
-      return 'thich_khach';
-    }
-    // Bandits / Outlaws / Mortal rogues (distinct from military guards!)
-    if (/(son tac|luu khau|thuy tac|dao tac|hai khau|ma tac|con do|tac khoi|phi diem|xuyen tuong|luong thuong|phi vuong|hac diem|luc lam|dao mo)/.test(tenNorm)) {
-      return 'nam_son_tac';
-    }
-    // Ghost / Corpse / Soul cultivators
-    if (kieu === 'quy' || /(luyen thi|can thi|ngu thi|thi vuong|luyen hon|nhiep hon|bach quy|chieu hon|quy tu|u minh)/.test(tenNorm)) {
-      return 'nam_quy_tu';
-    }
-    // Demon / Blood / Joyous male cultivators
-    if (kieu === 'ma' || kieu === 'hop_hoan' || e.chung === 'ma' || /(ma ton|ma dau|ma quan|huyet ma|lao ma|huyet y|huyet sat|hop hoan|song tu|co su|mieu chuc|ngu doc)/.test(tenNorm)) {
-      if (isElder || cg >= 4 || /(ton|quan|chu|lao|vuong|ho phap|truong lao)/.test(tenNorm)) return 'boss_ma_ton';
-      return 'nam_ma_tre';
-    }
-    // Body cultivators (Thể tu — distinct from armored town guards)
-    if (kieu === 'the_tu' || /(ba the|thiet quyen|dong bi|tran nhac|huyen vu|the tu|luyen the)/.test(tenNorm)) {
-      return 'nam_the_tu';
-    }
-    // Military Guards / Constables / Escort Masters
-    if (kieu === 'pham' || /(bo khoai|bo dau|nha dich|don binh|don uy|no thu|thap truong|tham ma|tram yeu|tran quan|tuan bien|huyen giap|thu luy|de ky|de hinh|ho vien|tieu su|tieu dau|thu kho)/.test(tenNorm)) {
-      return 'tu_si_quan_binh';
-    }
-    // Elders / Grand Ancestors
-    if (isElder && !/(kiem|hoa|loi|bang)/.test(tenNorm)) {
-      return 'tu_si_lao_dich';
-    }
-    // Sword cultivators
-    if (kieu === 'kiem' || /(kiem|kiem khach|kiem tu|kiem si|kiem tam)/.test(tenNorm)) {
-      return 'tu_si_kiem_dich';
-    }
-    // Alchemy & Music cultivators
-    if (kieu === 'dan' || kieu === 'cam' || /(dan su|dan ton|nhac su|nhac ton|thien lai|thanh nang|lang trung)/.test(tenNorm)) {
-      return 'nam_dan_nhac';
-    }
-    // Flame & Thunder cultivators
-    if (kieu === 'hoa' || kieu === 'loi' || /(hoa su|hoa ton|ly hoa|xich ha|loi su|loi ton|kinh loi|phu su loi|phu su thien loi|phu ton)/.test(tenNorm) || ((primaryHe === 'hoa' || primaryHe === 'loi') && cg >= 3)) {
-      return 'nam_hoa_loi';
-    }
-    // Ice & Water cultivators
-    if (kieu === 'bang' || /(bang su|bang ton|ngung bang|han luy|tuan bien su)/.test(tenNorm) || primaryHe === 'bang') {
-      return 'nam_bang_phap';
-    }
-    // Talisman / Array / Puppet / Dharma cultivators
-    if (kieu === 'phap' || kieu === 'tran' || /(phu su|tran su|tran ton|chu thien|van trien|khoi loi|khoi su|phap su|dao nhan|dao si|thuat si)/.test(tenNorm)) {
-      return 'phu_su';
-    }
-    if (isElder || cg >= 5) {
-      return 'tu_si_lao_dich';
-    }
-
-    // Remaining tan_tu: deterministic variety across male cultivator styles
-    const pool = ['tu_si_kiem_dich', 'phu_su', 'nam_dan_nhac', 'nam_bang_phap', 'tu_si_lao_dich'];
-    return pool[hashStr(e.id || tenNorm) % pool.length];
-  }
-
-  // Resolve 1-1 full-body art for a live NPC from run.npc (synced with Mod 1 attributes!)
-  function resolveNpcFullBody(npc, curYear) {
-    if (!npc) return null;
-    const raceNorm = normStr(npc.race || '');
-    // If NPC is a Yaozu beast-clan member, check TOC_MAP first!
-    if (raceNorm && !/^(nhan|nhan toc|nguoi|human|pham)$/.test(raceNorm)) {
-      for (const k of Object.keys(TOC_MAP)) {
-        if (raceNorm.includes(k)) return TOC_MAP[k];
-      }
-      if (/(ho ly|cuu vi|thanh khau)/.test(raceNorm)) return 'yeu_thu_ho_ly';
-      if (/(bach ho|ho |bao )/.test(raceNorm)) return 'yeu_thu_ho';
-      if (/(long|giao)/.test(raceNorm)) return 'yeu_giao_long';
-      if (/(phuong|kim o|loan)/.test(raceNorm)) return 'yeu_phuong_hoang';
-      if (/(lang|soi)/.test(raceNorm)) return 'yeu_thu_lang';
-      if (/(xa|ran)/.test(raceNorm)) return 'yeu_thu_xa';
-      if (/(loc|huou)/.test(raceNorm)) return 'yeu_linh_loc';
-      if (/(mieu|meo)/.test(raceNorm)) return 'yeu_linh_mieu';
-      if (/(tho)/.test(raceNorm)) return 'yeu_ngoc_tho';
-    }
-
-    const cg = typeof npc.canhGioi === 'number' ? npc.canhGioi : 1;
-    const age = (curYear && typeof npc.namSinh === 'number') ? Math.max(1, Math.round(curYear - npc.namSinh)) : 28;
-    const isElder = (cg === 0 && age >= 55) || (cg === 1 && age >= 75) || (cg >= 2 && age >= 240);
-
-    const school = normStr(npc.school || npc.heTu || npc.dich || '');
-    let kieu = '';
-    if (school.includes('hop_hoan') || school.includes('song_tu')) kieu = 'hop_hoan';
-    else if (school.includes('quy') || school.includes('thi')) kieu = 'quy';
-    else if (school.includes('ma') || school.includes('huyet') || school.includes('doc')) kieu = 'ma';
-    else if (school.includes('phat') || school.includes('tang')) kieu = 'tang';
-    else if (school.includes('am_sat') || school.includes('thich')) kieu = 'am_sat';
-    else if (school.includes('the') || school.includes('vo')) kieu = 'the_tu';
-    else if (school.includes('kiem')) kieu = 'kiem';
-    else if (school.includes('bang')) kieu = 'bang';
-    else if (school.includes('hoa')) kieu = 'hoa';
-    else if (school.includes('loi')) kieu = 'loi';
-    else if (school.includes('dan') || school.includes('cam')) kieu = 'dan';
-    else if (school.includes('tran') || school.includes('phu') || school.includes('phap')) kieu = 'phap';
-    else if (cg === 0) kieu = 'pham';
-
-    const gioi = (npc.gioiTinh === 'nu' || npc.gioiTinh === 'Nữ') ? 'nu' : 'nam';
-    const tenNorm = normStr(`${npc.ten || ''} ${npc.danhPhan || ''} ${npc.vaiTro || ''} ${npc.theLuc || ''}`);
-
-    return resolveCultivator({
-      id: npc.id || normStr(npc.ten || ''),
-      ten: npc.ten || '',
-      loai: 'tu_si',
-      gioi,
-      kieu,
-      cg,
-      isElder,
-      he: []
-    }, tenNorm);
-  }
-
-  function resolveByNameFallback(tenNorm, chung) {
-    const nFb = normStr(tenNorm || '');
-    if (/(\bung\b|liet khong|thiet ung|phong ung|hai dong thanh|cuong ung|thanh ung|kim ung)/.test(nFb)) return 'yeu_ung';
-    if (/(tam bao dieu|kim si|dai bang|cu dieu|loi dieu|thien dieu|tuyet dieu|tu dieu|linh dieu|kim dieu|hoang dieu|dieu)/.test(nFb)) return 'yeu_kim_si_dieu';
-    if (/(thanh long|ung long|chan long|thien long|co long)/.test(nFb)) return 'yeu_thanh_long';
-    if (/(kim si|dai bang|cu dieu|loi dieu|thien dieu)/.test(nFb)) return 'yeu_kim_si_dieu';
-
-    if (chung === 'thi' || /(cuong thi|khoang thi|han bat|thi vuong|thi tuong|xac song)/.test(tenNorm)) return 'cuong_thi';
-    if (/(khoi loi|co quan|moc nhan|dong nhan|thiet giap nhan)/.test(tenNorm)) return 'khoi_loi';
-    if (/(bach cot|kho lau|am binh|cot tuong|chien hon|tan tran)/.test(tenNorm)) return 'ta_vat_bach_cot';
-    if (/(quy tan nuong|hoa bi|quy mau|nu quy|huyet anh)/.test(tenNorm)) return 'ta_vat_quy_nu';
-    if (chung === 'quy' || /(oan hon|oan linh|am hon|le quy|thuy quy|u hon|ma hon|hon vuong)/.test(tenNorm)) return 'ta_vat_u_hon';
-
-    if (/(moc linh|thu ma|hoa yeu|co moc|co thu|lieu tinh|truc tinh|man da)/.test(tenNorm)) return 'yeu_moc_linh';
-    if (/(sam tinh|duoc tinh|linh chi|tuyet lien|doc khuan|nam tinh|thao tinh)/.test(tenNorm)) return 'yeu_duoc_tinh';
-    if (/(kiem linh|khi linh|co chung|dong dinh|co kinh|chi nhan|dao linh|thuong linh)/.test(tenNorm)) return 'yeu_khi_linh';
-    if (/(thach linh|thach tinh|ngoc tinh|ngoc tuy|sa linh|nham linh|nui da)/.test(tenNorm)) return 'yeu_thach_linh';
-    if (/(loi linh|cau loi|thai co loi)/.test(tenNorm)) return 'yeu_loi_linh';
-    if (/(bang phach|suong phach|hoa tinh|dung nham|thuy linh|toan phong|vu yeu|chuong khi|nguyen to)/.test(tenNorm)) return 'yeu_hoa_bang_linh';
-
-    if (/(giao long|ly long|thanh long|giao hoang|giao vuong|han giao|rong)/.test(tenNorm)) return 'yeu_giao_long';
-    if (/(phuong hoang|hoa loan|thanh loan|kim o|xich nha|tat phuong)/.test(tenNorm)) return 'yeu_phuong_hoang';
-    if (/(cung ky|thao thiet|dao ngot|cuu anh|toan nghe|trao phong|phi liem|hung thu)/.test(tenNorm)) return 'yeu_hung_thu';
-    if (/(ky lan|hoa lan|bach trach)/.test(tenNorm)) return 'yeu_ky_lan';
-    if (/(ngoc tho|tho tinh)/.test(tenNorm)) return 'yeu_ngoc_tho';
-    if (/(chu |nhen|ti chu|qua chu)/.test(tenNorm)) return 'yeu_nhen_doc';
-    if (/(ngo cong|thien ngo|ret )/.test(tenNorm)) return 'yeu_ngo_cong';
-    if (/(vien|hau|khi |vuon|linh vien|da vien)/.test(tenNorm)) return 'yeu_thu_vien';
-    if (/(thiem|coc |ech)/.test(tenNorm)) return 'yeu_thiem';
-    if (/(thu |chuot|don dia thu|kim mao thu)/.test(tenNorm)) return 'yeu_thu_chuot';
-    if (/(ngu nhan|hai ca|giao nhan)/.test(tenNorm)) return 'yeu_ngu_nhan';
-    if (/(hac |bach hac|tien hac)/.test(tenNorm)) return 'yeu_hac';
-    if (/(bien buc|doi |huyen duc buc)/.test(tenNorm)) return 'yeu_bien_buc';
-    if (/(linh mieu|huyen mieu|meo)/.test(tenNorm)) return 'yeu_linh_mieu';
-    if (/(sa tich|ngac |ca sau|than lan|ky da)/.test(tenNorm)) return 'yeu_sa_tich';
-    if (/(te giac|kim giac te|cu nguu|thanh nguu|da tru|thiet nha tru|cu tuong|trau|bo |lon rung)/.test(tenNorm)) return 'yeu_giac_thu';
-    if (/(hung|gau|thuc thiet)/.test(tenNorm)) return 'yeu_thu_hung';
-    if (/(ho ly|linh ho|bach ho ly|tam bao dieu|son ly|cao )/.test(tenNorm)) return 'yeu_thu_ho_ly';
-    if (/(lang|soi|thien cau|cho )/.test(tenNorm)) return 'yeu_thu_lang';
-    if (/(ho |bao |su tu|cop)/.test(tenNorm)) return 'yeu_thu_ho';
-    if (/(xa|mang|ran)/.test(tenNorm)) return 'yeu_thu_xa';
-    if (/(dieu|bang|ung|nha|ke |kieu|chim|dai bang)/.test(tenNorm)) return 'yeu_thu_dieu';
-    if (/(quy|rua|bi hi)/.test(tenNorm)) return 'yeu_thu_quy_nguu';
-    if (/(cam ly|kinh ngu|ca |ngu |niem|thuy thu)/.test(tenNorm)) return 'yeu_thu_thuy';
-    if (/(trung|bo cap|hat|tam co|dia |giai|cua |kien|ong)/.test(tenNorm)) return 'yeu_thu_trung';
-    if (/(loc|huou|xich diem cau|ngua)/.test(tenNorm)) return 'yeu_linh_loc';
-
-    return 'yeu_thu_ho';
-  }
-
-  function resolveEnemyArt(e) {
-    if (e && e.ten && /(\bưng\b|liệt không|thiết ưng|phong ưng|hải đông thanh)/i.test(String(e.ten)) && !/ứng long/i.test(String(e.ten))) return 'yeu_ung';
-    if (!e) return 'yeu_thu_ho';
-    const id = String(e.id || '');
-    const tenNorm = normStr(e.ten || '');
-
-    // Tier 1: Exact ID
-    if (EXACT_ID_MAP[id]) return EXACT_ID_MAP[id];
-
-    // Tier 2: Cultivators (21 full-body models)
-    if (e.loai === 'tu_si') {
-      return resolveCultivator(e, tenNorm);
-    }
-
-    // Tier 3: Exact tocYeu (16 tribes)
-    if (e.toc && TOC_MAP[e.toc]) return TOC_MAP[e.toc];
-
-    // Tier 4: Exact ho_quai (42 families)
-    if (e.ho_quai && HO_QUAI_MAP[e.ho_quai]) return HO_QUAI_MAP[e.ho_quai];
-
-    // Tier 5: Chung & Vietnamese name-stem
-    return resolveByNameFallback(tenNorm, e.chung || '');
-  }
-
-  function resolveCultivatorFromSubtitle(nameText, subText) {
-    const s = normStr(subText || '');
-    const n = normStr(nameText || '');
-    if (!s && !n) return null;
-    const isFemale = /(nu tu|\bnu\b|tien tu|co nuong|su ty|su muoi|hop hoan|ma nu|phu nhan|thanh nu|yeu nu|\bnhi\b|tuyet|nguyet|\bnhu\b|ngoc|\blan\b|lien|quynh)/.test(s + ' ' + n)
-      && !/(nam |lao to|lao quai|dao truong|thuc|\bba\b|huynh|\bde\b|vuong|tuong|su huynh)/.test(s + ' ' + n);
-    const isElder = /(lao |truong lao|thai thuong|nguyen anh|hoa than|dai thua)/.test(s) && /(lao|truong|to|thuc|ba)/.test(n + ' ' + s);
-
-    if (/(kiem tu|kiem khach|kiem dao)/.test(s)) return isFemale ? 'nu_kiem_tu' : 'tu_si_kiem_dich';
-    if (/(hoa tu|loi tu|hoa phap|loi phap|luyen khi)/.test(s)) return isFemale ? 'nu_tu_dich' : 'nam_hoa_loi';
-    if (/(bang tu|thuy tu|bang phap|thuy phap)/.test(s)) return isFemale ? 'nu_bang_phap' : 'nam_bang_phap';
-    if (/(doc tu|ma tu|huyet tu|am tu|quy tu)/.test(s)) {
-      if (isFemale) return 'nu_ma_doc';
-      if (/(hoa than|dai thua|ma ton|ma chu|lao to)/.test(s + ' ' + n)) return 'boss_ma_ton';
-      if (/(quy tu|am tu|hon|cot)/.test(s)) return 'nam_quy_tu';
-      return 'nam_ma_tre';
-    }
-    if (/(hop hoan|song tu|my tu)/.test(s)) return 'tu_si_hop_hoan_nu';
-    if (/(the tu|vo tu|luc tu|quyen tu)/.test(s)) return 'nam_the_tu';
-    if (/(phu tu|tran tu|phu su|tran phap)/.test(s)) return 'phu_su';
-    if (/(dan tu|y tu|nhac tu|cam tu|moc tu)/.test(s)) return isFemale ? 'nu_tu_dich' : 'nam_dan_nhac';
-    if (/(phat tu|thien tu|tang |hoa thuong)/.test(s)) return 'vo_tang_dich';
-    if (/(thich khach|sat thu|am sat)/.test(s)) return isFemale ? 'nu_thich_khach' : 'thich_khach';
-    if (/(son tac|dao tac|cuop|thao khau|hai tac)/.test(s)) return 'nam_son_tac';
-    if (/(quan binh|cam ve|tuong quan|ho ve)/.test(s)) return 'tu_si_quan_binh';
-    if (/(tu si|luyen khi|truc co|ket dan|nguyen anh|hoa than|kim dan|phan than)/.test(s) && !/\byeu\b/.test(s)) {
-      if (isFemale) return isElder ? 'nu_lao_to' : 'nu_tu_dich';
-      return isElder ? 'tu_si_lao_dich' : 'tu_si_kiem_dich';
-    }
-    return null;
-  }
-
-  // === TIẾN HÓA LINH THÚ THEO TỪNG GIAI (NHẤT GIAI -> NGŨ GIAI+ THẦN THÚ) ===
-  const PET_EVOLUTION_CHAINS = {
-    yeu_tam_bao_dieu: ['yeu_tam_bao_dieu', 'yeu_tam_bao_dieu', 'yeu_tam_bao_dieu', 'yeu_tam_bao_dieu', 'yeu_tam_bao_dieu'],
-    yeu_thu_ho_ly:    ['yeu_thu_ho_ly', 'yeu_thu_ho_ly', 'yeu_thu_ho_ly', 'yeu_cuu_vi_ho', 'yeu_cuu_vi_ho'],
-    yeu_thu_ho:       ['yeu_thu_ho', 'yeu_thu_ho', 'yeu_thu_ho', 'yeu_bach_ho_than', 'yeu_bach_ho_than'],
-    yeu_thu_lang:     ['yeu_thu_lang', 'yeu_thu_lang', 'yeu_thu_ho', 'yeu_hung_thu', 'yeu_bach_ho_than'],
-    yeu_thu_hung:     ['yeu_thu_hung', 'yeu_thu_hung', 'yeu_thu_hung', 'yeu_hung_thu', 'yeu_hung_thu'],
-    yeu_thu_quy_nguu: ['yeu_thu_quy_nguu', 'yeu_thu_quy_nguu', 'yeu_thu_quy_nguu', 'yeu_huyen_vu', 'yeu_huyen_vu'],
-    yeu_thu_xa:       ['yeu_thu_xa', 'yeu_thu_xa', 'yeu_giao_long', 'yeu_giao_long', 'yeu_thanh_long'],
-    yeu_giao_long:    ['yeu_giao_long', 'yeu_giao_long', 'yeu_giao_long', 'yeu_thanh_long', 'yeu_thanh_long'],
-    yeu_thu_dieu:     ['yeu_thu_dieu', 'yeu_thu_dieu', 'yeu_kim_si_dieu', 'yeu_kim_si_dieu', 'yeu_kim_si_dieu'],
-    yeu_ung:          ['yeu_ung', 'yeu_ung', 'yeu_ung', 'yeu_kim_si_dieu', 'yeu_kim_si_dieu'],
-    yeu_hac:          ['yeu_hac', 'yeu_hac', 'yeu_hac', 'yeu_kim_si_dieu', 'yeu_phuong_hoang'],
-    yeu_linh_loc:     ['yeu_linh_loc', 'yeu_linh_loc', 'yeu_linh_loc', 'yeu_ky_lan', 'yeu_ky_lan'],
-    yeu_giac_thu:     ['yeu_giac_thu', 'yeu_giac_thu', 'yeu_giac_thu', 'yeu_ky_lan', 'yeu_ky_lan'],
-    yeu_hoa_bang_linh:['yeu_hoa_bang_linh', 'yeu_hoa_bang_linh', 'yeu_hoa_bang_linh', 'yeu_loi_linh', 'yeu_loi_linh'],
-    yeu_linh_mieu:    ['yeu_linh_mieu', 'yeu_linh_mieu', 'yeu_linh_mieu', 'yeu_bach_ho_than', 'yeu_bach_ho_than'],
-    yeu_sa_tich:      ['yeu_sa_tich', 'yeu_sa_tich', 'yeu_giao_long', 'yeu_giao_long', 'yeu_thanh_long'],
-  };
-
-  function detectPetTierFromText(txt) {
-    const t = normStr(txt || '');
-    if (!t) return 1;
-    if (/(luc giai|that giai|bat giai|cuu giai|than thu|hoa than|dai thua|tien thu)/.test(t)) return 5;
-    if (/(ngu giai|nguyen anh|yeu hoang)/.test(t)) return 5;
-    if (/(tu giai|ket dan|kim dan|yeu vuong)/.test(t)) return 4;
-    if (/(tam giai|truc co)/.test(t)) return 3;
-    if (/(nhi giai|luyen khi)/.test(t)) return 2;
-    return 1;
-  }
-
-  function detectPetTierFromObj(petObj, fallbackText) {
-    if (petObj && typeof petObj === 'object') {
-      for (const k of ['giai', 'bac', 'tier', 'canhGioi', 'stage', 'capGiai']) {
-        const v = petObj[k];
-        if (typeof v === 'number' && v >= 1) return Math.max(1, Math.min(5, Math.round(v)));
-        if (typeof v === 'string' && v.trim()) {
-          const parsed = detectPetTierFromText(v);
-          if (parsed > 1) return parsed;
-        }
-      }
-      if (typeof petObj.cap === 'number' && petObj.cap >= 1) {
-        if (petObj.cap >= 5) return 5;
-        return Math.max(1, Math.min(5, petObj.cap));
-      }
-    }
-    return detectPetTierFromText(fallbackText);
-  }
-
-  function evolvePetArt(baseArtKey, tier) {
-    const t = Math.max(1, Math.min(5, tier || 1));
-    const chain = PET_EVOLUTION_CHAINS[baseArtKey];
-    if (chain && chain[t - 1]) return chain[t - 1];
-    return baseArtKey;
-  }
-
-  // Export resolver for Node audit testing if running outside browser
-  
-
-  const MOD_ID = 'canh_gioi_hau_hoa_than';
-  const AUTHOR_CREDIT = 'Mod by Thái Bình Dương';
-  const BODY_BASE = `/mods/${MOD_ID}/ui/enemy_body/`;
-  const AVATAR_BASE = `/mods/${MOD_ID}/ui/enemy_avatar/`;
-  const DICH_IMG_RE = /(?:^|\/)img\/dich\/([^?#]+)/i;
-
-  function injectStyles() {
-    if (document.getElementById('tbd-mod3-v80-css')) return;
-    const old = document.getElementById('tbd-mod3-v70-css');
-    if (old) old.remove();
-    const st = document.createElement('style');
-    st.id = 'tbd-mod3-v80-css';
-    st.textContent = `
-        42%  { opacity: 1; transform: scale(1.09) translateY(-2px) rotate(0.6deg); filter: blur(0px); }
-        100% { opacity: 1; transform: scale(1.0) translateY(0) rotate(0deg); filter: blur(0px); }
-      }
-      img[data-tbd-enemy-body="1"] {
-        position: relative;
-        z-index: 3;
-        object-fit: contain !important;
-        object-position: center bottom !important;
-        transform-origin: center bottom;
-        will-change: transform, translate, rotate, scale, filter;
-        filter: drop-shadow(0 5px 12px rgba(24, 18, 12, 0.24));
-      }
-      img[data-tbd-pet-flip="1"] {
-        transform: scaleX(-1);
-      }
-      img[data-tbd-enemy-avatar="1"],
-      img[data-tbd-pet-avatar="1"] {
-        object-fit: cover !important;
-        object-position: center center !important;
-        width: 100% !important;
-        height: 100% !important;
-      }
-      img[data-tbd-pet-card="1"] {
-        object-fit: contain !important;
-        object-position: center center !important;
-        background: transparent !important;
-        filter: drop-shadow(0 3px 6px rgba(30, 20, 10, 0.22));
-      }
-      .tbd-hh-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-        margin-top: 8px;
-        padding: 6px 8px;
-        border-radius: 6px;
-        border: 1px solid #cbbda3;
-        background: rgba(246, 239, 224, 0.92);
-        font-size: 11px;
-        color: #4a3520;
-      }
-      .tbd-hh-btn {
-        font-size: 11px;
-        font-weight: 600;
-        padding: 4px 9px;
-        border-radius: 5px;
-        border: 1px solid #9c6a38;
-        background: linear-gradient(180deg, #fff6df, #ecd6a8);
-        color: #6b2214;
-        cursor: pointer;
-      }
-      .tbd-hh-btn:disabled {
-        opacity: 0.58;
-        cursor: not-allowed;
-        background: #ece5d5;
-        color: #7c6e58;
-        border-color: #c5b9a3;
-      }
-      .tbd-hh-sel {
-        font-size: 11px;
-        padding: 3px 6px;
-        border-radius: 5px;
-        border: 1px solid #b5a68a;
-        background: #fffdf7;
-        color: #3d2c1a;
-      }
-      .tbd-hh-toast {
-        position: fixed;
-        top: 56px;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 99999;
-        padding: 8px 14px;
-        border-radius: 8px;
-        border: 1px solid #c99a3e;
-        background: linear-gradient(180deg, #fff8e6, #f1dfba);
-        color: #6b2214;
-        font-size: 12px;
-        font-weight: 600;
-        box-shadow: 0 6px 20px rgba(36, 20, 6, 0.32);
-        pointer-events: none;
-        white-space: nowrap;
-      }
-
-      /* === 5 TẦNG HÌNH THÁI & LINH KHÍ LINH THÚ TẤN GIAI === */
-      img[data-tbd-pet-tier="1"] {
-        filter: drop-shadow(0 3px 6px rgba(30, 24, 16, 0.20));
-      }
-      img[data-tbd-pet-tier="2"] {
-        filter: drop-shadow(0 0 6px rgba(108, 224, 168, 0.45)) drop-shadow(0 4px 8px rgba(24, 20, 14, 0.22));
-      }
-      img[data-tbd-enemy-body="1"][data-tbd-pet-tier="3"] {
-        filter: drop-shadow(0 0 11px rgba(96, 198, 255, 0.60)) drop-shadow(0 0 4px rgba(255, 232, 150, 0.45));
-        animation: tbd-pet-float 3.2s cubic-bezier(.45,.05,.55,.95) infinite;
-      }
-      img[data-tbd-enemy-body="1"][data-tbd-pet-tier="4"] {
-        filter: drop-shadow(0 0 14px rgba(255, 204, 88, 0.76)) drop-shadow(0 0 6px rgba(130, 235, 255, 0.52)) contrast(1.04) saturate(1.08);
-        animation: tbd-pet-float 2.7s cubic-bezier(.45,.05,.55,.95) infinite;
-      }
-      img[data-tbd-enemy-body="1"][data-tbd-pet-tier="5"] {
-        filter: drop-shadow(0 0 18px rgba(255, 164, 62, 0.88)) drop-shadow(0 0 8px rgba(255, 238, 168, 0.80)) contrast(1.06) saturate(1.12);
-        animation: tbd-pet-divine 2.4s cubic-bezier(.45,.05,.55,.95) infinite;
-      }
-      @keyframes tbd-pet-float {
-        0%, 100% { translate: 0 0px; scale: 1 1; }
-        50% { translate: 0 -5px; scale: 1.012 1.018; }
-      }
-      @keyframes tbd-pet-divine {
-        0%, 100% { translate: 0 0px; scale: 1 1; }
-        50% { translate: 0 -7px; scale: 1.018 1.024; }
-      }
-
-      .tbd-vfx-canvas-back {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        pointer-events: none;
-        z-index: 0;
-      }
-      .tbd-vfx-canvas-front {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        pointer-events: none;
-        z-index: 25;
-      }
-      .tbd-fighter-layer {
-        position: relative !important;
-        z-index: 3 !important;
-        transform-origin: center bottom;
-        will-change: translate, rotate, scale, filter;
-      }
-
-      /* === CHOREOGRAPHY CHIẾN ĐẤU 60FPS MƯỢT (Lao chém / Ngự khí xuất chiêu / Hộ thân) === */
-      .tbd-dash-left   { animation: tbd-dash-l 0.56s cubic-bezier(.16,1,.3,1) !important; }
-      .tbd-dash-right  { animation: tbd-dash-r 0.56s cubic-bezier(.16,1,.3,1) !important; }
-      .tbd-spell-left  { animation: tbd-spell-l 0.62s cubic-bezier(.22,1,.36,1) !important; }
-      .tbd-spell-right { animation: tbd-spell-r 0.62s cubic-bezier(.22,1,.36,1) !important; }
-      .tbd-channel     { animation: tbd-channel-anim 0.66s cubic-bezier(.22,1,.36,1) !important; }
-
-      @keyframes tbd-dash-l {
-        0%   { translate: 0 0; rotate: 0deg; scale: 1 1; }
-        18%  { translate: -8px 2px; rotate: -3deg; scale: 1.03 0.96; }
-        42%  { translate: 34px -8px; rotate: 5deg; scale: 1.06 1.02; }
-        70%  { translate: 10px -2px; rotate: 1deg; scale: 1.01 1; }
-        100% { translate: 0 0; rotate: 0deg; scale: 1 1; }
-      }
-      @keyframes tbd-dash-r {
-        0%   { translate: 0 0; rotate: 0deg; scale: 1 1; }
-        18%  { translate: 8px 2px; rotate: 3deg; scale: 1.03 0.96; }
-        42%  { translate: -34px -8px; rotate: -5deg; scale: 1.06 1.02; }
-        70%  { translate: -10px -2px; rotate: -1deg; scale: 1.01 1; }
-        100% { translate: 0 0; rotate: 0deg; scale: 1 1; }
-      }
-      @keyframes tbd-spell-l {
-        0%   { translate: 0 0; scale: 1 1; }
-        34%  { translate: 10px -11px; scale: 1.045 1.045; }
-        68%  { translate: 4px -5px; scale: 1.015 1.015; }
-        100% { translate: 0 0; scale: 1 1; }
-      }
-      @keyframes tbd-spell-r {
-        0%   { translate: 0 0; scale: 1 1; }
-        34%  { translate: -10px -11px; scale: 1.045 1.045; }
-        68%  { translate: -4px -5px; scale: 1.015 1.015; }
-        100% { translate: 0 0; scale: 1 1; }
-      }
-      @keyframes tbd-channel-anim {
-        0%   { translate: 0 0; scale: 1 1; }
-        40%  { translate: 0 -9px; scale: 1.035 1.04; }
-        100% { translate: 0 0; scale: 1 1; }
-      }
-
-      /* === TRÚNG ĐÒN: CHỚP SÁNG + GIẬT LÙI + NGHIÊNG ĐÀN HỒI === */
-      .tbd-hit-recoil-left  { animation: tbd-recoil-l 0.42s cubic-bezier(.16,1,.3,1) !important; }
-      .tbd-hit-recoil-right { animation: tbd-recoil-r 0.42s cubic-bezier(.16,1,.3,1) !important; }
-      @keyframes tbd-recoil-l {
-        0%   { translate: 0 0; rotate: 0deg; filter: brightness(1); }
-        18%  { translate: -18px -4px; rotate: -6deg; filter: brightness(1.75) saturate(0.45) drop-shadow(0 0 14px rgba(255,255,255,0.85)); }
-        52%  { translate: -8px 1px; rotate: -2deg; filter: brightness(1.12); }
-        100% { translate: 0 0; rotate: 0deg; filter: brightness(1); }
-      }
-      @keyframes tbd-recoil-r {
-        0%   { translate: 0 0; rotate: 0deg; filter: brightness(1); }
-        18%  { translate: 18px -4px; rotate: 6deg; filter: brightness(1.75) saturate(0.45) drop-shadow(0 0 14px rgba(255,255,255,0.85)); }
-        52%  { translate: 8px 1px; rotate: 2deg; filter: brightness(1.12); }
-        100% { translate: 0 0; rotate: 0deg; filter: brightness(1); }
-      }
-
-      /* === RUNG SÀN ĐẤU NHẸ ÊM KHI TRÚNG ĐÒN NẶNG === */
-      .tbd-arena-shake { animation: tbd-quake-box 0.30s cubic-bezier(.36,.07,.19,.97) !important; }
-      @keyframes tbd-quake-box {
-        0%, 100% { translate: 0 0; }
-        20% { translate: -3.5px 2px; }
-        42% { translate: 3.5px -2px; }
-        65% { translate: -2px 1.2px; }
-        84% { translate: 1.2px -0.6px; }
-      }
-
-      /* === 5 TẦNG THƯƠNG THẾ & THỞ SINH ĐỘNG === */
-      img[data-tbd-cond="sung_man"] {
-        transition: filter 0.55s cubic-bezier(.22,1,.36,1), opacity 0.55s ease;
-        animation: tbd-breathe-calm 3.6s ease-in-out infinite;
-      }
-      img[data-tbd-cond="khinh_thuong"] {
-        filter: saturate(0.90) contrast(1.04) drop-shadow(0 4px 10px rgba(30,20,12,0.24));
-        transition: filter 0.55s cubic-bezier(.22,1,.36,1), opacity 0.55s ease;
-        animation: tbd-breathe-calm 3.1s ease-in-out infinite;
-      }
-      img[data-tbd-cond="trong_thuong"] {
-        filter: saturate(0.66) brightness(0.92) contrast(1.09) sepia(0.18) drop-shadow(0 0 11px rgba(165, 36, 36, 0.36));
-        transition: filter 0.55s cubic-bezier(.22,1,.36,1), opacity 0.55s ease;
-        animation: tbd-wounded-sway 2.6s ease-in-out infinite;
-      }
-      img[data-tbd-cond="nguy_kich"] {
-        filter: saturate(0.42) brightness(0.84) contrast(1.14) sepia(0.28) drop-shadow(0 0 15px rgba(150, 20, 28, 0.52));
-        transition: filter 0.55s cubic-bezier(.22,1,.36,1), opacity 0.55s ease;
-        animation: tbd-critical-sway 2.0s ease-in-out infinite;
-      }
-      img[data-tbd-cond="nga_guc"] {
-        filter: grayscale(0.92) brightness(0.66) contrast(1.06);
-        opacity: 0.54 !important;
-        translate: 0 9px;
-        rotate: 6deg;
-        transition: filter 0.6s ease, opacity 0.6s ease, translate 0.6s ease, rotate 0.6s ease;
-      }
-      @keyframes tbd-breathe-calm {
-        0%, 100% { translate: 0 0px; scale: 1 1; }
-        50% { translate: 0 -2.8px; scale: 1.006 1.016; }
-      }
-      @keyframes tbd-wounded-sway {
-        0%, 100% { translate: 0 0px; rotate: 0deg; }
-        50% { translate: 0 1.8px; rotate: -1.1deg; }
-      }
-      @keyframes tbd-critical-sway {
-        0%, 100% { translate: -1.2px 0px; rotate: -1.4deg; }
-        50% { translate: 1.2px 2.2px; rotate: 1.4deg; }
-      }
-    `;
-    document.head.appendChild(st);
-  }
-
-  // === MAIN MOD REGISTRATION ===
-  _registerSubMod(2, {
-    id: MOD_ID,
-    name: 'Quái Toàn Thân & Linh Thú',
-    version: '12.0.2',
-    author: AUTHOR_CREDIT,
-    apiVersion: 1,
-
-    ready(tt, mod) {
-      const opts = (mod && mod.options) || {};
-      const enableFullBody = opts.bat_toan_than !== false;
-      const enableAvatarSync = opts.dong_bo_avatar !== false;
-      const enableCond = opts.bat_thuong_the === true;
-      const enableShake = opts.bat_rung_don === true;
-      const enablePetEvo = opts.tien_hoa_linh_thu !== false;
-
-      const urlCache = Object.create(null);
-      function getArtUrl(artKey) {
-        if (!artKey) return '';
-        if (urlCache[artKey]) return urlCache[artKey];
-        const rel = `ui/enemy_body/${artKey}.webp`;
-        if (typeof mod?.assetUrl === 'function') {
-          try {
-            const u = mod.assetUrl(rel);
-            if (u) { urlCache[artKey] = u; return u; }
-          } catch (_) {}
-        }
-        const fallback = `${BODY_BASE}${artKey}.webp`;
-        urlCache[artKey] = fallback;
-        return fallback;
-      }
-
-      const avUrlCache = Object.create(null);
-      function getAvatarUrl(artKey) {
-        if (!artKey) return '';
-        if (avUrlCache[artKey]) return avUrlCache[artKey];
-        const rel = `ui/enemy_avatar/${artKey}.webp`;
-        if (typeof mod?.assetUrl === 'function') {
-          try {
-            const u = mod.assetUrl(rel);
-            if (u) { avUrlCache[artKey] = u; return u; }
-          } catch (_) {}
-        }
-        const fallback = `${AVATAR_BASE}${artKey}.webp`;
-        avUrlCache[artKey] = fallback;
-        return fallback;
-      }
-
-      const nameToArt = Object.create(null);
-      const idToArt = Object.create(null);
-      const artPathToKey = Object.create(null);
-
-      function normDichPath(raw) {
-        const m = String(raw || '').match(DICH_IMG_RE);
-        if (!m) return '';
-        return decodeURIComponent(m[1]).toLowerCase().replace(/\.v\d+(?=\.[a-z0-9]+$)/i, '').replace(/\.[a-z0-9]+$/i, '');
-      }
-
-      function resolveByDichSrc(rawSrc) {
-        const key = normDichPath(rawSrc);
-        if (!key) return null;
-        if (artPathToKey[key]) return artPathToKey[key];
-        if (key.startsWith('toc/')) {
-          const t = key.slice(4);
-          if (TOC_MAP[t]) return TOC_MAP[t];
-        }
-        if (key.startsWith('ho/')) {
-          const h = 'ho_quai.' + key.slice(3);
-          if (HO_QUAI_MAP[h]) return HO_QUAI_MAP[h];
-        }
-        if (key.startsWith('ta-vat/')) {
-          const tv = key.slice(7);
-          if (tv === 'thi') return 'cuong_thi';
-          if (tv === 'quy') return 'ta_vat_u_hon';
-          if (tv === 'ma') return 'ta_vat_quy_nu';
-        }
-        if (key.startsWith('rieng/')) {
-          const eid = 'enemy.' + key.slice(6);
-          if (EXACT_ID_MAP[eid]) return EXACT_ID_MAP[eid];
-          if (idToArt[eid]) return idToArt[eid];
-          return resolveByNameFallback(normStr(key.slice(6).replace(/_/g, ' ')), '');
-        }
-        if (key.startsWith('tu-si/')) {
-          const parts = key.slice(6).split('.');
-          const kieuRaw = parts[0] || '';
-          const gioi = parts.includes('nu') ? 'nu' : 'nam';
-          const isElder = parts.includes('lao');
-          return resolveCultivator({
-            id: key,
-            ten: kieuRaw.replace(/_/g, ' '),
-            loai: 'tu_si',
-            gioi,
-            kieu: kieuRaw.replace(/^phap_/, ''),
-            isElder,
-            he: kieuRaw.includes('hoa') ? ['hoa'] : kieuRaw.includes('thuy') ? ['thuy'] : kieuRaw.includes('kim') ? ['kim'] : []
-          }, normStr(kieuRaw.replace(/_/g, ' ')));
-        }
-        return null;
-      }
-
-      function registerAllEnemies() {
-        try {
-          const raw = tt && tt.content && tt.content.enemies;
-          if (!raw) return;
-          const list = (raw instanceof Map) ? Array.from(raw.values()) : (Array.isArray(raw) ? raw : Object.values(raw));
-          for (let i = 0; i < list.length; i++) {
-            const e = list[i];
-            if (!e || !e.id) continue;
-            const artKey = resolveEnemyArt(e);
-            const url = getArtUrl(artKey);
-            if (!url) continue;
-            idToArt[e.id] = artKey;
-            if (e.ten) nameToArt[normStr(e.ten)] = artKey;
-            if (e.art) {
-              const np = normDichPath(e.art);
-              if (np && np.startsWith('rieng/')) artPathToKey[np] = artKey;
-            }
-            if (enableFullBody && tt.assets && typeof tt.assets.set === 'function') {
-              tt.assets.set('enemy', e.id, url);
-              const shortId = e.id.replace(/^enemy\./, '');
-              if (shortId !== e.id) tt.assets.set('enemy', shortId, url);
-            }
-          }
-        } catch (err) {
-          console.warn('[hieu_ung_combat] registerAllEnemies:', err);
-        }
-      }
-
-      function findLiveNpc(displayName) {
-        const run = getRunState(tt);
-        if (!run) return { npc: null, curYear: null };
-        const curYear = typeof run.nam === 'number' ? run.nam : null;
-        const target = normStr(displayName).replace(/\s*[\(\[].*?[\)\]]\s*/g, ' ').replace(/\s+/g, ' ').trim();
-        if (!target) return { npc: null, curYear };
-        const pools = [run.npc, run.npcs, run.nhanMach, run.moiQuanHe];
-        for (let p = 0; p < pools.length; p++) {
-          const raw = pools[p];
-          if (!raw) continue;
-          const vals = Array.isArray(raw) ? raw : Object.values(raw);
-          for (let i = 0; i < vals.length; i++) {
-            const n = vals[i];
-            if (n && n.ten && normStr(n.ten) === target) return { npc: n, curYear };
-          }
-        }
-        return { npc: null, curYear };
-      }
-
-      function collectPetsFromRun() {
-        const run = getRunState(tt);
-        if (!run) return [];
-        const out = [];
-        const pushObj = (v) => {
-          if (!v) return;
-          if (Array.isArray(v)) {
-            for (let i = 0; i < v.length; i++) pushObj(v[i]);
-          } else if (typeof v === 'object') {
-            if (Array.isArray(v.danhSach)) pushObj(v.danhSach);
-            else if (Array.isArray(v.list)) pushObj(v.list);
-            else if (Array.isArray(v.party)) pushObj(v.party);
-            else if (Array.isArray(v.active)) pushObj(v.active);
-            else if (v.ten || v.name || v.enemyId || v.loai || v.speciesId || v.id) out.push(v);
-          }
-        };
-        if (run.tran && typeof run.tran === 'object') {
-          for (const k of ['pheTa', 'allies', 'linhThu', 'familiars', 'pets', 'doiHinh', 'playerSide', 'sideA']) {
-            if (run.tran[k]) pushObj(run.tran[k]);
-          }
-        }
-        for (const k of ['familiars', 'familiar', 'linhThuXuatChien', 'linhThuActive', 'petActive', 'linhThu', 'nguLinh', 'pets', 'thuCung']) {
-          if (run[k]) pushObj(run[k]);
-        }
-        // Filter out player character objects
-        return out.filter((p) => p && !p.isPlayer && p.id !== 'player' && p.id !== 'nhan_vat');
-      }
-
-      function getActivePetFromRun() {
-        const list = collectPetsFromRun();
-        if (!list.length) return null;
-        return list.find((p) => p && (p.xuatChien || p.active || p.troChien || p.deployed || p.trangThai === 'xuat_chien')) || list[0];
-      }
-
-      function readBottomPetCard() {
-        // Detects when the bottom combat card displays an active Spirit Pet (e.g. "Ngũ giai sơ kỳ Linh thú Yêu · Kim ... Tầm Bảo Điêu")
-        let isPetCard = false;
-        let petSubtitle = '';
-        let petName = '';
-        const nodes = document.querySelectorAll('h1, h2, h3, strong, b, div, span');
-        for (let i = 0; i < nodes.length; i++) {
-          const el = nodes[i];
-          if (el.children.length > 0) continue;
-          const txt = (el.textContent || '').trim();
-          if (!txt || txt.length < 2 || txt.length > 72) continue;
-          const r = el.getBoundingClientRect();
-          if (r.top < 360 || r.top > 760 || r.height < 10) continue;
-          if (/Linh thú/i.test(txt)) {
-            isPetCard = true;
-            petSubtitle += ' ' + txt;
-            continue;
-          }
-          if (/(Nhất giai|Nhị giai|Tam giai|Tứ giai|Ngũ giai|Lục giai|Thất giai|Bát giai|Cửu giai|Yêu\s*·)/i.test(txt)) {
-            petSubtitle += ' ' + txt;
-            continue;
-          }
-        }
-        if (!isPetCard) return null;
-        for (let i = 0; i < nodes.length; i++) {
-          const el = nodes[i];
-          if (el.children.length > 0) continue;
-          const txt = (el.textContent || '').trim();
-          if (!txt || txt.length < 2 || txt.length > 36) continue;
-          const r = el.getBoundingClientRect();
-          if (r.top < 380 || r.top > 720 || r.height < 12) continue;
-          if (/Linh thú|Nhất giai|Nhị giai|Tam giai|Tứ giai|Ngũ giai|Lục giai|Khí huyết|Linh lực|Hộ chủ|Yêu\s*·|sát thương|Hồi sau|^\d/i.test(txt)) continue;
-          const cs = window.getComputedStyle(el);
-          const fw = parseInt(cs.fontWeight, 10) || 400;
-          const fs = parseFloat(cs.fontSize) || 12;
-          if (fw >= 600 || fs >= 15) {
-            petName = txt;
-            break;
-          }
-        }
-        if (!petName) return null;
-        return { ten: petName, subtitle: petSubtitle.trim() };
-      }
-
-      function getMod1NpcAvatar(displayName) {
-        try {
-          const { npc } = findLiveNpc(displayName);
-          if (!npc) return null;
-          if (window.__tbdNpcPortraitMap && window.__tbdNpcPortraitMap[npc.id || npc.ten]) {
-            return window.__tbdNpcPortraitMap[npc.id || npc.ten];
-          }
-          if (tt.assets && typeof tt.assets.get === 'function' && npc.id) {
-            const p = tt.assets.get('portrait', npc.id);
-            if (p) return p;
-          }
-        } catch (_) {}
-        return null;
-      }
-
-      function lookupArtByDisplayName(displayName, subtitleText) {
-        const n = normStr(displayName);
-        if (!n) return null;
-        const cleaned = n.replace(/\s*[\(\[].*?[\)\]]\s*/g, ' ').replace(/\s+/g, ' ').trim();
-
-        // 1) If subtitle explicitly marks a human cultivator (e.g. "Thể tu · Hóa Thần Sơ kỳ"),
-        //    NEVER let a beast nickname (like "Tam Đầu Xà Giang Vũ") hijack it into a monster!
-        const subNorm = normStr(subtitleText || '');
-        const isExplicitCultivator = Boolean(subNorm) &&
-          /(the tu|kiem tu|hoa tu|bang tu|loi tu|doc tu|ma tu|quy tu|phu tu|tran tu|dan tu|am tu|hop hoan|phat tu|tan tu|vo tang|dao si|tu si)/.test(subNorm) &&
-          !/(yeu\s*·|yeu thu|linh thu|ta vat)/.test(subNorm);
-
-        const { npc, curYear } = findLiveNpc(cleaned);
-        if (npc) {
-          const npcArt = resolveNpcFullBody(npc, curYear);
-          if (npcArt) return npcArt;
-        }
-        if (isExplicitCultivator) {
-          const subArt = resolveCultivatorFromSubtitle(displayName, subtitleText);
-          if (subArt) return subArt;
-        }
-
-        // 2) Exact enemy / Spirit Pet match
-        if (nameToArt[n]) return nameToArt[n];
-        if (nameToArt[cleaned]) return nameToArt[cleaned];
-        if (/(\bung\b|liet khong|thiet ung|phong ung|hai dong thanh|cuong ung|thanh ung|kim ung)/.test(cleaned)) return 'yeu_ung';
-        if (/(tam bao dieu|kim si|dai bang|cu dieu|loi dieu|tuyet dieu|tu dieu|linh dieu|kim dieu|\bdieu\b)/.test(cleaned)) return 'yeu_kim_si_dieu';
-        if (/(thanh long|ung long|chan long|thien long)/.test(cleaned)) return 'yeu_thanh_long';
-        if (/(kim si|dai bang|cu dieu|loi dieu)/.test(cleaned)) return 'yeu_kim_si_dieu';
-
-        const keys = Object.keys(nameToArt);
-        for (let i = 0; i < keys.length; i++) {
-          if (keys[i].length >= 4 && cleaned.includes(keys[i])) return nameToArt[keys[i]];
-        }
-        if (subtitleText) {
-          const subArt = resolveCultivatorFromSubtitle(displayName, subtitleText);
-          if (subArt) return subArt;
-        }
-        return resolveByNameFallback(cleaned, '');
-      }
-
-      function readCardTextForImg(img) {
-        let el = img && img.parentElement;
-        for (let d = 0; d < 4 && el && el !== document.body; d++) {
-          if (typeof el.querySelectorAll === 'function' && el.querySelectorAll('img').length > 1) break;
-          const txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
-          if (txt.length >= 2 && txt.length <= 220) return txt;
-          el = el.parentElement;
-        }
-        return (img.getAttribute('alt') || img.getAttribute('title') || '').trim();
-      }
-
-      function readEnemyHeader() {
-        let enemyName = '';
-        let fallbackName = '';
-        let subtitle = '';
-        const nodes = document.querySelectorAll('h1, h2, h3, strong, b, div, span');
-        for (let i = 0; i < nodes.length; i++) {
-          const el = nodes[i];
-          if (el.children.length > 0) continue;
-          const txt = (el.textContent || '').trim();
-          if (!txt || txt.length < 2 || txt.length > 64) continue;
-          const r = el.getBoundingClientRect();
-          if (r.top < 40 || r.top > 340 || r.height < 11) continue;
-          if (/Luyện Khí|Trúc Cơ|Kết Đan|Nguyên Anh|Hóa Thần|Phàm Nhân|Nhất giai|Nhị giai|Tam giai|Tứ giai|Ngũ giai|Hỏa tu|Kiếm tu|Băng tu|Lôi tu|Ma tu|Độc tu|Thể tu|Phù tu|Âm tu|Đan tu|Hợp Hoan|Yêu\s*·/i.test(txt)) {
-            if (!subtitle) subtitle = txt;
-            continue;
-          }
-          if (/Khí huyết|Linh lực|Hiệp|uy áp|Hút huyết|^\d+%$|^\d[\d.,]*\s*\//i.test(txt)) continue;
-          const nTxt = normStr(txt);
-          if (nameToArt[nTxt] || findLiveNpc(txt).npc) { enemyName = txt; break; }
-          const cs = window.getComputedStyle(el);
-          const fw = parseInt(cs.fontWeight, 10) || 400;
-          const fs = parseFloat(cs.fontSize) || 12;
-          if (!fallbackName && (fw >= 600 || fs >= 15) && txt.length <= 38) fallbackName = txt;
-        }
-        return { enemyName: enemyName || fallbackName, subtitle };
-      }
-
-      function findCombatArena() {
-        const imgs = document.querySelectorAll('img');
-        const vw = window.innerWidth || 400;
-        const candidates = [];
-        for (let i = 0; i < imgs.length; i++) {
-          const img = imgs[i];
-          if (img.dataset.tbdMod3Preview === '1') continue;
-          const r = img.getBoundingClientRect();
-          if (r.height < 100 || r.width < 48 || r.top < 110 || r.top > 620) continue;
-          candidates.push({ img, left: r.left, cx: r.left + r.width * 0.5, w: r.width, h: r.height });
-        }
-        if (!candidates.length) return null;
-        candidates.sort((a, b) => a.cx - b.cx);
-
-        let leftImg = null;
-        let rightImg = null;
-        let petImg = null;
-
-        // Leftmost player sprite (cx < 32% of viewport)
-        const leftCands = candidates.filter((c) => c.cx < vw * 0.34);
-        if (leftCands.length) leftImg = leftCands[0].img;
-
-        // Rightmost enemy sprite (cx > 56% of viewport)
-        const rightCands = candidates.filter((c) => c.cx > vw * 0.56);
-        if (rightCands.length) rightImg = rightCands[rightCands.length - 1].img;
-
-        // Middle Spirit Pet sprite (between player & enemy, or 2nd sprite on left side)
-        const midCands = candidates.filter((c) => c.img !== leftImg && c.img !== rightImg && c.cx >= vw * 0.22 && c.cx <= vw * 0.66);
-        if (midCands.length) petImg = midCands[0].img;
-
-        if (!leftImg && !rightImg && !petImg) return null;
-        const ref = leftImg || rightImg || petImg;
-        let box = ref.parentElement;
-        for (let d = 0; d < 6 && box && box !== document.body; d++) {
-          const br = box.getBoundingClientRect();
-          if (br.width >= vw * 0.72 && br.height >= 150 && br.height <= 420) break;
-          box = box.parentElement;
-        }
-        if (leftImg) leftImg.classList.add('tbd-fighter-layer');
-        if (rightImg) rightImg.classList.add('tbd-fighter-layer');
-        if (petImg) petImg.classList.add('tbd-fighter-layer');
-        return { box, leftImg, rightImg, petImg };
-      }
-
-      let lastEnemyHp = null;
-      let lastPlayerHp = null;
-
-      function parseHpValues() {
-        const pairs = [];
-        const nodes = document.querySelectorAll('span, div');
-        for (let i = 0; i < nodes.length; i++) {
-          const el = nodes[i];
-          if (el.children.length > 0) continue;
-          const txt = (el.textContent || '').trim();
-          const r = el.getBoundingClientRect();
-          if (r.height < 8 || r.top < 50 || r.top > 820) continue;
-          const mFrac = txt.match(/^(\d[\d.,]*)\s*\/\s*(\d[\d.,]*)$/);
-          if (mFrac) {
-            const cur = parseFloat(mFrac[1].replace(/\./g, '').replace(',', '.'));
-            const max = parseFloat(mFrac[2].replace(/\./g, '').replace(',', '.'));
-            if (!isNaN(cur) && !isNaN(max) && max >= 10) pairs.push({ top: r.top, cur, max });
-            continue;
-          }
-          const mPct = txt.match(/^(\d+(?:[.,]\d+)?)\s*%$/);
-          if (mPct && r.top < 340) {
-            const pct = parseFloat(mPct[1].replace(',', '.'));
-            if (!isNaN(pct) && pct >= 0 && pct <= 100) pairs.push({ top: r.top, cur: pct, max: 100 });
-          }
-        }
-        pairs.sort((a, b) => a.top - b.top);
-        let enemy = null;
-        let player = null;
-        for (let i = 0; i < pairs.length; i++) {
-          const p = pairs[i];
-          if (!enemy && p.top < 340) enemy = p;
-          else if (!player && p.top >= 380) player = p;
-        }
-        return { enemy, player };
-      }
-
-      function getConditionStage(cur, max) {
-        if (!max || max <= 0) return 'sung_man';
-        const pct = cur / max;
-        if (cur <= 0) return 'nga_guc';
-        if (pct < 0.25) return 'nguy_kich';
-        if (pct < 0.50) return 'trong_thuong';
-        if (pct < 0.75) return 'khinh_thuong';
-        return 'sung_man';
-      }
-
-      function triggerRecoil(img, side) {
-        if (!enableShake || !img) return;
-        const cls = side === 'left' ? 'tbd-hit-recoil-left' : 'tbd-hit-recoil-right';
-        img.classList.remove('tbd-hit-recoil-left', 'tbd-hit-recoil-right');
-        void img.offsetWidth;
-        img.classList.add(cls);
-        setTimeout(() => img.classList.remove(cls), 440);
-      }
-
-      const PET_LOCK_KEY = 'tbd_mod3_pet_lock_v102';
-      let lastKnownPetArt = '';
-      let lastKnownPetTier = 1;
-      try {
-        const saved = JSON.parse(localStorage.getItem(PET_LOCK_KEY) || 'null');
-        if (saved && saved.art && ART_KEYS.includes(saved.art)) {
-          lastKnownPetArt = saved.art;
-          lastKnownPetTier = saved.tier || 1;
-        }
-      } catch (_) {}
-      let lastKnownPetName = '';
-      function savePetLock(art, tier, petName) {
-        if (!art) return;
-        lastKnownPetArt = art;
-        lastKnownPetTier = tier || 1;
-        if (petName) lastKnownPetName = petName;
-        try { localStorage.setItem(PET_LOCK_KEY, JSON.stringify({ art: lastKnownPetArt, tier: lastKnownPetTier, name: lastKnownPetName })); } catch (_) {}
-      }
-      try {
-        const savedN = JSON.parse(localStorage.getItem(PET_LOCK_KEY) || 'null');
-        if (savedN && savedN.name) lastKnownPetName = savedN.name;
-      } catch (_) {}
-
-      // === HỆ THỐNG HÓA HÌNH ĐAN & HÓA HÌNH NHÂN DẠNG (NGŨ GIAI / HÓA THẦN) ===
-      let wasInCombatFlag = false;
-      function getHhStoreKey() {
-        const run = getRunState(tt);
-        const seed = (run && (run.seed || run.id)) ? String(run.seed || run.id) : 'default';
-        return 'tbd_mod3_hoahinh_v12_' + seed;
-      }
-      function loadHhStore() {
-        try {
-          const raw = JSON.parse(localStorage.getItem(getHhStoreKey()) || 'null');
-          if (raw && typeof raw === 'object') {
-            return {
-              pills: Math.max(0, Number(raw.pills) || 0),
-              pets: (raw.pets && typeof raw.pets === 'object') ? raw.pets : {},
-              seenSects: Array.isArray(raw.seenSects) ? raw.seenSects.slice(-80) : [],
-              lastYear: typeof raw.lastYear === 'number' ? raw.lastYear : -1,
-            };
-          }
-        } catch (_) {}
-        return { pills: 0, pets: {}, seenSects: [], lastYear: -1 };
-      }
-      function saveHhStore(st) {
-        try {
-          const key=getHhStoreKey(), value=JSON.stringify(st);
-          localStorage.setItem(key,value);
-          return localStorage.getItem(key)===value;
-        } catch (_) { return false; }
-      }
-      function showHhToast(msg) {
-        try {
-          const old = document.querySelector('.tbd-hh-toast');
-          if (old) old.remove();
-          const el = document.createElement('div');
-          el.className = 'tbd-hh-toast';
-          el.textContent = msg;
-          document.body.appendChild(el);
-          setTimeout(() => { if (el.parentNode) el.remove(); }, 3600);
-        } catch (_) {}
-      }
-      function getHoaHinhOverride(petName) {
-        const key = normStr(petName || '');
-        if (!key) return null;
-        const st = loadHhStore();
-        const rec = st.pets[key];
-        if (rec && rec.active && rec.formKey && ART_KEYS.includes(rec.formKey)) return rec.formKey;
-        return null;
-      }
-      function checkHoaHinhDrops(inCombat, bodyText) {
-        const run = getRunState(tt);
-        if (!run) return;
-        const st = loadHhStore(), before=st.pills;
-        let changed = false;
-
-        // 1) Diệt tông / Công phá sơn môn -> 65% rơi Hóa Hình Đan (mỗi sự kiện diệt tông chỉ roll 1 lần!)
-        const logs = [];
-        if (Array.isArray(run.annals)) logs.push(...run.annals.slice(-16));
-        if (Array.isArray(run.nhatKy)) logs.push(...run.nhatKy.slice(-16));
-        for (let i = 0; i < logs.length; i++) {
-          const item = logs[i];
-          const txt = typeof item === 'string' ? item : String((item && (item.text || item.noiDung || item.msg || item.title)) || '');
-          const nTxt = normStr(txt);
-          if (!nTxt) continue;
-          if (/(diet tong|pha son mon|cong pha son mon|tong mon bi diet|san phang|huy diet tong|diet mon)/.test(nTxt)) {
-            const evKey = nTxt.slice(0, 48) + '|' + Math.floor(run.nam || 0);
-            if (!st.seenSects.includes(evKey)) {
-              st.seenSects.push(evKey);
-              changed = true;
-              if (Math.random() < 0.65) {
-                st.pills += 1;
-              }
-            }
-          }
-        }
-
-        // 2) Random cơ duyên khi qua năm mới (3%/năm)
-        const curYear = typeof run.nam === 'number' ? Math.floor(run.nam) : -1;
-        if (curYear > 0) {
-          if (st.lastYear < 0) {
-            st.lastYear = curYear;
-            changed = true;
-          } else if (curYear > st.lastYear) {
-            const diff = Math.min(5, curYear - st.lastYear);
-            st.lastYear = curYear;
-            changed = true;
-            for (let y = 0; y < diff; y++) {
-              if (Math.random() < 0.03) {
-                st.pills += 1;
-                break;
-              }
-            }
-          }
-        }
-
-        // 3) Random cơ duyên sau mỗi trận chiến kết thúc (4%/trận)
-        if (wasInCombatFlag && !inCombat) {
-          if (Math.random() < 0.04) {
-            st.pills += 1;
-            changed = true;
-          }
-        }
-        wasInCombatFlag = Boolean(inCombat);
-
-        if(changed){
-          const saved=saveHhStore(st);
-          if(st.pills>before)showHhToast(saved?
-            'Hóa Hình Đan ×'+(st.pills-before)+' đã cất trong Ngự Linh (có '+st.pills+').':
-            'Chưa lưu được Hóa Hình Đan vào Ngự Linh.');
-        }
-      }
-
-      function syncNguLinhHoaHinhBar(inCombat, bodyText) {
-        if (inCombat || !bodyText || !bodyText.includes('Ngự lực') || !bodyText.includes('Huyết mạch')) {
-          const stale = document.querySelector('.tbd-hh-bar');
-          if (stale) stale.remove();
-          return;
-        }
-        // Find the full Thông tin header card container (the ancestor containing 'Huyết mạch', 'Loại', AND the pet <img>)
-        let cardEl = null;
-        let petGiai = '';
-        const allNodes = document.querySelectorAll('div, span, p, strong, b, td, th, dt, dd, h1, h2, h3');
-        for (let i = 0; i < allNodes.length; i++) {
-          const el = allNodes[i];
-          const txt = (el.textContent || '').trim();
-          if (!txt || txt.length > 60) continue;
-          const r = el.getBoundingClientRect();
-          if (r.top < 120 || r.top > 580 || r.height < 8) continue;
-          if (!petGiai && el.children.length === 0 && /(Nhất giai|Nhị giai|Tam giai|Tứ giai|Ngũ giai|Lục giai|Thất giai|Bát giai|Cửu giai|Hóa Thần)/i.test(txt)) {
-            petGiai = txt;
-          }
-          if (!cardEl && /^Huyết mạch$/i.test(txt)) {
-            let p = el.parentElement;
-            for (let d = 0; d < 8 && p && p !== document.body; d++) {
-              const pt = p.innerText || '';
-              if (pt.includes('Loại') && pt.includes('Ngự lực') && p.querySelector && p.querySelector('img')) {
-                cardEl = p;
-                break;
-              }
-              p = p.parentElement;
-            }
-          }
-        }
-        if (!cardEl) return;
-
-        // Read pet name cleanly from cardEl (handles inline edit pencil button/svg cleanly!)
-        let petName = '';
-        const cNodes = cardEl.querySelectorAll('h1, h2, h3, h4, strong, b, span, div');
-        for (let i = 0; i < cNodes.length; i++) {
-          const el = cNodes[i];
-          // Extract direct text content only (ignoring nested buttons/svgs)
-          let directTxt = '';
-          for (let c = 0; c < el.childNodes.length; c++) {
-            if (el.childNodes[c].nodeType === 3) directTxt += el.childNodes[c].nodeValue || '';
-          }
-          directTxt = directTxt.replace(/[✎✏️]/g, '').trim();
-          if (!directTxt || directTxt.length < 2 || directTxt.length > 34) continue;
-          if (/^(Loại|Giai|Huyết mạch|Hệ|Ngự lực|Bình cảnh|Linh thú|Ngự thú|Thánh huyết|Chân huyết|Dị huyết|Phàm huyết|Kim|Mộc|Thủy|Hỏa|Thổ|Phong|Lôi|Băng|Yêu|·)$/i.test(directTxt)) continue;
-          if (/Nhất giai|Nhị giai|Tam giai|Tứ giai|Ngũ giai|Lục giai|^\d|\//.test(directTxt)) continue;
-          const cs = window.getComputedStyle(el);
-          const fw = parseInt(cs.fontWeight, 10) || 400;
-          const fs = parseFloat(cs.fontSize) || 12;
-          if (fw >= 600 || fs >= 15) {
-            petName = directTxt;
-            break;
-          }
-        }
-        if (!petName) petName = lastKnownPetName || 'Linh thú';
-
-        const petKey = normStr(petName);
-        const tier = detectPetTierFromText(petGiai || (cardEl.innerText || ''));
-        const st = loadHhStore();
-        const rec = st.pets[petKey] || null;
-        const baseArt = lookupArtByDisplayName(petName, petGiai) || 'yeu_kim_si_dieu';
-        const stateSig = `${petKey}|${tier}|${st.pills}|${rec ? (rec.formKey + ':' + rec.active) : 'none'}`;
-
-        // Mount directly AFTER cardEl (full-width clean bar right above Khí huyết / Linh lực!)
-        const parentBox = cardEl.parentElement || cardEl;
-        let bar = parentBox.querySelector(':scope > .tbd-hh-bar');
-        if (bar && bar.dataset.sig === stateSig) return;
-        if (!bar) {
-          bar = document.createElement('div');
-          bar.className = 'tbd-hh-bar';
-          if (cardEl.nextSibling) parentBox.insertBefore(bar, cardEl.nextSibling);
-          else parentBox.appendChild(bar);
-        }
-        bar.dataset.sig = stateSig;
-        bar.innerHTML = '';
-
-        if (rec) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'tbd-hh-btn';
-          btn.textContent = rec.active ? '🔄 Đang: Nhân dạng (Đổi Bản thể)' : '✨ Đang: Bản thể (Hóa Nhân dạng)';
-          btn.onclick = () => {
-            const cur = loadHhStore();
-            if (!cur.pets[petKey]) return;
-            cur.pets[petKey].active = !cur.pets[petKey].active;
-            saveHhStore(cur);
-            if (cur.pets[petKey].active) savePetLock(cur.pets[petKey].formKey, tier, petName);
-            else savePetLock(evolvePetArt(baseArt, tier), tier, petName);
-            scheduleSync();
-          };
-          const sel = document.createElement('select');
-          sel.className = 'tbd-hh-sel';
-          for (const f of HOA_HINH_FORMS) {
-            const opt = document.createElement('option');
-            opt.value = f.key;
-            opt.textContent = f.label;
-            if (f.key === rec.formKey) opt.selected = true;
-            sel.appendChild(opt);
-          }
-          sel.onchange = () => {
-            const cur = loadHhStore();
-            if (!cur.pets[petKey]) return;
-            cur.pets[petKey].formKey = sel.value;
-            cur.pets[petKey].active = true;
-            saveHhStore(cur);
-            savePetLock(sel.value, tier, petName);
-            scheduleSync();
-          };
-          const pillInfo = document.createElement('span');
-          pillInfo.style.cssText = 'opacity:0.8;margin-left:auto';
-          pillInfo.textContent = `Hóa Hình Đan: ${st.pills}`;
-          bar.append(btn, sel, pillInfo);
-        } else if (tier >= 5) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'tbd-hh-btn';
-          if (st.pills >= 1) {
-            btn.textContent = `✨ Dùng Hóa Hình Đan → Biến Nhân Dạng (Có: ${st.pills})`;
-            btn.onclick = () => {
-              const cur = loadHhStore();
-              if (cur.pills < 1) return;
-              cur.pills -= 1;
-              const defForm = defaultHoaHinhForArt(baseArt);
-              cur.pets[petKey] = { formKey: defForm, active: true };
-              if(!saveHhStore(cur)){showHhToast('Chưa lưu được Hóa Hình. Vui lòng thử lại.');return;}
-              savePetLock(defForm, tier, petName);
-              showHhToast(`✨ ${petName} đã phục dụng Hóa Hình Đan, thành công Hóa Hình!`);
-              scheduleSync();
-            };
-          } else {
-            btn.disabled = true;
-            btn.textContent = 'Hóa hình nhân dạng (Cần 1 Hóa Hình Đan · Có: 0)';
-          }
-          const hint = document.createElement('span');
-          hint.style.cssText = 'font-size:10px;opacity:0.78;width:100%';
-          hint.textContent = 'Kiếm Hóa Hình Đan khi diệt tông (65%) hoặc cơ duyên ngẫu nhiên.';
-          bar.append(btn, hint);
-        } else {
-          const info = document.createElement('span');
-          info.style.cssText = 'opacity:0.84';
-          info.textContent = `Hóa hình nhân dạng: Cần đạt Ngũ giai / Hóa Thần · Hóa Hình Đan hiện có: ${st.pills}`;
-          bar.appendChild(info);
-        }
-      }
-
-      function collectEnemiesFromRun() {
-        const run = getRunState(tt);
-        if (!run || !run.tran || typeof run.tran !== 'object') return [];
-        const out = [];
-        const pushObj = (v) => {
-          if (!v) return;
-          if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) pushObj(v[i]); }
-          else if (typeof v === 'object' && (v.ten || v.name || v.id || v.enemyId)) out.push(v);
-        };
-        for (const k of ['pheDich', 'dich', 'enemies', 'foes', 'sideB', 'enemySide', 'doiThu']) {
-          if (run.tran[k]) pushObj(run.tran[k]);
-        }
-        return out;
-      }
-
-      function syncAll() {
-        const imgs = document.querySelectorAll('img');
-        const vw = window.innerWidth || 400;
-        const bodyText = document.body ? document.body.innerText : '';
-        const runNow = getRunState(tt);
-        const isAuctionOrShop = Boolean(bodyText && (bodyText.includes('Đại hội đấu giá') || bodyText.includes('Giá khởi điểm') || bodyText.includes('Bỏ qua lô')));
-        const hasCombatButtons = Boolean(bodyText && bodyText.includes('Kết lượt') && (bodyText.includes('Thoát thân') || /Hiệp\s+\d+/.test(bodyText)));
-        const inCombat = Boolean(!isAuctionOrShop && ((runNow && runNow.tran) || hasCombatButtons));
-        checkHoaHinhDrops(inCombat, bodyText);
-        syncNguLinhHoaHinhBar(inCombat, bodyText);
-        const activePet = getActivePetFromRun();
-
-        // === PASS 1: Non-combat /img/dich/... cards (Ngự linh, Thế cục, Nhật ký...) ===
-        // Strictly skips combat top-corner circles & combat arena sprites so PASS 2 is the SINGLE owner (zero flicker!)
-        if (enableFullBody || enableAvatarSync) {
-          for (let i = 0; i < imgs.length; i++) {
-            const img = imgs[i];
-            if (img.dataset.tbdMod3Preview === '1') continue;
-            const rawSrc = img.getAttribute('src') || '';
-            const origStored = img.dataset.tbdDichOrigSrc;
-            const effectiveSrc = origStored || rawSrc;
-            if (!DICH_IMG_RE.test(effectiveSrc)) continue;
-
-            const r = img.getBoundingClientRect();
-            if (inCombat && ((r.top >= 6 && r.top <= 185 && r.width <= 115) || (r.height >= 100 && r.top >= 110 && r.top <= 620))) {
-              if (!origStored) img.dataset.tbdDichOrigSrc = rawSrc;
-              continue;
-            }
-
-            const imgCs = window.getComputedStyle ? window.getComputedStyle(img) : null;
-            const radStr = (imgCs && imgCs.borderRadius) ? String(imgCs.borderRadius) : '';
-            const radPx = parseFloat(radStr) || 0;
-            const isRound = radStr.includes('50%') || radStr.includes('999') || (r.width > 0 && r.height > 0 && Math.abs(r.width - r.height) <= 8 && radPx >= r.width * 0.4);
-            const isSmall = isRound;
-            if (isRound && !enableAvatarSync) continue;
-            if (!isRound && !enableFullBody) continue;
-
-            const cardText = readCardTextForImg(img);
-            const firstTitle = cardText.split(/[·|\n•]/)[0].trim();
-            let artKey = firstTitle ? lookupArtByDisplayName(firstTitle, cardText) : null;
-            if (!artKey || artKey === 'yeu_thu_ho') {
-              const bySrc = resolveByDichSrc(effectiveSrc);
-              if (bySrc) artKey = bySrc;
-            }
-            if (!artKey) continue;
-
-            let petTier = 0;
-            if (enablePetEvo) {
-              petTier = detectPetTierFromObj(activePet, cardText);
-              artKey = evolvePetArt(artKey, petTier);
-            }
-            const hhOverride1 = getHoaHinhOverride(firstTitle);
-            if (hhOverride1) artKey = hhOverride1;
-
-            const targetUrl = isSmall ? getAvatarUrl(artKey) : getArtUrl(artKey);
-            if (!targetUrl) continue;
-
-            if (!origStored) img.dataset.tbdDichOrigSrc = rawSrc;
-            if (img.getAttribute('src') !== targetUrl) {
-              img.src = targetUrl;
-              img.dataset.tbdEnemyArt = artKey;
-            }
-            if (petTier >= 1) img.dataset.tbdPetTier = String(petTier);
-            else delete img.dataset.tbdPetTier;
-            if (bodyText && bodyText.includes('Ngự lực') && bodyText.includes('Huyết mạch') && artKey && (artKey.startsWith('yeu_') || artKey.startsWith('hh_')) && r.top > 120 && r.top < 420) {
-              savePetLock(artKey, petTier || 1, firstTitle);
-            }
-
-            if (isRound) {
-              img.dataset.tbdPetAvatar = '1';
-              delete img.dataset.tbdPetCard;
-              delete img.dataset.tbdEnemyBody;
-            } else {
-              img.dataset.tbdPetCard = '1';
-              delete img.dataset.tbdPetAvatar;
-              delete img.dataset.tbdEnemyBody;
-              delete img.dataset.tbdPetFlip;
-            }
-          }
-        }
-
-        if (!inCombat) {
-          lastEnemyHp = null;
-          lastPlayerHp = null;
-          // Keep lastKnownPetArt locked across battles until player changes pet in Ngự linh!
-          return;
-        }
-
-        // === PASS 2: Exclusive Combat Owner (Enemy Fullbody + Pet Fullbody + Top-Right & Top-Left Circles) ===
-        const arena = findCombatArena();
-
-        // 2A) Active Enemy Fullbody + Per-Enemy Top-Right Circles
-        const { enemyName, subtitle } = readEnemyHeader();
-        const activeEnemyKey = enemyName ? lookupArtByDisplayName(enemyName, subtitle) : null;
-        if (activeEnemyKey && enableFullBody && arena && arena.rightImg) {
-          const bodyUrl = getArtUrl(activeEnemyKey);
-          const rImg = arena.rightImg;
-          if (bodyUrl && rImg.getAttribute('src') !== bodyUrl) {
-            if (!rImg.dataset.tbdDichOrigSrc && DICH_IMG_RE.test(rImg.getAttribute('src') || '')) {
-              rImg.dataset.tbdDichOrigSrc = rImg.getAttribute('src') || '';
-            }
-            rImg.src = bodyUrl;
-            rImg.dataset.tbdEnemyBody = '1';
-            rImg.dataset.tbdEnemyArt = activeEnemyKey;
-          }
-        }
-
-        if (enableAvatarSync) {
-          const runEnemies = collectEnemiesFromRun();
-          const rightCircles = [];
-          for (let i = 0; i < imgs.length; i++) {
-            const img = imgs[i];
-            const r = img.getBoundingClientRect();
-            if (r.top >= 6 && r.top <= 185 && r.width >= 24 && r.width <= 110 && r.height >= 24 && r.height <= 110 && r.left > vw * 0.42) {
-              rightCircles.push({ img, left: r.left });
-            }
-          }
-          rightCircles.sort((a, b) => a.left - b.left);
-          for (let idx = 0; idx < rightCircles.length; idx++) {
-            const img = rightCircles[idx].img;
-            const curSrc = img.getAttribute('src') || '';
-            if (img.dataset.chanDungMod === '1' || (curSrc.includes('/mods/chan_dung_npc/') || curSrc.includes('/ui/faces/')) || /\/img\/(?:item|vat-pham|vat|icon|chieu|dan|duoc|linh-thach|map|man)\//i.test(curSrc)) continue;
-            if (!img.dataset.tbdDichOrigSrc && DICH_IMG_RE.test(curSrc)) {
-              img.dataset.tbdDichOrigSrc = curSrc;
-            }
-            const origSrc = img.dataset.tbdDichOrigSrc || curSrc;
-
-            let cKey = null;
-            let cName = '';
-            const eObj = runEnemies[idx];
-            if (eObj) {
-              cName = eObj.ten || eObj.name || '';
-              const eId = eObj.enemyId || eObj.id || '';
-              cKey = (eId && idToArt[eId]) || (cName ? lookupArtByDisplayName(cName, '') : null);
-            }
-            if (!cKey && (idx === 0 || rightCircles.length === 1) && activeEnemyKey) {
-              cKey = activeEnemyKey;
-              cName = enemyName;
-            }
-            if (!cKey) cKey = resolveByDichSrc(origSrc) || activeEnemyKey;
-            if (!cKey) continue;
-
-            const npcAv = cName ? getMod1NpcAvatar(cName) : null;
-            const targetSrc = npcAv || getAvatarUrl(cKey);
-            if (targetSrc && curSrc !== targetSrc) {
-              img.src = targetSrc;
-              img.dataset.tbdEnemyAvatar = '1';
-              img.dataset.tbdEnemyAvSrc = targetSrc;
-            }
-          }
-        }
-
-        // 2B) Evolved Spirit Pet — BOTH Fullbody in Arena (arena.petImg) AND Top-Left Circle(s) (#2, #3...)
-        {
-          const bottomPet = readBottomPetCard();
-          const petList = collectPetsFromRun();
-          const leftCircles = [];
-          for (let i = 0; i < imgs.length; i++) {
-            const img = imgs[i];
-            const r = img.getBoundingClientRect();
-            if (r.top >= 6 && r.top <= 185 && r.width >= 24 && r.width <= 110 && r.height >= 24 && r.height <= 110 && r.left < vw * 0.46) {
-              leftCircles.push({ img, left: r.left });
-            }
-          }
-          leftCircles.sort((a, b) => a.left - b.left);
-
-          // Resolve primary Spirit Pet art & tier ONCE (locked stably via lastKnownPetArt — ZERO flicker!)
-          const firstPetObj = petList[0] || activePet || null;
-          const pName0 = (bottomPet ? bottomPet.ten : '') ||
-                         (firstPetObj && (firstPetObj.ten || firstPetObj.name || firstPetObj.loai)) || '';
-          const pSub0 = (bottomPet ? bottomPet.subtitle : '') || '';
-          const pId0 = (firstPetObj && (firstPetObj.enemyId || firstPetObj.speciesId || firstPetObj.id)) || '';
-
-          let primaryPetKey = null;
-          if (bottomPet && bottomPet.ten) {
-            primaryPetKey = lookupArtByDisplayName(bottomPet.ten, bottomPet.subtitle);
-          }
-          if (!primaryPetKey && lastKnownPetArt) {
-            primaryPetKey = lastKnownPetArt;
-          }
-          if (!primaryPetKey && pName0) primaryPetKey = lookupArtByDisplayName(pName0, pSub0);
-          if (!primaryPetKey && pId0 && idToArt[pId0]) primaryPetKey = idToArt[pId0];
-          if (!primaryPetKey && firstPetObj && firstPetObj.art) primaryPetKey = resolveByDichSrc(firstPetObj.art);
-          if (!primaryPetKey && arena && arena.petImg) {
-            const pSrc = arena.petImg.dataset.tbdDichOrigSrc || arena.petImg.getAttribute('src') || '';
-            primaryPetKey = resolveByDichSrc(pSrc);
-          }
-          if (!primaryPetKey && leftCircles.length >= 2) {
-            const cSrc = leftCircles[1].img.dataset.tbdDichOrigSrc || leftCircles[1].img.getAttribute('src') || '';
-            primaryPetKey = resolveByDichSrc(cSrc);
-          }
-
-          if (primaryPetKey) {
-            const pTier0 = enablePetEvo ? detectPetTierFromObj(firstPetObj, pSub0 || pName0) : 1;
-            const evolvedKey0 = enablePetEvo ? evolvePetArt(primaryPetKey, pTier0) : primaryPetKey;
-            const finalTier = (bottomPet && bottomPet.subtitle) ? pTier0 : Math.max(pTier0, lastKnownPetTier || 1);
-            const activePetNameForHh = (bottomPet && bottomPet.ten) || pName0 || lastKnownPetName;
-            const hhOv = getHoaHinhOverride(activePetNameForHh);
-            const finalKey = hhOv || (enablePetEvo ? evolvePetArt(primaryPetKey, finalTier) : primaryPetKey);
-            savePetLock(finalKey, finalTier, activePetNameForHh);
-
-            // Apply to Spirit Pet Fullbody inside the combat arena!
-            if (enableFullBody && arena && arena.petImg) {
-              const pBodyImg = arena.petImg;
-              const pBodyUrl = getArtUrl(lastKnownPetArt);
-              const curBodySrc = pBodyImg.getAttribute('src') || '';
-              if (!pBodyImg.dataset.tbdDichOrigSrc && DICH_IMG_RE.test(curBodySrc)) {
-                pBodyImg.dataset.tbdDichOrigSrc = curBodySrc;
-              }
-              if (pBodyUrl && curBodySrc !== pBodyUrl) {
-                pBodyImg.src = pBodyUrl;
-                pBodyImg.dataset.tbdEnemyBody = '1';
-                pBodyImg.dataset.tbdEnemyArt = lastKnownPetArt;
-              }
-              if (String(lastKnownPetArt).startsWith('hh_')) delete pBodyImg.dataset.tbdPetFlip; else pBodyImg.dataset.tbdPetFlip = '1';
-              if (pTier0 >= 1) pBodyImg.dataset.tbdPetTier = String(pTier0);
-            }
-
-            // Apply to Top-Left Circle #2 (and any additional pet circles #3+)
-            if (enableAvatarSync && leftCircles.length >= 2) {
-              for (let cIdx = 1; cIdx < leftCircles.length; cIdx++) {
-                const petCircle = leftCircles[cIdx].img;
-                if (petCircle.dataset.chanDungMod === '1' || /\/img\/(?:item|vat-pham|vat|icon|chieu|dan|duoc|linh-thach|map|man)\//i.test(petCircle.getAttribute('src') || '')) continue;
-                const curSrc = petCircle.getAttribute('src') || '';
-                if (!petCircle.dataset.tbdDichOrigSrc && DICH_IMG_RE.test(curSrc)) {
-                  petCircle.dataset.tbdDichOrigSrc = curSrc;
-                }
-                let circleKey = cIdx === 1 ? lastKnownPetArt : null;
-                let circleTier = cIdx === 1 ? lastKnownPetTier : 1;
-                if (!circleKey) {
-                  const pObj = petList[cIdx - 1];
-                  const pn = pObj && (pObj.ten || pObj.name || pObj.loai);
-                  const pid = pObj && (pObj.enemyId || pObj.speciesId || pObj.id);
-                  circleKey = (pid && idToArt[pid]) || (pn ? lookupArtByDisplayName(pn, '') : null) || resolveByDichSrc(petCircle.dataset.tbdDichOrigSrc || curSrc);
-                  if (circleKey && enablePetEvo) {
-                    circleTier = detectPetTierFromObj(pObj, pn || '');
-                    circleKey = evolvePetArt(circleKey, circleTier);
-                  }
-                }
-                if (circleKey) {
-                  const pAvUrl = getAvatarUrl(circleKey);
-                  if (pAvUrl && curSrc !== pAvUrl) {
-                    petCircle.src = pAvUrl;
-                    petCircle.dataset.tbdPetAvatar = '1';
-                    petCircle.dataset.tbdPetTier = String(circleTier);
-                    petCircle.dataset.tbdPetAvSrc = pAvUrl;
-                  }
-                }
-              }
-            }
-          }
-        }
-
-        // === PASS 3: 5-Stage Battle Condition, Recoil & Bespoke Skill VFX ===
-        if (!arena) return;
-        const { enemy, player } = parseHpValues();
-
-        if (enableCond) {
-          if (enemy && arena.rightImg) arena.rightImg.dataset.tbdCond = getConditionStage(enemy.cur, enemy.max);
-          if (player && arena.leftImg) arena.leftImg.dataset.tbdCond = getConditionStage(player.cur, player.max);
-        }
-        if (enemy && lastEnemyHp !== null && enemy.cur < lastEnemyHp) {
-          if ((lastEnemyHp - enemy.cur) / Math.max(1, enemy.max) >= 0.05) triggerRecoil(arena.rightImg, 'right');
-        }
-        if (player && lastPlayerHp !== null && player.cur < lastPlayerHp) {
-          if ((lastPlayerHp - player.cur) / Math.max(1, player.max) >= 0.05) triggerRecoil(arena.leftImg, 'left');
-        }
-        if (enemy) lastEnemyHp = enemy.cur;
-        if (player) lastPlayerHp = player.cur;
-
-      }
-
-      let syncTimer = null;
-      function scheduleSync() {
-        if (syncTimer) return;
-        syncTimer = setTimeout(() => { syncTimer = null; syncAll(); }, 35);
-      }
-
-      injectStyles();
-      registerAllEnemies();
-      scheduleSync();
-
-      if (typeof MutationObserver !== 'undefined' && document.body) {
-        const obs = new MutationObserver(scheduleSync);
-        obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src'] });
-      }
-      // Real Engine Hooks (verified from vankieptutien_soi_code_report.json: tt.subscribe + tt.hud.subscribe + live run.tran!)
-      if (tt && typeof tt.subscribe === 'function') {
-        try { tt.subscribe(scheduleSync); } catch (_) {}
-      }
-      if (tt && tt.hud && typeof tt.hud.subscribe === 'function') {
-        try { tt.hud.subscribe(scheduleSync); } catch (_) {}
-      }
-
-      // === MOD UI PANEL (id + title + mount(el)) ===
-      if (mod && mod.ui && typeof mod.ui.addPanel === 'function') {
-        try {
-          mod.ui.addPanel({
-            id: 'quai_toan_than_vfx',
-            title: 'Quái Toàn Thân & Linh Thú',
-            mount(el) {
-              el.innerHTML = '';
-              const intro = document.createElement('div');
-              intro.style.cssText = 'font-size:12px;line-height:1.45;margin-bottom:8px;opacity:0.9';
-              const hhSt = loadHhStore(); intro.textContent = `${AUTHOR_CREDIT} — Vạn Kiếp Họa Đồ Giám v1.0.2 · Hóa Hình Đan hiện có: ${hhSt.pills} (kiếm khi diệt tông 65% hoặc cơ duyên ngẫu nhiên).`;
-              el.appendChild(intro);
-
-              const grid = document.createElement('div');
-              grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;max-height:320px;overflow-y:auto;padding:2px';
-              for (const k of ART_KEYS) {
-                const card = document.createElement('div');
-                card.style.cssText = 'text-align:center;font-size:9px;line-height:1.15';
-                const im = document.createElement('img');
-                im.src = getArtUrl(k);
-                im.loading = 'lazy';
-                im.dataset.tbdMod3Preview = '1';
-                im.style.cssText = 'width:60px;height:75px;object-fit:contain;background:#f7f2e6;border-radius:6px;border:1px solid #cfc4ae;display:block;margin:0 auto 2px';
-                const cap = document.createElement('div');
-                const ART_LABELS_VI = {
-                yeu_thu_vien: 'Yêu Viên', yeu_thu_hung: 'Yêu Hùng', yeu_thu_ho: 'Yêu Hổ',
-                yeu_thu_xa: 'Yêu Xà', yeu_thu_lang: 'Yêu Lang', yeu_thu_ho_ly: 'Hồ Ly',
-                yeu_thu_trung: 'Độc Trùng', yeu_thu_dieu: 'Hỏa Điêu', yeu_thu_quy_nguu: 'Quy Ngưu',
-                yeu_thu_thuy: 'Thủy Yêu', yeu_moc_linh: 'Mộc Linh', yeu_thach_linh: 'Thạch Linh',
-                yeu_hoa_bang_linh: 'Hỏa Băng Linh', yeu_linh_loc: 'Linh Lộc', yeu_thiem: 'Độc Thiềm',
-                yeu_thu_chuot: 'Yêu Thử', yeu_ngu_nhan: 'Ngư Nhân', yeu_hac: 'Bạch Hạc',
-                yeu_duoc_tinh: 'Dược Tinh', yeu_khi_linh: 'Khí Linh', yeu_giac_thu: 'Giác Thú',
-                yeu_bien_buc: 'Biên Bức', yeu_linh_mieu: 'Linh Miêu', yeu_sa_tich: 'Sa Tích',
-                yeu_giao_long: 'Giao Long', yeu_phuong_hoang: 'Phượng Hoàng', yeu_hung_thu: 'Hung Thú',
-                yeu_ky_lan: 'Kỳ Lân', yeu_ngoc_tho: 'Nguyệt Thố', yeu_nhen_doc: 'Nhện Độc',
-                yeu_ngo_cong: 'Ngô Công', yeu_loi_linh: 'Lôi Linh', yeu_cuu_vi_ho: 'Cửu Vĩ Hồ',
-                yeu_bach_ho_than: 'Bạch Hổ Thần', yeu_huyen_vu: 'Huyền Vũ',
-                yeu_tam_bao_dieu: 'Tầm Bảo Điêu', yeu_thanh_long: 'Thanh Long',
-                yeu_kim_si_dieu: 'Kim Sí Điêu', yeu_ung: 'Liệt Không Ưng',
-                cuong_thi: 'Cương Thi', ta_vat_u_hon: 'U Hồn', ta_vat_bach_cot: 'Bạch Cốt',
-                ta_vat_quy_nu: 'Quỷ Nữ', khoi_loi: 'Khôi Lỗi',
-                tu_si_kiem_dich: 'Kiếm Tu', phu_su: 'Phù Sư', tu_si_lao_dich: 'Lão Quái',
-                vo_tang_dich: 'Võ Tăng', nu_tu_dich: 'Nữ Tu', tu_si_hop_hoan_nu: 'Hợp Hoan Nữ',
-                thich_khach: 'Thích Khách', boss_ma_ton: 'Ma Tôn', tu_si_quan_binh: 'Quan Binh',
-                nu_kiem_tu: 'Nữ Kiếm Tu', nu_bang_phap: 'Nữ Băng Pháp', nu_ma_doc: 'Nữ Ma Độc',
-                nu_thich_khach: 'Nữ Thích Khách', nu_lao_to: 'Nữ Lão Tổ',
-                nam_the_tu: 'Nam Thể Tu', nam_hoa_loi: 'Nam Hỏa Lôi', nam_bang_phap: 'Nam Băng Pháp',
-                nam_dan_nhac: 'Nam Đan Nhạc', nam_ma_tre: 'Nam Ma Tu', nam_quy_tu: 'Nam Quỷ Tu',
-                nam_son_tac: 'Sơn Tặc',
-                hh_kim_si_nam: 'Kim Sí Bằng Vương', hh_thanh_long_nam: 'Thanh Long Công Tử',
-                hh_cuu_vi_nu: 'Cửu Vĩ Yêu Cơ', hh_phuong_hoang_nu: 'Phượng Hoàng Tiên Tử',
-                hh_bach_ho_nam: 'Bạch Hổ Chiến Thần', hh_huyen_vu_nam: 'Huyền Vũ Đạo Tôn',
-                hh_ngoc_tho_nu: 'Nguyệt Thố Tiên Tử', hh_doc_trung_nu: 'Vạn Độc Yêu Nữ'
-              };
-              cap.textContent = ART_LABELS_VI[k] || k.replace(/_/g, ' ');
-                card.append(im, cap);
-                grid.appendChild(card);
-              }
-              el.appendChild(grid);
-            }
-          });
-        } catch (err) {
-          console.warn('[hieu_ung_combat] addPanel:', err);
-        }
-      }
-
-      if (mod && typeof mod.log === 'function') {
-        mod.log(`${AUTHOR_CREDIT} — Đã nạp Mod 3 v12.0.2 (64 toàn thân + 64 avatar góc trên khớp 1-1 + Linh thú tiến hóa).`);
-      }
-    }
-  });
-})();
-
-  })();
-
-  // ==================== ĐĂNG KÝ MOD TỔNG HỢP ====================
-  return {
-    id: 'van_kiep_hoa_do_giam',
-    name: 'Vạn Kiếp Họa Đồ Giám',
-    version: '1.0.2',
-    author: 'Mod by Thái Bình Dương',
-    apiVersion: 1,
-
-    boot(tt, mod) {
-      const opts = (mod && mod.options) || {};
-      if (opts.bat_mod_npc !== false && _subMods[0] && typeof _subMods[0].boot === 'function') {
-        try { _subMods[0].boot(tt, mod); } catch (e) { console.warn('[van_kiep_hoa_do_giam:npc:boot]', e); }
-      }
-      if (opts.bat_mod_nhan_vat !== false && _subMods[1] && typeof _subMods[1].boot === 'function') {
-        try { _subMods[1].boot(tt, mod); } catch (e) { console.warn('[van_kiep_hoa_do_giam:hero:boot]', e); }
-      }
-      if (opts.bat_mod_quai_linh_thu !== false && _subMods[2] && typeof _subMods[2].boot === 'function') {
-        try { _subMods[2].boot(tt, mod); } catch (e) { console.warn('[van_kiep_hoa_do_giam:combat:boot]', e); }
-      }
-    },
-
-    ready(tt, mod) {
-      const opts = (mod && mod.options) || {};
-      const onNpc = opts.bat_mod_npc !== false;
-      const onHero = opts.bat_mod_nhan_vat !== false;
-      const onCombat = opts.bat_mod_quai_linh_thu !== false;
-
-      if (onNpc && _subMods[0] && typeof _subMods[0].ready === 'function') {
-        try { _subMods[0].ready(tt, mod); } catch (e) { console.warn('[van_kiep_hoa_do_giam:npc]', e); }
-      }
-      if (onHero && _subMods[1] && typeof _subMods[1].ready === 'function') {
-        try { _subMods[1].ready(tt, mod); } catch (e) { console.warn('[van_kiep_hoa_do_giam:hero]', e); }
-      }
-      if (onCombat && _subMods[2] && typeof _subMods[2].ready === 'function') {
-        try { _subMods[2].ready(tt, mod); } catch (e) { console.warn('[van_kiep_hoa_do_giam:combat]', e); }
-      }
-
-      if (mod && typeof mod.log === 'function') {
-        mod.log(`Mod by Thái Bình Dương — Đã nạp Vạn Kiếp Họa Đồ Giám v1.0.2 [NPC: ${onNpc ? 'Bật' : 'Tắt'} | Nhân vật: ${onHero ? 'Bật' : 'Tắt'} | Quái & Linh thú: ${onCombat ? 'Bật' : 'Tắt'}].`);
-      }
-    }
-  };
-})();
 
   let ready;
   (window.tuTienMods ??= []).push({
@@ -15759,6 +9797,7 @@ _registerSubMod(1, {
         if(gx.upper&&(realmZone(w,from)!=="tien"||realmZone(w,to)!=="tien"))return value;
         return value*TENFOLD_SCALE;
       });
+      installQuarterTravelTime(mod);
       const heavenReady=installHeavenNotice(tt,mod);
       const upperStats=installUpperStats(tt,mod,gate+1,ladder);
       const ascension=installAscension(tt,mod,gate+1,ladder,upperStats);
@@ -15769,6 +9808,7 @@ _registerSubMod(1, {
       const sky=installSkyRoute(tt,mod,gate,realms,broker);
       const voidReady=installVoidInvasion(tt,mod,ladder,gate,broker);
       const hong=installHongHoang(tt,mod,ladder,gate+1,broker);
+      const tigerReady=installFirstForestTiger(tt,mod);
       const bonesReady=installBones(tt,mod);
       const mood=installBattleMind(tt,mod);
       installTenfoldVenues(tt,mod);
@@ -15785,16 +9825,15 @@ _registerSubMod(1, {
       const sectBoardReady=installSectBoardRanks(tt,mod,ladder);
       const itemDiscovery=VKT_ENABLE_ITEM_REWORK?installItemDiscovery(tt,mod,realms):()=>{};
       const newbieProtection=installNewbieProtection(tt,mod);
-      const phamRelicBan=installPhamRelicBan(tt,mod);
       const realmLoot=installRealmLoot(tt,mod);
       const longevityDrops=installLongevityDrops(tt,mod);
       const aliases=VKT_ENABLE_ITEM_REWORK?installUpperItemNames(tt,mod,gate+1,ladder):()=>{};
       const atmosphere=installAtlasAtmosphere(tt,mod,gate+1);
       const settleFog=installLocalFog(tt,mod);
       installMeasuredRescues(mod);
-      installDoseLimits(tt,mod);
+      // The mod adjusts loot only; the game owns item use and pill limits.
       installInjuryAndTravel(tt,mod);
-      const secretPillReady=installSecretPill(tt,mod);
+      const secretPillReady=installSecretPill(tt,mod,{discover:false});
       const compatPenalty=installCompatPenalty(tt,mod);
       mod.addAction(GEO_NATIVE_UPPER,(ctx,_arg,h)=>{
         const d=h.data()??{},r=ctx.run;
@@ -15951,11 +9990,14 @@ _registerSubMod(1, {
         return tt.subscribe(render);
       };
       const bagShopReady=installBagShop(tt,mod);
+      registerCommunityUpdatePanel(tt,mod);
       mod.ui.addPanel({id:"dao_lo",title:"Đạo Lộ",mount});
       mod.ui.addSlot("characterTab",{id:"dao_lo",title:"Đạo Lộ",mount});
       // The ready phase runs before the first game HUD render.
       ready = () => {
+        tigerReady();
         let started=false;
+        installCommunityUpdateInModCard(tt);
         rankMigration.ensure(()=>{
           if(started)return;
           started=true;
@@ -15982,10 +10024,10 @@ _registerSubMod(1, {
           setHongHoangBodyNames(tt.game.env.content);
           mood.ready();
           aliases();
-        phamRelicBan();
         realmLoot();
         longevityDrops();
         newbieProtection();
+        installMortalBeastCombat(tt,mod);
         itemDiscovery();
         mortalRetreatReady();
           atmosphere();
@@ -16011,11 +10053,7 @@ _registerSubMod(1, {
           imperialReady?.();
           playbackReady?.();          storyReady?.();
           secretPillReady?.();
-          const settlement=ladder.findIndex(x=>x.id==="ket_dan");
-          installCutscene(tt,settlement,ladder.findIndex(x=>x.id==="truc_co"));
-          installCutscene(tt,ladder.findIndex(x=>x.id==="nguyen_anh"),settlement,{
-            key:"nguyen-anh",title:"Nguyên Anh",nativeTitle:"Nguyên Anh",path:"Cảnh tiến cấp/Nguyên Anh.mp4"
-          });
+          installCutscene(tt,ladder,gate);
         });
       };
     },

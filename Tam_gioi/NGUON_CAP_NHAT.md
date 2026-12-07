@@ -15,8 +15,11 @@ thấp hơn bản tối thiểu, ưu tiên ZIP đầy đủ của phiên bản �
 của tác giả. Đối chiếu SHA-256 của ZIP công bố trên GitHub và các tệp trong
 thông báo phiên bản mới.
 
-`Tam_gioi.zip` ở thư mục này là gói cài đặt. Các tệp cập nhật cũng được
-lưu riêng để đối chiếu với thông báo của tác giả.
+Gói cài đặt gốc v0.26.01 và gói Tương thích nằm trong GitHub Releases
+vì dung lượng của mỗi ZIP vượt giới hạn 100 MiB của một tệp trong nhánh.
+`Tam_gioi.zip` ở thư mục này lưu bản v0.25.91. [Tải Tam Giới gốc v0.26.01](https://github.com/Slaydieter/VAN_KIEP_TU_TIEN/releases/download/tam-gioi-v0.26.01/Tam_gioi_v02601.zip)
+
+`main.js`, `mod.yaml` và `README.md` ở thư mục này lấy từ ZIP gốc v0.26.01.
 
 ## Bản tương thích
 

@@ -1,13 +1,13 @@
 id: canh_gioi_hau_hoa_than
 name: "Cảnh Giới Hậu Hóa Thần"
-version: "0.25.91"
+version: "0.26.01"
 api_version: 1
 description: Hợp Thể, Đại Thừa và Độ Kiếp Kỳ trước khi phi thăng Tam Giới.
 script: main.js
 options:
   - key: hoa_do_giam
     label: Bật Vạn Kiếp Họa Đồ Giám
-    hint: Đồ họa chân dung và linh thú của Thái Bình Dương. Áp dụng khi mở lại game.
+    hint: Chỉ đổi tạo hình nhân vật chính bằng tranh của Thái Bình Dương. Áp dụng khi mở lại game.
     type: bool
     default: true
 realms:
