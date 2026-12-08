@@ -5705,7 +5705,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       };
     });
   }
-  const COMMUNITY_BUILD="0.26.09";
+  const COMMUNITY_BUILD="0.26.10";
   const COMMUNITY_RELEASES="https://github.com/HcmusKHTN/canh-gioi-va-tam-gioi-releases/releases/latest";
   let communityJob=null, communityPending=null;
   async function checkCommunityRelease(report){
@@ -5819,6 +5819,40 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
   function registerCommunityUpdatePanel(tt,mod){
     mod.ui.addPanel({id:"vkt_cap_nhat",title:"Cập nhật ngay",mount(root){mountCommunityUpdateControls(tt,root);}});
   }
+  function isVktModLogError(row){
+    if(row.classList.contains("e"))return true;
+    return /^(?:lỗi(?=[\s:]|$)|(?:content |ui |runtime )?error(?=[\s:]|$)|bỏ phần nội dung(?=[\s:]|$)|(?:内容|界面|运行)?错误)/iu.test(row.textContent.trim());
+  }
+  function vktErrorLogRows(panel){
+    const log=panel.querySelector(".mod-log");
+    return log?[...log.children].filter(isVktModLogError):[];
+  }
+  function filterVktModLog(details){
+    for(const log of details.querySelectorAll(".mod-log")){
+      const panel=log.closest("details");
+      if(!panel)continue;
+      panel.dataset.vktErrorsOnly="";
+      const errors=vktErrorLogRows(panel);
+      panel.hidden=errors.length===0;
+      for(const row of log.children)row.hidden=!isVktModLogError(row);
+      const count=panel.querySelector("summary .dem");
+      if(count&&count.textContent!==String(errors.length))count.textContent=String(errors.length);
+    }
+  }
+  function copyVktErrorLog(event,doc){
+    const button=event.target?.closest?.("button");
+    const panel=button?.closest?.("details[data-vkt-errors-only]");
+    if(!panel||button.parentElement!==panel)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const text=vktErrorLogRows(panel).map(row=>row.textContent.trim()).join("\n");
+    const clip=doc.defaultView?.navigator?.clipboard;
+    if(!text||typeof clip?.writeText!=="function")return;
+    clip.writeText(text).then(()=>{
+      button.dataset.vktErrorsCopied="";
+      setTimeout(()=>{delete button.dataset.vktErrorsCopied;},1500);
+    },()=>{});
+  }
   function installCommunityUpdateInModCard(tt){
     const doc=document, title="Cảnh Giới Hậu Hóa Thần";
     const style=doc.createElement("style");
@@ -5827,13 +5861,20 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       .mod-ds .mod-ct [data-vkt-update-detail]>p{margin:0 0 .3em;overflow-wrap:anywhere}
       .mod-ds .mod-hang-nut [data-vkt-update-replaced]{display:none!important}
       .mod-ds [data-vkt-update-detail] button[hidden]{display:none!important}
+      .mod-ds details[data-vkt-errors-only][hidden],
+      .mod-ds details[data-vkt-errors-only] .mod-log > [hidden]{display:none!important}
+      .mod-ds details[data-vkt-errors-only] button[data-vkt-errors-copied]{font-size:0}
+      .mod-ds details[data-vkt-errors-only] button[data-vkt-errors-copied]::after{content:"✓";font-size:.85rem}
+
     `;
     doc.head.append(style);
+    doc.addEventListener("click",event=>copyVktErrorLog(event,doc),true);
     const scan=()=>{
       for(const details of doc.querySelectorAll(".mod-ds .mod-ct")){
         const row=details.previousElementSibling;
         const head=row?.matches(".mod-dong")&&row.querySelector(".giua .ten");
         if(head?.firstChild?.textContent.trim()!==title)continue;
+        filterVktModLog(details);
         const actions=details.querySelector(".mod-hang-nut");
         if(!actions)continue;
         for(const native of actions.querySelectorAll("button")){
@@ -5848,8 +5889,8 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
     const schedule=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;scan();});};
     const relevant=e=>e?.nodeType===1&&(e.matches(".mod-ds,.mod-ct,.mod-hang-nut")||e.closest(".mod-ds")||e.querySelector(".mod-ds"));
     new MutationObserver(records=>{
-      if(records.some(r=>relevant(r.target)||[...r.addedNodes].some(relevant)))schedule();
-    }).observe(doc.body,{subtree:true,childList:true});
+      if(records.some(r=>relevant(r.target.nodeType===3?r.target.parentElement:r.target)||[...r.addedNodes].some(relevant)))schedule();
+    }).observe(doc.body,{subtree:true,childList:true,characterData:true});
     schedule();
   }
   function showHeavenPronouncement(name,reason,kind){
@@ -6894,7 +6935,7 @@ dialog.vkt-ascension-paper::backdrop{background:rgba(249,238,209,.34);backdrop-f
       "items/dan_bi_an.yaml":[{id:SECRET_PILL,ten:"???",loai:"dan_duoc",pham_cap:4,gia:0,
         tag:["chi_khai_bao","rieng_bi_canh"],mo_ta:"???",goi_y:"???",dung:[{[USE]:true}]}],
       "encounters/dau_hieu_tu_dia.yaml":[{
-        id:EV,kind:"su_kien",tien_ich:true,weight:0,ten:SECRET_HINT,text:"Dưới lớp đất lạnh có một viên đan. Không có tên hay dấu hiệu nào để nhận ra dược tính.",
+        id:EV,kind:"su_kien",tien_ich:discover,weight:discover?1:0,ten:SECRET_HINT,text:"Dưới lớp đất lạnh có một viên đan. Không có tên hay dấu hiệu nào để nhận ra dược tính.",
         requires:{[PICK]:true},choices:[{text:"Nhặt viên đan",effects:[{[PICK]:true}]},{text:"Rời đi",effects:[]}]
       }]
     });
@@ -11504,8 +11545,19 @@ function installTrialScreen({mod,React,ReactDOM,driverContext}) {
   let unpatchScreen,unpatchPlayback,unpatchAuto;
   const undo=fn=>{if(typeof fn==='function')fn();};
   try{
-    unpatchPlayback=mod.patch('hud/fx/CombatFx','useCombatPlayback',orig=>
-      (tran,speed,...rest)=>orig(tran,marked.has(tran)?5:speed,...rest));
+    // mod.patch routes HUD names beginning with "use" as React components.
+    // That route passes only props/ref and loses a hook's positional speed.
+    // Bind this hook through its native registry setter to preserve all args.
+    const hook=globalThis.__tuTienPatch?.['hud/fx/CombatFx'];
+    const index=typeof hook?.[0]==='string'?hook[0].split(',').indexOf('useCombatPlayback'):-1;
+    const before=hook?.[1]?.()?.[index],bind=hook?.[2]?.[index];
+    if(index<0||typeof before!=='function'||typeof bind!=='function')return null;
+    const playback=function(tran,speed,...rest){
+      return before.call(this,tran,marked.has(tran)?5:speed,...rest);
+    };
+    bind(playback);
+    if(hook[1]()?.[index]!==playback)return null;
+    unpatchPlayback=()=>{if(hook[1]()?.[index]===playback)bind(before);};
     unpatchAuto=mod.patch('hud/screens/combat/CombatAutomation','CombatAutomation',orig=>
       props=>{const s=get();return s&&marked.has(props?.s)?
         h(RoyalAuto,{...props,token:s.token,tran:s.tran}):h(orig,props);});

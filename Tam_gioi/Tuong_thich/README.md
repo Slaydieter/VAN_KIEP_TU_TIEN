@@ -1,6 +1,6 @@
-# Tam Giới v0.26.10 · Tương thích
+# Tam Giới v0.26.11 · Tương thích
 
-Bản này dựa trên Tam Giới gốc v0.26.09 và hỗ trợ Hợp Hoan Bí Pháp v0.2.0 cùng các gói bên dưới. Chọn gói ZIP trong màn **Mods** và mở lại game. Gói dùng mã mod `canh_gioi_hau_hoa_than`, chung với các bản Tam Giới khác. Chọn một bản Tam Giới cho kiếp đang chơi. [Gói cài v0.26.10](https://github.com/Slaydieter/VAN_KIEP_TU_TIEN/blob/main/Tam_gioi/Tuong_thich/Tam_gioi_Tuong_Thich_v02610.zip)
+Bản này dựa trên Tam Giới gốc v0.26.10 và hỗ trợ Hợp Hoan Bí Pháp v0.2.0 cùng các gói bên dưới. Chọn gói ZIP trong màn **Mods** và mở lại game. Gói dùng mã mod `canh_gioi_hau_hoa_than`, chung với các bản Tam Giới khác. Chọn một bản Tam Giới cho kiếp đang chơi. [Gói cài v0.26.11](https://github.com/Slaydieter/VAN_KIEP_TU_TIEN/blob/main/Tam_gioi/Tuong_thich/Tam_gioi_Tuong_Thich_v02611.zip)
 
 ## Sửa lỗi đứng ở màn vẽ bản đồ
 
@@ -24,8 +24,8 @@ Thử trước trong một kiếp phụ để kiểm tra hai mod cùng tác đ�
 
 ## Kênh cập nhật
 
-Manifest v0.26.10 hỗ trợ các bản Tương thích từ v0.25.78. Kênh cập nhật dùng `Tam_gioi/Tuong_thich/update.json` của kho Slaydieter. Mở game có mạng để tải bản mới rồi mở lại để áp dụng. Trong v0.26.10, bạn cũng có thể bấm **Cập nhật ngay** trong bảng mod.
+Manifest v0.26.11 hỗ trợ các bản Tương thích từ v0.25.78. Kênh cập nhật dùng `Tam_gioi/Tuong_thich/update.json` của kho Slaydieter. Mở game có mạng để tải bản mới rồi mở lại để áp dụng. Trong v0.26.11, bạn cũng có thể bấm **Cập nhật ngay** trong bảng mod.
 
-Để nâng cấp Bí Pháp, chờ Tam Giới Tương thích lên v0.26.10 rồi nhập [ZIP Hợp Hoan Bí Pháp v0.2.0](../../MODS/Hop_Hoan_Bi_Phap_v020.zip).
+Để nâng cấp Bí Pháp, dùng Tam Giới Tương thích từ v0.26.10 rồi nhập [ZIP Hợp Hoan Bí Pháp v0.2.0](../../MODS/Hop_Hoan_Bi_Phap_v020.zip).
 
 Khi phát hành bản mới, tăng phiên bản và ghi kích thước, SHA-256 cho các tệp ở `update/<phiên bản>/`. Trình cập nhật kiểm tra dữ liệu trước khi ghi gói.

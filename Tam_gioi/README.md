@@ -1,3 +1,7 @@
+## 0.26.10
+- Sửa tốc độ Tự đánh trận quái thường trên đủ mức ×1–×10. Thử Đăng cơ vẫn giới hạn ×5.
+- Nhật ký mod và nút chép chỉ hiện lỗi; thông báo và cảnh báo không hiển thị. Bộ kiểm tra dữ liệu vẫn chạy. Sửa khai báo sự kiện đan bí ẩn và phân loại các ngoại lệ luật sinh vật phẩm có chủ đích; không đổi giá hay chỉ số.
+
 ## 0.26.09
 - Bỏ dòng trạng thái tải trước phim Đăng cơ. Giữ nút thử lại khi phim không tải được. Không đổi cách ghi nhận lượt thử.
 
