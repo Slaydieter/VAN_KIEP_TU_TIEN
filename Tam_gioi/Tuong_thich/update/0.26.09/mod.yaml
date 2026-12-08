@@ -1,0 +1,166 @@
+id: canh_gioi_hau_hoa_than
+name: "Cảnh Giới Hậu Hóa Thần · Tương thích"
+version: "0.26.09"
+api_version: 1
+description: Hợp Thể, Đại Thừa và Độ Kiếp Kỳ trước khi phi thăng Tam Giới.
+script: main.js
+options:
+  - key: hoa_do_giam
+    label: Bật Vạn Kiếp Họa Đồ Giám
+    hint: Chỉ đổi tạo hình nhân vật chính bằng tranh của Thái Bình Dương. Áp dụng khi mở lại game.
+    type: bool
+    default: true
+realms:
+  - id: hau_hoa_than_luyen_hu
+    ten: "Luyện Hư"
+    thoNguyen: 3500
+    tuViMoiTieu: 6000
+    tiLeDotPha: 0.0500
+    namXungKich: 12
+    mocBeQuan: [20,100,200,500,1000]
+    tocDoDiLai: 26
+    tamDiLai: 470
+  - id: hau_hoa_than_hop_the
+    ten: "Hợp Thể"
+    thoNguyen: 4000
+    tuViMoiTieu: 6600
+    tiLeDotPha: 0.0495
+    namXungKich: 13
+    mocBeQuan: [20,100,210,510,1030]
+    tocDoDiLai: 26.5
+    tamDiLai: 490
+  - id: hau_hoa_than_dai_thua
+    ten: "Đại Thừa"
+    thoNguyen: 4500
+    tuViMoiTieu: 7200
+    tiLeDotPha: 0.0490
+    namXungKich: 14
+    mocBeQuan: [21,105,220,525,1060]
+    tocDoDiLai: 27
+    tamDiLai: 510
+  - id: hau_hoa_than_do_kiep
+    ten: "Độ Kiếp Kỳ"
+    thoNguyen: 5000
+    tuViMoiTieu: 7800
+    tiLeDotPha: 0.0485
+    namXungKich: 15
+    mocBeQuan: [22,110,220,540,1100]
+    tocDoDiLai: 27.5
+    tamDiLai: 530
+  - id: hau_hoa_than_nhan_tien
+    ten: "Chân Tiên"
+    thoNguyen: 5400
+    tuViMoiTieu: 8400
+    tiLeDotPha: 0.0475
+    namXungKich: 15
+    mocBeQuan: [22,110,220,550,1100]
+    tocDoDiLai: 28
+    tamDiLai: 540
+  - id: hau_hoa_than_dia_tien
+    ten: "Địa Tiên"
+    thoNguyen: 8400
+    tuViMoiTieu: 11800
+    tiLeDotPha: 0.0450
+    namXungKich: 18
+    mocBeQuan: [24,121,242,605,1210]
+    tocDoDiLai: 30
+    tamDiLai: 610
+  - id: hau_hoa_than_thien_tien
+    ten: "Thiên Tiên"
+    thoNguyen: 13000
+    tuViMoiTieu: 16500
+    tiLeDotPha: 0.0425
+    namXungKich: 21
+    mocBeQuan: [27,133,266,666,1331]
+    tocDoDiLai: 32
+    tamDiLai: 680
+  - id: hau_hoa_than_kim_tien
+    ten: "Kim Tiên"
+    thoNguyen: 20200
+    tuViMoiTieu: 23000
+    tiLeDotPha: 0.0400
+    namXungKich: 24
+    mocBeQuan: [29,146,293,732,1464]
+    tocDoDiLai: 34
+    tamDiLai: 750
+  - id: hau_hoa_than_thai_at_kim_tien
+    ten: "Thái Ất Kim Tiên"
+    thoNguyen: 31300
+    tuViMoiTieu: 32300
+    tiLeDotPha: 0.0375
+    namXungKich: 27
+    mocBeQuan: [32,161,322,805,1611]
+    tocDoDiLai: 36
+    tamDiLai: 820
+  - id: hau_hoa_than_dai_la_kim_tien
+    ten: "Đại La Kim Tiên"
+    thoNguyen: 48500
+    tuViMoiTieu: 45200
+    tiLeDotPha: 0.0350
+    namXungKich: 30
+    mocBeQuan: [35,177,354,886,1772]
+    tocDoDiLai: 38
+    tamDiLai: 890
+  - id: hau_hoa_than_chuan_thanh
+    ten: "Chuẩn Thánh"
+    thoNguyen: 75200
+    tuViMoiTieu: 63200
+    tiLeDotPha: 0.0325
+    namXungKich: 33
+    mocBeQuan: [39,195,390,974,1949]
+    tocDoDiLai: 40
+    tamDiLai: 960
+  - id: hau_hoa_than_thanh_nhan
+    ten: "Thánh Nhân"
+    thoNguyen: 116600
+    tuViMoiTieu: 88500
+    tiLeDotPha: 0.0300
+    namXungKich: 36
+    mocBeQuan: [43,214,429,1072,2144]
+    tocDoDiLai: 42
+    tamDiLai: 1030
+  - id: hau_hoa_than_tam_dao_thanh_nhan
+    ten: "Thiên Đạo / Địa Đạo / Nhân Đạo Thánh Nhân"
+    thoNguyen: 180700
+    tuViMoiTieu: 124000
+    tiLeDotPha: 0.0275
+    namXungKich: 39
+    mocBeQuan: [47,236,472,1179,2358]
+    tocDoDiLai: 44
+    tamDiLai: 1100
+  - id: hau_hoa_than_dai_dao_thanh_nhan
+    ten: "Đại Đạo Thánh Nhân"
+    thoNguyen: 280100
+    tuViMoiTieu: 173600
+    tiLeDotPha: 0.0250
+    namXungKich: 42
+    mocBeQuan: [52,259,519,1297,2594]
+    tocDoDiLai: 46
+    tamDiLai: 1170
+  - id: hau_hoa_than_tam_dao
+    ten: "Thiên Đạo / Địa Đạo / Nhân Đạo"
+    thoNguyen: 434200
+    tuViMoiTieu: 243000
+    tiLeDotPha: 0.0225
+    namXungKich: 45
+    mocBeQuan: [57,285,571,1427,2853]
+    tocDoDiLai: 48
+    tamDiLai: 1240
+  - id: hau_hoa_than_dai_dao
+    ten: "Đại Đạo"
+    thoNguyen: 673100
+    tuViMoiTieu: 340200
+    tiLeDotPha: 0.0200
+    namXungKich: 48
+    mocBeQuan: [63,314,628,1569,3138]
+    tocDoDiLai: 50
+    tamDiLai: 1310
+  - id: hau_hoa_than_hon_nguyen
+    ten: "Hỗn Nguyên"
+    thoNguyen: 1043200
+    tuViMoiTieu: 476200
+    tiLeDotPha: 0.0175
+    namXungKich: 51
+    mocBeQuan: [69,345,690,1726,3452]
+    tocDoDiLai: 52
+    tamDiLai: 1380

@@ -1,3 +1,34 @@
+## 0.26.09
+- Bỏ dòng trạng thái tải trước phim Đăng cơ. Giữ nút thử lại khi phim không tải được. Không đổi cách ghi nhận lượt thử.
+
+## 0.26.08
+- Chữ tiếng Việt và popup co theo màn hình trong Thử Đăng Cơ. Chỉ kích hoạt nếu save đã đủ điều kiện lúc mở lại game.
+
+## 0.26.07
+- Hiện đường nét đứt đến Đế Đô và mở sương tạm quanh điểm đến trong Thử Đăng Cơ. Không ghi vùng mở vào save.
+
+## 0.26.06
+- Sửa lỗi không mở Thử Đăng Cơ cho save đã đủ điều kiện. Không đổi mốc kiếp, cảnh giới hoặc lượt đã dùng.
+
+## 0.26.05
+- Sửa lỗi nạp Dẫn Khí Quyết. Giữ Phàm phẩm và công dụng gốc.
+
+## 0.26.04
+- Tự mở Thử Đăng Cơ khi vào bản đồ VKTT mỗi bộ dữ liệu một lượt. Cần từ Luyện Khí. Save có sẵn phải hơn 100 kiếp; người mới hoặc đã xóa dữ liệu bắt đầu từ kiếp 100.
+- Dẫn đến Đế Đô, đánh Hoàng thành ở tốc độ tối đa ×5, rồi chọn lên ngôi và xem hoạt cảnh.
+- Video cũng tự phát trong lượt chơi thật khi chọn đăng cơ, trước lúc đặt tên triều đại.
+- Sau đoạn “Ta muốn làm HOÀNG ĐẾ”, trở về đúng kiếp đang chơi. Lượt thử ghi riêng, không đụng bản lưu hoặc phần thưởng thật.
+
+## 0.26.03
+- Thay bản đồ Phàm Giới 10× bằng Quần Đảo Núi Mây từ PNTT. Có cụm dân cư theo địa hình; chấm nhỏ chỉ hiện ở phần đã lộ sương.
+- Giữ nguyên ID địa danh, vị trí hiện tại theo địa danh, đồ đạc, nhiệm vụ và Tam Giới. Khi đổi nền, vùng đã khám phá được chiếu lại theo điểm đã ghé.
+- Bản đồ đi kèm bản cài. Không đổi chiến đấu, đan dược hay tỷ lệ rơi.
+
+## 0.26.02
+- Cửu Chuyển Kim Đan và các đan tăng thọ dùng được cả khi lành lặn. Cửu Chuyển Kim Đan vẫn trị thương khi có thương thế.
+- Mỗi loại đan có thời gian chờ riêng theo số năm thọ nguyên nhận được. Ví dụ: cộng 80 năm thì 80 năm trong game sau mới dùng lại. Túi đồ báo thời gian còn lại và không trừ đan khi bị chặn.
+- Giữ nguyên tỷ lệ rơi và luật của đan không tăng thọ.
+
 ## 0.26.01
 - Thêm bộ hoạt cảnh thủy mặc đột phá từ Luyện Khí đến Hỗn Nguyên, gồm Hạ Giới, Tiên Đạo (Thiên, Nhân hoặc Địa) và Ma Đạo. Chỉ phát khi đột phá đại cảnh thành công; từ Chân Tiên/Nhân Ma là cảnh Tâm Ma riêng từng bậc, không có sét.
 - Lúc chuyển giới thành công, chiếu phim thủy mặc 28 giây, kết bằng cột sáng vút lên và dùng chung cả Tiên và Ma. Sau khi đã vào Tam Giới mới chiếu cảnh riêng của cảnh giới đích. Nếu chọn ở lại Phàm Giới, không chiếu phi thăng.
@@ -246,26 +277,26 @@ Tạm tắt đợt đổi công dụng và hạ phẩm chất đan của 0.25.67
 - Không giảm số ô có sẵn hoặc đã mở. Ô mua giữ khi phi thăng trong cùng kiếp; luân hồi tính lại cho kiếp mới.
 - Chỉ mua được khi đủ linh thạch và không bận đánh nhau, sự kiện hoặc hành động dài. Hỏi xác nhận giá trước khi mua.
 - Không khóa bật/tắt mod. Thiên Đạo xử ngay khi xác minh mod bơm chỉ số, thêm linh thú/vật phẩm/linh thạch, tăng tu vi hoặc sửa tài nguyên và tiến độ trái luật. Tăng vọt tu vi trên 100 trong 2 giây nếu có bằng chứng thì ghi rõ trong lời phán. Không phạt chỉ vì bật mod, đổi ảnh hoặc nhận thưởng hợp lệ.
- 
+
 # Cảnh Giới và Tam Giới 0.25.22 • Bản cộng đồng
 - Thiên Đạo có thể phạt ngay khi chứng thực một mod khác làm một chỉ số gốc tăng hoặc giảm hơn 100 điểm trong tối đa 2 giây.
 - Chỉ tính thay đổi trực tiếp trong các hành động/hooks có thể gắn với mod; không tính số hiển thị, thay đổi do trang bị, đột phá hay logic trò chơi bình thường ngoài các hook.
- 
+
 # Cảnh Giới và Tam Giới 0.25.21 • Bản cộng đồng
 - Sửa nguy cơ kẹt «Đang mở địa đồ»: thông báo không chặn nút, giới hạn thời gian tải; giữ bản đồ hiện có nếu ảnh không nạp được.
 - Tính năng game không chờ bản đồ tùy chọn, hỗ trợ hơn khi mạng chậm hoặc trình duyệt không đọc được đường hình qua service worker.
 - Không thay dữ liệu đã lưu.
- 
+
 # Cảnh Giới và Tam Giới 0.25.20 • Bản cộng đồng
 - Cài ZIP một lần. Khi mở game, mod kiểm tra phiên bản ở kho GitHub công khai. Nếu có bản mới, tải, kiểm tra tính toàn vẹn và lưu sẵn. Khi đang thao tác, bản mới chỉ áp dụng sau lần mở lại.
 - Mạng lỗi, tệp hỏng hay hết dung lượng đều giữ nguyên mod đang dùng. Không xóa và không thay bản lưu.
 - Bản cộng đồng không bao gồm công cụ kiểm thử riêng.
 - Game gốc và họa tiết gốc: Hải Quân / Bấc Team.
- 
+
 # Cảnh Giới và Tam Giới 0.25.19
 - Cửa sổ Phi thăng dùng khung giấy sáng, viền vàng và mây tiên như Thiên Đạo Phán. Bỏ lớp nền tối; giữ các lựa chọn và cơ chế chuyển giới.
 - Lời nhắc khi đến Linh Giới ghi đúng: giữ các chỉ số gốc.
- 
+
 # Cảnh Giới và Tam Giới 0.25.18
 - Thiên Đạo nhận diện các hành động ngoài đồ họa đã được đối chiếu trong Vạn Kiếp Họa Đồ Giám 1.6.1 và 1.8.0.
 - Hiện nguyên nhân thực tế trong popup: Hóa Hình Đan và cơ chế rơi đan, đổi giới tính đạo lữ, và điều kiện Cầu Tự nếu gói có sửa.
@@ -516,4 +547,3 @@ Clip phát 1× trước. Sau clip mới phát hoạt cảnh đột phá gốc. T
 - Kiếp nhận pháp khí bị khóa Tán công khi chơi thường; chết vẫn Luân hồi và bắt đầu chuỗi mới.
 
 - Khôi phục địa đồ mực gốc cho Tiên, Linh và Ma giới. Phàm giới vẫn dùng địa đồ bờ mới.
-

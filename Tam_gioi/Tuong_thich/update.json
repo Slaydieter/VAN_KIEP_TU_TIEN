@@ -1,7 +1,7 @@
 {
   "id": "canh_gioi_hau_hoa_than",
   "channel": "slaydieter-compat-v1",
-  "version": "0.26.01",
+  "version": "0.26.09",
   "from": "0.25.78",
   "files": [
     {
@@ -31,18 +31,28 @@
     },
     {
       "path": "README.md",
-      "size": 64417,
-      "sha256": "3f34d689fc3d6c03ea30c2beef3ebcd8d999c58c228b4f0b985633ffd5ce2b27"
+      "size": 66797,
+      "sha256": "560aa818a78449b11a1d7ed822cb77bfec71bebe4d2aac01ddfe3e15a2b8b635"
     },
     {
       "path": "main.js",
-      "size": 788950,
-      "sha256": "7fe82014606fc907b7ad6b324290f42422c3f3205ff7a5137d5ed4b1105c85b3"
+      "size": 1151852,
+      "sha256": "467ba787004d2d549444fb430589aaa9758abd022c3ac94c17094f16326e713a"
     },
     {
       "path": "mod.yaml",
       "size": 4301,
-      "sha256": "985758e6b1a86506198f6bec1404f7da2f78ba19601d8445fcfbc830c2fbd3ff"
+      "sha256": "86fa1ac18417fbe4ad3d1ff79960346827c7a69c990c3a443ea3e9065ab746a4"
+    },
+    {
+      "path": "ui/dia-do-10x/nui-may-v1.json",
+      "size": 87925,
+      "sha256": "bfcdd2eaf03938eb787d61bee1c8779cdf1f7cfbc7c9b7e4eb9c110c33731bd3"
+    },
+    {
+      "path": "ui/dia-do-10x/nui-may-v1.webp",
+      "size": 914366,
+      "sha256": "9a678537919deb9ccaa019de056e397144aa8b9b1f8361c145e1e2a7a756ceb5"
     },
     {
       "path": "ui/hoa-do-giam-0.bin",
@@ -53,6 +63,51 @@
       "path": "ui/hoa-do-giam.json",
       "size": 3532,
       "sha256": "cd0267b716000f45e97924a6f9dd0665689865aa1ad8f47de442de74da8a6fce"
+    },
+    {
+      "path": "ui/royal-trial-capital-icon.webp",
+      "size": 3404,
+      "sha256": "f4b8c9ef5b320c42c95644a5de281a0fd2acbaad7ffcbf1951ded4e78003e7b6"
+    },
+    {
+      "path": "ui/royal-trial-capital.webp",
+      "size": 473046,
+      "sha256": "675978e2d18a48898c8589394ce13b94e7ee449b8ce36a26276c3f24a6783c93"
+    },
+    {
+      "path": "ui/royal-trial-coronation-doc.mp4",
+      "size": 7549136,
+      "sha256": "b2408cd6ec02d4e8df4e1849e09233222ce480cfbc1613ea0eec899d12726002"
+    },
+    {
+      "path": "ui/royal-trial-coronation-ngang.mp4",
+      "size": 7103296,
+      "sha256": "a46e8d75adcb8c4fc23cf9f8b918643cdd532b1879606d344809877ae0ddfc45"
+    },
+    {
+      "path": "ui/royal-trial-dang-co-ngon-lua-v1.jpg",
+      "size": 28748,
+      "sha256": "316900818013bf71c34741bbeb66379c0e77666ca380c716c0e8c7641c9dfbb6"
+    },
+    {
+      "path": "ui/royal-trial-dang-co-ngon-lua-v1.mp4",
+      "size": 2058038,
+      "sha256": "d22e16475001e549d6ffcf8c18341036880406a557eda83721b8917a42077a80"
+    },
+    {
+      "path": "ui/royal-trial-dang-co-than-hong-v1.jpg",
+      "size": 21696,
+      "sha256": "7eca22cce6d241e81108c343766b464e2527971852cbef12ba725c7693b664e7"
+    },
+    {
+      "path": "ui/royal-trial-dang-co-than-hong-v1.mp4",
+      "size": 1458239,
+      "sha256": "adcbb0bb513a09ae3ca1f125d0a99c2225e5f2117c9b1af3092b09e51e877532"
+    },
+    {
+      "path": "ui/royal-trial-hoang-thanh-rung-v1.jpg",
+      "size": 369181,
+      "sha256": "6a5de4e786ab62e84f18bf9a4afe19b6707849d4501f501f00feaf72ca3e3b62"
     }
   ]
 }
