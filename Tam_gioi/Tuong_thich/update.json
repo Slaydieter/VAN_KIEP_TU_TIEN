@@ -1,7 +1,7 @@
 {
   "id": "canh_gioi_hau_hoa_than",
   "channel": "slaydieter-compat-v1",
-  "version": "0.26.11",
+  "version": "0.26.12",
   "from": "0.25.78",
   "files": [
     {
@@ -36,13 +36,13 @@
     },
     {
       "path": "main.js",
-      "size": 1154889,
-      "sha256": "6c7d9f83348db3eb71398e82fcfc25e0a88485dff95b84f6d72fedab4bebcc0a"
+      "size": 1155051,
+      "sha256": "27634b26c7590f4b1a61977bf6897972a46bfd083c844b748b78bcd1e203f12e"
     },
     {
       "path": "mod.yaml",
       "size": 4301,
-      "sha256": "de741f267e0835a40333dadd512d726792e3e06fc538f36443b1f6def2023a80"
+      "sha256": "ed96e2a611232f6947567d03dc89bd27a5b0c818ba83b645b022fb437cdc8f24"
     },
     {
       "path": "ui/dia-do-10x/nui-may-v1.json",
